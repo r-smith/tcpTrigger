@@ -179,7 +179,10 @@ namespace tcpTrigger.GUI.Views
             string clientSecret = ClientSecret.Password;
             string acceptedBy = isMicrosoft365 ? "Microsoft 365" : "The mail server";
 
+            // Keep the button's width while it shows the shorter "Sending..." text.
             object buttonContent = TestButton.Content;
+            double buttonMinWidth = TestButton.MinWidth;
+            TestButton.MinWidth = TestButton.ActualWidth;
             TestButton.Content = "Sending...";
             TestButton.IsEnabled = false;
             try
@@ -223,6 +226,7 @@ namespace tcpTrigger.GUI.Views
             finally
             {
                 TestButton.Content = buttonContent;
+                TestButton.MinWidth = buttonMinWidth;
                 TestButton.IsEnabled = true;
             }
         }

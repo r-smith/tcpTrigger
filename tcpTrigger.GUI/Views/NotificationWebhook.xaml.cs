@@ -207,7 +207,10 @@ namespace tcpTrigger.GUI.Views
             string title = "tcpTrigger test message";
             string message = $"This is a test message from tcpTrigger on {Environment.MachineName}.";
 
+            // Keep the button's width while it shows the shorter "Sending..." text.
             object buttonContent = TestButton.Content;
+            double buttonMinWidth = TestButton.MinWidth;
+            TestButton.MinWidth = TestButton.ActualWidth;
             TestButton.Content = "Sending...";
             TestButton.IsEnabled = false;
             try
@@ -222,6 +225,7 @@ namespace tcpTrigger.GUI.Views
             finally
             {
                 TestButton.Content = buttonContent;
+                TestButton.MinWidth = buttonMinWidth;
                 TestButton.IsEnabled = true;
             }
         }
