@@ -143,7 +143,7 @@
 
             <!-- Shown when the list is empty -->
             <TextBlock Grid.Row="1"
-                       Text="No notifications yet. Detections appear in the tcpTrigger window. Add a notification to also send an email, post to a chat channel, run a program, or write to a log file."
+                       Text="No notifications yet. Detections appear in the tcpTrigger window. Add a notification to also send an email, post to a chat channel, run a program, write to a log file, or send to a syslog server."
                        FontSize="16"
                        Foreground="{StaticResource SettingsList.Empty.Foreground}"
                        TextWrapping="Wrap"

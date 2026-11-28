@@ -41,6 +41,7 @@
                     <ComboBoxItem Content="Send webhook"/>
                     <ComboBoxItem Content="Run command"/>
                     <ComboBoxItem Content="Write to log file"/>
+                    <ComboBoxItem Content="Send to syslog"/>
                 </ComboBox>
             </StackPanel>
 

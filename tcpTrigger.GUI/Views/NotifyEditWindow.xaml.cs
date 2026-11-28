@@ -39,6 +39,11 @@ namespace tcpTrigger.GUI.Views
                     _currentControl = new NotificationLogFile(n);
                     NotificationEntryControl.Content = _currentControl;
                     break;
+                case Models.NotificationSyslog n:
+                    NotificationTypeText.Text = "Syslog";
+                    _currentControl = new NotificationSyslog(n);
+                    NotificationEntryControl.Content = _currentControl;
+                    break;
                 default:
                     break;
             }

@@ -278,6 +278,19 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- Server -->
+    <DrawingImage x:Key="icon.server">
+        <DrawingImage.Drawing>
+            <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">
+                <GeometryDrawing Geometry="F1 M24,24z M0,0z M4.2,3L19.8,3C20.8,3,21.6,3.8,21.6,4.8L21.6,9C21.6,10,20.8,10.8,19.8,10.8L4.2,10.8C3.2,10.8,2.4,10,2.4,9L2.4,4.8C2.4,3.8,3.2,3,4.2,3z M4.2,13.2L19.8,13.2C20.8,13.2,21.6,14,21.6,15L21.6,19.2C21.6,20.2,20.8,21,19.8,21L4.2,21C3.2,21,2.4,20.2,2.4,19.2L2.4,15C2.4,14,3.2,13.2,4.2,13.2z M6.4,6.9L6.8,6.9 M6.4,17.1L6.8,17.1">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#3C91FF" Thickness="2" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" MiterLimit="1"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- ================= -->
     <!-- Tab control icons -->
     <!-- ================= -->

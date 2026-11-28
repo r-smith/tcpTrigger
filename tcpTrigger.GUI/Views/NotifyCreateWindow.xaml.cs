@@ -56,6 +56,8 @@ namespace tcpTrigger.GUI.Views
                     return new NotificationCommand();
                 case "Write to log file":
                     return new NotificationLogFile();
+                case "Send to syslog":
+                    return new NotificationSyslog();
                 default:
                     return null;
             }

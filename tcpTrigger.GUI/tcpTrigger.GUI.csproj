@@ -71,6 +71,9 @@
     <Compile Include="..\tcpTrigger\Notifications\SmtpSender.cs">
       <Link>Services\SmtpSender.cs</Link>
     </Compile>
+    <Compile Include="..\tcpTrigger\Notifications\SyslogSender.cs">
+      <Link>Services\SyslogSender.cs</Link>
+    </Compile>
     <Compile Include="..\tcpTrigger\Notifications\WebhookSender.cs">
       <Link>Services\WebhookSender.cs</Link>
     </Compile>
@@ -172,6 +175,9 @@
     </Compile>
     <Compile Include="Views\NotificationEmail.xaml.cs">
       <DependentUpon>NotificationEmail.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\NotificationSyslog.xaml.cs">
+      <DependentUpon>NotificationSyslog.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\NotificationWebhook.xaml.cs">
       <DependentUpon>NotificationWebhook.xaml</DependentUpon>
@@ -333,6 +339,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\NotificationEmail.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\NotificationSyslog.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

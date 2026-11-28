@@ -80,6 +80,8 @@ namespace tcpTrigger.GUI.Converters
                         return Application.Current.FindResource("icon.email");
                     case NotificationType.Webhook:
                         return Application.Current.FindResource("icon.chat");
+                    case NotificationType.Syslog:
+                        return Application.Current.FindResource("icon.server");
                     default:
                         return null;
                 }
