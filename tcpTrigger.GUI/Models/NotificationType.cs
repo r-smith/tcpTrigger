@@ -5,6 +5,7 @@
         Email,
         LogFile,
         Command,
-        Webhook
+        Webhook,
+        Syslog
     }
 }

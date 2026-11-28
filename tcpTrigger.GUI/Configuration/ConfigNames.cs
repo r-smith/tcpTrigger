@@ -11,6 +11,7 @@
         public const string NotificationTypeLogFile = "logFile";
         public const string NotificationTypeCommand = "command";
         public const string NotificationTypeWebhook = "webhook";
+        public const string NotificationTypeSyslog = "syslog";
 
         // Values of the <sendMethod> element in email notifications.
         public const string EmailSendMethodSmtp = "smtp";
@@ -31,6 +32,9 @@
         public const string WebhookPlatformGoogleChat = "googlechat";
         public const string WebhookPlatformNtfy = "ntfy";
         public const string WebhookPlatformCustom = "custom";
+
+        // Values of the <protocol> element in syslog notifications.
+        public const string SyslogProtocolUdp = "udp";
 
         public const string DetectionIcmp = "/tcpTrigger/detection/icmp";
         public const string DetectionTcp = "/tcpTrigger/detection/tcp";

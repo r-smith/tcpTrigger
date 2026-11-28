@@ -1,0 +1,20 @@
+﻿namespace tcpTrigger
+{
+    // Sends each detection to a syslog server.
+    internal class NotificationSyslog : Notification
+    {
+        public const int DefaultPort = 514;
+
+        public NotificationSyslog()
+        {
+            Name = "Send to syslog";
+            Port = DefaultPort;
+            Facility = SyslogFacility.Local0;
+        }
+
+        public string Server { get; set; }
+        public int Port { get; set; }
+        public SyslogProtocol Protocol { get; set; }
+        public SyslogFacility Facility { get; set; }
+    }
+}

@@ -119,6 +119,17 @@ namespace tcpTrigger.GUI.Configuration
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationEmail.DefaultWaitSeconds)),
                         });
                         break;
+                    case ConfigNames.NotificationTypeSyslog:
+                        config.Notifications.Add(new NotificationSyslog
+                        {
+                            IsEnabled = ReadBool(node, "enabled", false),
+                            Name = ReadString(node, "name"),
+                            Server = ReadString(node, "server"),
+                            Port = ReadString(node, "port") ?? NotificationSyslog.DefaultPort,
+                            Protocol = ReadSyslogProtocol(node, "protocol"),
+                            Facility = ReadSyslogFacility(node, "facility"),
+                        });
+                        break;
                     case ConfigNames.NotificationTypeWebhook:
                         config.Notifications.Add(new NotificationWebhook
                         {
@@ -372,6 +383,35 @@ namespace tcpTrigger.GUI.Configuration
             }
             throw new FormatException(
                 $"'{text}' isn't a valid way to send email. Use '{ConfigNames.EmailSendMethodSmtp}' or '{ConfigNames.EmailSendMethodMicrosoft365}'.");
+        }
+
+        // Returns the node at path as a syslog protocol. A missing value means UDP.
+        private static SyslogProtocol ReadSyslogProtocol(XmlNode node, string path)
+        {
+            string text = ReadString(node, path)?.Trim();
+            if (string.IsNullOrEmpty(text) || string.Equals(text, ConfigNames.SyslogProtocolUdp, StringComparison.OrdinalIgnoreCase))
+            {
+                return SyslogProtocol.Udp;
+            }
+            throw new FormatException($"'{text}' isn't a valid syslog protocol. Use '{ConfigNames.SyslogProtocolUdp}'.");
+        }
+
+        // Returns the node at path as a syslog facility. A missing value means local0.
+        private static SyslogFacility ReadSyslogFacility(XmlNode node, string path)
+        {
+            string text = ReadString(node, path)?.Trim();
+            if (string.IsNullOrEmpty(text))
+            {
+                return SyslogFacility.Local0;
+            }
+
+            // Only names are accepted. Enum.TryParse would also accept a number, such as "16".
+            if (char.IsLetter(text[0]) && Enum.TryParse(text, true, out SyslogFacility facility))
+            {
+                return facility;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid syslog facility. Use local0 to local7, auth, authpriv, daemon, or user.");
         }
 
         // Returns the node at path as a webhook platform. Throws for a missing or unknown value.

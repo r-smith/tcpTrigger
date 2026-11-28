@@ -91,6 +91,9 @@ namespace tcpTrigger.GUI.Configuration
                     case NotificationWebhook webhook:
                         WriteWebhookNotification(writer, webhook);
                         break;
+                    case NotificationSyslog syslog:
+                        WriteSyslogNotification(writer, syslog);
+                        break;
                     default:
                         break;
                 }
@@ -189,6 +192,19 @@ namespace tcpTrigger.GUI.Configuration
 
             writer.WriteElementString("rateLimitSeconds", XmlConvert.ToString(webhook.RateLimitSeconds));
             writer.WriteElementString("waitSeconds", XmlConvert.ToString(webhook.WaitSeconds));
+            writer.WriteEndElement(); // End: notification
+        }
+
+        private static void WriteSyslogNotification(XmlWriter writer, NotificationSyslog syslog)
+        {
+            writer.WriteStartElement("notification");
+            writer.WriteAttributeString("type", ConfigNames.NotificationTypeSyslog);
+            writer.WriteElementString("enabled", XmlConvert.ToString(syslog.IsEnabled));
+            writer.WriteElementString("name", syslog.Name);
+            writer.WriteElementString("server", syslog.Server);
+            writer.WriteElementString("port", syslog.Port);
+            writer.WriteElementString("protocol", ConfigNames.SyslogProtocolUdp); // UDP is the only protocol for now.
+            writer.WriteElementString("facility", syslog.Facility.ToString().ToLowerInvariant());
             writer.WriteEndElement(); // End: notification
         }
 
