@@ -19,6 +19,7 @@ namespace tcpTrigger.GUI.Views
         {
             InitializeComponent();
             DataContext = notification;
+            ProtocolTcp.IsSelected = notification.Protocol == SyslogProtocol.Tcp;
             SelectFacility(notification.Facility);
         }
 
@@ -56,6 +57,7 @@ namespace tcpTrigger.GUI.Views
             // Read the form now. The send runs on a background thread, which can't read it.
             string server = Server.Text.Trim();
             int port = int.Parse(Port.Text.Trim());
+            bool useTcp = ProtocolTcp.IsSelected;
             int facility = (int)GetSelectedFacility();
             string message = "{\"message\":\"This is a test message from tcpTrigger.\"}";
 
@@ -64,10 +66,18 @@ namespace tcpTrigger.GUI.Views
             TestButton.IsEnabled = false;
             try
             {
-                await Task.Run(() => SyslogSender.SendUdp(server, port, facility, "test", DateTime.Now, message));
+                if (useTcp)
+                {
+                    await Task.Run(() => SyslogSender.SendTcp(server, port, facility, "test", DateTime.Now, message));
+                }
+                else
+                {
+                    await Task.Run(() => SyslogSender.SendUdp(server, port, facility, "test", DateTime.Now, message));
+                }
+                string protocol = useTcp ? "TCP" : "UDP";
                 window.ShowMessage(
                     "Test message sent",
-                    $"The test message was sent to {server}:{port} over UDP. Check your syslog server to see it.");
+                    $"The test message was sent to {server}:{port} over {protocol}. Check your syslog server to see it.");
             }
             catch (Exception ex)
             {
@@ -102,7 +112,7 @@ namespace tcpTrigger.GUI.Views
             // Inputs without a binding.
             if (DataContext is Models.NotificationSyslog notification)
             {
-                notification.Protocol = SyslogProtocol.Udp;
+                notification.Protocol = ProtocolTcp.IsSelected ? SyslogProtocol.Tcp : SyslogProtocol.Udp;
                 notification.Facility = GetSelectedFacility();
             }
 
@@ -135,7 +145,7 @@ namespace tcpTrigger.GUI.Views
             {
                 return ValidationOutcome.Invalid(
                     $"Please enter a valid port number.{Environment.NewLine}{Environment.NewLine}"
-                    + "Syslog over UDP usually uses port 514.",
+                    + "Syslog usually uses port 514.",
                     Port);
             }
 
