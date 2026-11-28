@@ -75,7 +75,7 @@
                                  Text="{Binding Port, UpdateSourceTrigger=Explicit}"
                                  Width="140"
                                  MaxLength="5"/>
-                        <TextBlock Text="Usually port 514"
+                        <TextBlock Text="Usually port 514, or 6514 for TLS"
                                    Style="{StaticResource HintText}"
                                    Margin="12,0,0,0"
                                    VerticalAlignment="Center"/>
@@ -92,12 +92,15 @@
                     <ComboBox Grid.Column="1"
                               HorizontalAlignment="Left"
                               Width="140"
-                              Padding="10,8.5">
+                              Padding="10,8.5"
+                              SelectionChanged="Protocol_SelectionChanged">
                         <ComboBoxItem x:Name="ProtocolUdp"
                                       Content="UDP"
                                       IsSelected="True"/>
                         <ComboBoxItem x:Name="ProtocolTcp"
                                       Content="TCP"/>
+                        <ComboBoxItem x:Name="ProtocolTls"
+                                      Content="TLS"/>
                     </ComboBox>
                 </Grid>
 
