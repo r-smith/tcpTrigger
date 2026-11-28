@@ -38,6 +38,7 @@
                           HorizontalAlignment="Left"
                           Width="190">
                     <ComboBoxItem Content="Send email"/>
+                    <ComboBoxItem Content="Send webhook"/>
                     <ComboBoxItem Content="Run command"/>
                     <ComboBoxItem Content="Write to log file"/>
                 </ComboBox>

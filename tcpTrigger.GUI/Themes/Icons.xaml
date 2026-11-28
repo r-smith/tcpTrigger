@@ -265,6 +265,19 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
+    <!-- Chat bubble -->
+    <DrawingImage x:Key="icon.chat">
+        <DrawingImage.Drawing>
+            <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">
+                <GeometryDrawing Geometry="F1 M24,24z M0,0z M4.8,2.4L19.2,2.4C20.5,2.4,21.6,3.5,21.6,4.8L21.6,14.4C21.6,15.7,20.5,16.8,19.2,16.8L10.2,16.8 5.4,21 5.4,16.8 4.8,16.8C3.5,16.8,2.4,15.7,2.4,14.4L2.4,4.8C2.4,3.5,3.5,2.4,4.8,2.4z M7.2,7.6L16.8,7.6 M7.2,11.6L13.2,11.6">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#3C91FF" Thickness="2" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" MiterLimit="1"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <!-- ================= -->
     <!-- Tab control icons -->
     <!-- ================= -->

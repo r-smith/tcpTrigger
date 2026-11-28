@@ -24,6 +24,11 @@ namespace tcpTrigger.GUI.Views
                     _currentControl = new NotificationEmail(n);
                     NotificationEntryControl.Content = _currentControl;
                     break;
+                case Models.NotificationWebhook n:
+                    NotificationTypeText.Text = "Webhook";
+                    _currentControl = new NotificationWebhook(n);
+                    NotificationEntryControl.Content = _currentControl;
+                    break;
                 case Models.NotificationCommand n:
                     NotificationTypeText.Text = "Command";
                     _currentControl = new NotificationCommand(n);

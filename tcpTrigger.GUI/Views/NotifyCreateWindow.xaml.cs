@@ -50,6 +50,8 @@ namespace tcpTrigger.GUI.Views
             {
                 case "Send email":
                     return new NotificationEmail();
+                case "Send webhook":
+                    return new NotificationWebhook();
                 case "Run command":
                     return new NotificationCommand();
                 case "Write to log file":

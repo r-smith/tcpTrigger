@@ -71,6 +71,9 @@
     <Compile Include="..\tcpTrigger\Notifications\SmtpSender.cs">
       <Link>Services\SmtpSender.cs</Link>
     </Compile>
+    <Compile Include="..\tcpTrigger\Notifications\WebhookSender.cs">
+      <Link>Services\WebhookSender.cs</Link>
+    </Compile>
     <Compile Include="CommandLineArgs.cs" />
     <Compile Include="Configuration\CommonUdpTrafficRule.cs" />
     <Compile Include="Configuration\ConfigNames.cs" />
@@ -108,6 +111,7 @@
     <Compile Include="Validation\PathInput.cs" />
     <Compile Include="Validation\PortList.cs" />
     <Compile Include="Validation\ServiceComparer.cs" />
+    <Compile Include="Validation\WebhookInput.cs" />
     <Compile Include="Views\Dialogs\DialogMessage.xaml.cs">
       <DependentUpon>DialogMessage.xaml</DependentUpon>
     </Compile>
@@ -165,6 +169,9 @@
     </Compile>
     <Compile Include="Views\NotificationEmail.xaml.cs">
       <DependentUpon>NotificationEmail.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\NotificationWebhook.xaml.cs">
+      <DependentUpon>NotificationWebhook.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\NotificationCommand.xaml.cs">
       <DependentUpon>NotificationCommand.xaml</DependentUpon>
@@ -323,6 +330,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\NotificationEmail.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\NotificationWebhook.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
