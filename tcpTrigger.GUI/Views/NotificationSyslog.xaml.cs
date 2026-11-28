@@ -64,7 +64,7 @@ namespace tcpTrigger.GUI.Views
             TestButton.IsEnabled = false;
             try
             {
-                await Task.Run(() => SyslogSender.Send(server, port, facility, "test", DateTime.Now, message));
+                await Task.Run(() => SyslogSender.SendUdp(server, port, facility, "test", DateTime.Now, message));
                 window.ShowMessage(
                     "Test message sent",
                     $"The test message was sent to {server}:{port} over UDP. Check your syslog server to see it.");

@@ -1,4 +1,6 @@
-﻿namespace tcpTrigger
+﻿using System;
+
+namespace tcpTrigger
 {
     // Sends each detection to a syslog server.
     internal class NotificationSyslog : Notification
@@ -16,5 +18,10 @@
         public int Port { get; set; }
         public SyslogProtocol Protocol { get; set; }
         public SyslogFacility Facility { get; set; }
+
+        // After a failed send, detections aren't sent until this time, in UTC. MissedCount counts them.
+        // Only used on the detection queue thread.
+        public DateTime PausedUntil { get; set; }
+        public int MissedCount { get; set; }
     }
 }

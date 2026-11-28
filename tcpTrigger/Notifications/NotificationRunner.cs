@@ -11,6 +11,10 @@ namespace tcpTrigger
     // Writes each detection to the event log and runs its notifications.
     internal static class NotificationRunner
     {
+        // How long syslog sends are paused after a failure. A server that can't be reached would otherwise make
+        // every detection wait for a timeout, which holds up the detection queue.
+        private static readonly TimeSpan s_syslogPause = TimeSpan.FromSeconds(60);
+
         // Ensures only one thread at a time rotates or writes to the log file.
         private static readonly object s_logFileLock = new object();
 
@@ -40,16 +44,45 @@ namespace tcpTrigger
         }
 
         // Sends the detection to the syslog server, in the log file's JSON format. Errors are logged, not thrown.
+        // Sends are paused for a minute after a failure, and the detections missed are counted.
         private static void SendSyslog(PacketHeader packetHeader, NotificationSyslog syslog)
         {
+            if (DateTime.UtcNow < syslog.PausedUntil)
+            {
+                syslog.MissedCount++;
+                return;
+            }
+
             try
             {
-                SyslogSender.Send(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, JsonLogLine.Build(packetHeader));
+                string message = JsonLogLine.Build(packetHeader);
+                if (syslog.Protocol == SyslogProtocol.Tcp)
+                {
+                    SyslogSender.SendTcp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                }
+                else
+                {
+                    SyslogSender.SendUdp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                }
+
+                // Sending works again, so report what was missed while it didn't.
+                if (syslog.MissedCount > 0)
+                {
+                    string missed = syslog.MissedCount == 1 ? "1 detection wasn't" : $"{syslog.MissedCount} detections weren't";
+                    Logger.WriteWarning(
+                        $"{missed} sent to the syslog server {syslog.Server}:{syslog.Port} while it couldn't be reached."
+                        + $"{Environment.NewLine}{Environment.NewLine}Notification: {syslog.Name}",
+                        Logger.EventCode.SyslogDetectionsMissed);
+                    syslog.MissedCount = 0;
+                }
             }
             catch (Exception ex)
             {
+                syslog.PausedUntil = DateTime.UtcNow + s_syslogPause;
+                syslog.MissedCount++;
                 Logger.WriteError(
-                    $"tcpTrigger failed to send a detection to the syslog server {syslog.Server}:{syslog.Port}."
+                    $"tcpTrigger failed to send a detection to the syslog server {syslog.Server}:{syslog.Port}. "
+                    + $"Detections won't be sent to it for the next {s_syslogPause.TotalSeconds} seconds."
                     + $"{Environment.NewLine}{Environment.NewLine}Notification: {syslog.Name}"
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     Logger.EventCode.SyslogSendFailed);

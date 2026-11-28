@@ -33,6 +33,7 @@ namespace tcpTrigger
             ClientSecretExpiring = 305,
             WebhookSettingsIncomplete = 306,
             SyslogSettingsIncomplete = 307,
+            SyslogDetectionsMissed = 308,
             StartFailed = 400,
             ReloadFailed = 401,
             QueuedDetectionsDropped = 402,
