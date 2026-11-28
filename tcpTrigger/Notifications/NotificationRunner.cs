@@ -56,13 +56,17 @@ namespace tcpTrigger
             try
             {
                 string message = JsonLogLine.Build(packetHeader);
-                if (syslog.Protocol == SyslogProtocol.Tcp)
+                switch (syslog.Protocol)
                 {
-                    SyslogSender.SendTcp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                }
-                else
-                {
-                    SyslogSender.SendUdp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                    case SyslogProtocol.Tcp:
+                        SyslogSender.SendTcp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                        break;
+                    case SyslogProtocol.Tls:
+                        SyslogSender.SendTls(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                        break;
+                    default:
+                        SyslogSender.SendUdp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                        break;
                 }
 
                 // Sending works again, so report what was missed while it didn't.
