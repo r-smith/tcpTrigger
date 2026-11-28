@@ -203,7 +203,8 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("name", syslog.Name);
             writer.WriteElementString("server", syslog.Server);
             writer.WriteElementString("port", syslog.Port);
-            writer.WriteElementString("protocol", ConfigNames.SyslogProtocolUdp); // UDP is the only protocol for now.
+            writer.WriteElementString("protocol",
+                syslog.Protocol == SyslogProtocol.Tcp ? ConfigNames.SyslogProtocolTcp : ConfigNames.SyslogProtocolUdp);
             writer.WriteElementString("facility", syslog.Facility.ToString().ToLowerInvariant());
             writer.WriteEndElement(); // End: notification
         }

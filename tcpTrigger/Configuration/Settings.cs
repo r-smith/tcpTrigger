@@ -121,7 +121,7 @@ namespace tcpTrigger
                     case NotificationSyslog syslog:
                         sb.AppendLine("  Type: Syslog");
                         sb.AppendLine($"  Server: {syslog.Server}:{syslog.Port}");
-                        sb.AppendLine("  Protocol: UDP");
+                        sb.AppendLine($"  Protocol: {syslog.Protocol.ToString().ToUpperInvariant()}");
                         sb.AppendLine($"  Facility: {syslog.Facility.ToString().ToLowerInvariant()}");
                         break;
                     case NotificationWebhook webhook:

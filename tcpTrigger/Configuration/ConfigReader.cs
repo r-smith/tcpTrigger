@@ -383,7 +383,12 @@ namespace tcpTrigger
             {
                 return SyslogProtocol.Udp;
             }
-            throw new FormatException($"'{text}' isn't a valid syslog protocol. Use '{ConfigNames.SyslogProtocolUdp}'.");
+            if (string.Equals(text, ConfigNames.SyslogProtocolTcp, StringComparison.OrdinalIgnoreCase))
+            {
+                return SyslogProtocol.Tcp;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid syslog protocol. Use '{ConfigNames.SyslogProtocolUdp}' or '{ConfigNames.SyslogProtocolTcp}'.");
         }
 
         // Returns the node at path as a syslog facility. A missing value means local0.

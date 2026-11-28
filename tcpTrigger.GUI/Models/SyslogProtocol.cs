@@ -3,6 +3,7 @@
     // How a syslog notification sends its messages.
     public enum SyslogProtocol
     {
-        Udp
+        Udp,
+        Tcp
     }
 }
