@@ -118,6 +118,12 @@ namespace tcpTrigger
                         sb.AppendLine($"  Rate limit: {email.RateLimitSeconds} seconds");
                         sb.AppendLine($"  Wait: {email.WaitSeconds} seconds");
                         break;
+                    case NotificationSyslog syslog:
+                        sb.AppendLine("  Type: Syslog");
+                        sb.AppendLine($"  Server: {syslog.Server}:{syslog.Port}");
+                        sb.AppendLine("  Protocol: UDP");
+                        sb.AppendLine($"  Facility: {syslog.Facility.ToString().ToLowerInvariant()}");
+                        break;
                     case NotificationWebhook webhook:
                         sb.AppendLine("  Type: Webhook");
                         sb.AppendLine($"  Platform: {WebhookNotifier.GetPlatformName(webhook.Platform)}");

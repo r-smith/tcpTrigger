@@ -282,6 +282,23 @@ namespace tcpTrigger
                         return false;
                     }
                     return true;
+                case NotificationSyslog syslog:
+                    if (string.IsNullOrWhiteSpace(syslog.Server))
+                    {
+                        Logger.WriteWarning(
+                            $"{name} has been disabled because no syslog server is set. Update your tcpTrigger configuration with the server's address.",
+                            Logger.EventCode.SyslogSettingsIncomplete);
+                        return false;
+                    }
+                    if (syslog.Port < 1 || syslog.Port > 65535)
+                    {
+                        Logger.WriteWarning(
+                            $"{name} has been disabled because its port, {syslog.Port}, isn't between 1 and 65535. "
+                            + "Update your tcpTrigger configuration with the syslog server's port.",
+                            Logger.EventCode.SyslogSettingsIncomplete);
+                        return false;
+                    }
+                    return true;
                 case NotificationWebhook webhook:
                     if (!WebhookSender.IsValidUrl(webhook.Url))
                     {

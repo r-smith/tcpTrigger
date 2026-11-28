@@ -29,10 +29,30 @@ namespace tcpTrigger
                     case NotificationCommand command:
                         RunCommand(packetHeader, command);
                         break;
+                    case NotificationSyslog syslog:
+                        SendSyslog(packetHeader, syslog);
+                        break;
                     case BatchedNotification batched:
                         AddToBatch(packetHeader, batched);
                         break;
                 }
+            }
+        }
+
+        // Sends the detection to the syslog server, in the log file's JSON format. Errors are logged, not thrown.
+        private static void SendSyslog(PacketHeader packetHeader, NotificationSyslog syslog)
+        {
+            try
+            {
+                SyslogSender.Send(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, JsonLogLine.Build(packetHeader));
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteError(
+                    $"tcpTrigger failed to send a detection to the syslog server {syslog.Server}:{syslog.Port}."
+                    + $"{Environment.NewLine}{Environment.NewLine}Notification: {syslog.Name}"
+                    + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    Logger.EventCode.SyslogSendFailed);
             }
         }
 
