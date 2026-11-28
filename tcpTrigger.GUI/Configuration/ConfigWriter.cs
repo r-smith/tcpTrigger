@@ -203,8 +203,7 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("name", syslog.Name);
             writer.WriteElementString("server", syslog.Server);
             writer.WriteElementString("port", syslog.Port);
-            writer.WriteElementString("protocol",
-                syslog.Protocol == SyslogProtocol.Tcp ? ConfigNames.SyslogProtocolTcp : ConfigNames.SyslogProtocolUdp);
+            writer.WriteElementString("protocol", GetSyslogProtocolValue(syslog.Protocol));
             writer.WriteElementString("facility", syslog.Facility.ToString().ToLowerInvariant());
             writer.WriteEndElement(); // End: notification
         }
@@ -309,6 +308,19 @@ namespace tcpTrigger.GUI.Configuration
                     return ConfigNames.EmailSecurityTls;
                 default:
                     return ConfigNames.EmailSecurityNone;
+            }
+        }
+
+        private static string GetSyslogProtocolValue(SyslogProtocol protocol)
+        {
+            switch (protocol)
+            {
+                case SyslogProtocol.Tcp:
+                    return ConfigNames.SyslogProtocolTcp;
+                case SyslogProtocol.Tls:
+                    return ConfigNames.SyslogProtocolTls;
+                default:
+                    return ConfigNames.SyslogProtocolUdp;
             }
         }
 

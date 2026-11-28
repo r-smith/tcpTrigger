@@ -4,6 +4,7 @@
     public enum SyslogProtocol
     {
         Udp,
-        Tcp
+        Tcp,
+        Tls
     }
 }

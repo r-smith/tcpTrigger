@@ -36,6 +36,7 @@
         // Values of the <protocol> element in syslog notifications.
         public const string SyslogProtocolUdp = "udp";
         public const string SyslogProtocolTcp = "tcp";
+        public const string SyslogProtocolTls = "tls";
 
         public const string DetectionIcmp = "/tcpTrigger/detection/icmp";
         public const string DetectionTcp = "/tcpTrigger/detection/tcp";

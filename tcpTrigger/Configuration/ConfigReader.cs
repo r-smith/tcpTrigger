@@ -387,8 +387,13 @@ namespace tcpTrigger
             {
                 return SyslogProtocol.Tcp;
             }
+            if (string.Equals(text, ConfigNames.SyslogProtocolTls, StringComparison.OrdinalIgnoreCase))
+            {
+                return SyslogProtocol.Tls;
+            }
             throw new FormatException(
-                $"'{text}' isn't a valid syslog protocol. Use '{ConfigNames.SyslogProtocolUdp}' or '{ConfigNames.SyslogProtocolTcp}'.");
+                $"'{text}' isn't a valid syslog protocol. Use '{ConfigNames.SyslogProtocolUdp}', '{ConfigNames.SyslogProtocolTcp}', "
+                + $"or '{ConfigNames.SyslogProtocolTls}'.");
         }
 
         // Returns the node at path as a syslog facility. A missing value means local0.
