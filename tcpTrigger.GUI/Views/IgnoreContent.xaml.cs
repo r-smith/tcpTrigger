@@ -73,7 +73,7 @@ namespace tcpTrigger.GUI.Views
         // Shows this computer's addresses under the destination box. Hidden if none are found.
         private void ShowLocalAddresses()
         {
-            List<string> addresses = LocalAddresses.GetIPv4();
+            List<string> addresses = LocalAddresses.GetAll();
             foreach (string address in addresses)
             {
                 Button button = new Button
@@ -213,9 +213,9 @@ namespace tcpTrigger.GUI.Views
 
         private static readonly string s_addressFormatHelp =
             "Enter one per line, as:" + Environment.NewLine
-            + "- A single IPv4 address, such as 192.168.0.1" + Environment.NewLine
-            + "- An IP range, such as 192.168.0.1-100" + Environment.NewLine
-            + "- CIDR notation, such as 192.168.0.0/24";
+            + "- A single IP address, such as 192.168.0.1 or fe80::1" + Environment.NewLine
+            + "- An IPv4 range, such as 192.168.0.1-100" + Environment.NewLine
+            + "- CIDR notation, such as 192.168.0.0/24 or fd00::/8";
 
         private static readonly string s_serviceFormatHelp =
             "Enter one per line, as:" + Environment.NewLine

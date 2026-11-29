@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using tcpTrigger.GUI.Models;
 
@@ -77,6 +79,13 @@ namespace tcpTrigger.GUI.Validation
         {
             // Addresses can be specified as a single IPv4 address (192.168.0.1),
             // as a range (192.168.0.1-100), or as CIDR notation (192.168.0.0/24).
+            // IPv6 addresses can be a single address (fe80::1) or CIDR notation (fd00::/8), but not a range.
+
+            // Only IPv6 addresses contain a colon.
+            if (ip.Contains(':'))
+            {
+                return IsValidIPv6(ip);
+            }
 
             // Check for an IP range (192.168.0.1-100).
             if (ip.Contains('-'))
@@ -121,6 +130,22 @@ namespace tcpTrigger.GUI.Validation
             }
 
             return true;
+        }
+
+        // A single IPv6 address, or CIDR notation with a prefix between 0 and 128. Matches how the service
+        // reads them, so a zone ID (the %11 in fe80::1%11) is accepted.
+        private static bool IsValidIPv6(string ip)
+        {
+            string[] parts = ip.Split('/');
+            if (parts.Length > 2
+                || !IPAddress.TryParse(parts[0], out IPAddress address)
+                || address.AddressFamily != AddressFamily.InterNetworkV6)
+            {
+                return false;
+            }
+
+            return parts.Length == 1
+                || (int.TryParse(parts[1], out int prefix) && prefix >= 0 && prefix <= 128);
         }
 
         // There must be exactly 4 octets, each between 0 and 255.

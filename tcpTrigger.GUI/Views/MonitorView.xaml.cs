@@ -295,9 +295,7 @@ namespace tcpTrigger.GUI.Views
             _menuRow.Background = (Brush)FindResource("DG.Row.MouseOver.Background");
 
             LookupHostnameItem.IsEnabled = _menuEvent.SourceIP != null;
-
-            // Ignore rules only take IPv4 source addresses.
-            IgnoreSourceItem.IsEnabled = _menuEvent.SourceIP?.AddressFamily == AddressFamily.InterNetwork;
+            IgnoreSourceItem.IsEnabled = _menuEvent.SourceIP != null;
         }
 
         // Clicking a row opens its details, and closes any other row's details. Clicking a row
