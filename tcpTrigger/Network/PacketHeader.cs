@@ -34,9 +34,12 @@ namespace tcpTrigger
     // The fields tcpTrigger reads from a captured packet's IP/TCP/UDP/ICMP headers.
     internal class PacketHeader
     {
-        // The packet's addresses, read as numbers.
+        // The packet's addresses, read as numbers. IPv4 only.
         public uint SourceAddress { get; set; }
         public uint DestinationAddress { get; set; }
+
+        // True for an IPv6 packet. Its addresses are only in SourceIP and DestinationIP.
+        public bool IsIPv6 { get; set; }
 
         // Set only when the packet is queued as a detection.
         public IPAddress SourceIP { get; set; }
