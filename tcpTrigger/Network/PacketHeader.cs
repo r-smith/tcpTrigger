@@ -138,31 +138,38 @@ namespace tcpTrigger
             // Read the destination IP address - bytes 16 to 19 (32 bits).
             DestinationAddress = ((uint)buffer[16] << 24) | ((uint)buffer[17] << 16) | ((uint)buffer[18] << 8) | buffer[19];
 
+            ReadTransportFields(buffer, headerLength);
+        }
+
+        // Reads the ICMP type, the TCP ports and flags, or the UDP ports. Offset is where the
+        // TCP, UDP or ICMP header starts in the buffer.
+        private void ReadTransportFields(byte[] buffer, int offset)
+        {
             switch (ProtocolType)
             {
                 case Protocol.Icmp:
-                    // Read the ICMP Type field - starting at byte [IP header length] + 0 (8 bits).
-                    IcmpType = buffer[headerLength];
+                    // Read the ICMP Type field - starting at byte [offset] + 0 (8 bits).
+                    IcmpType = buffer[offset];
                     break;
 
                 case Protocol.Tcp:
-                    // Read the TCP source port - starting at byte [IP header length] + 0 (16 bits).
-                    SourcePort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, headerLength));
+                    // Read the TCP source port - starting at byte [offset] + 0 (16 bits).
+                    SourcePort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, offset));
 
-                    // Read the TCP destination port - starting at byte [IP header length] + 2 (16 bits).
-                    DestinationPort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, headerLength + 2));
+                    // Read the TCP destination port - starting at byte [offset] + 2 (16 bits).
+                    DestinationPort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, offset + 2));
 
-                    // Read the TCP flag fields - eight 1-bit flags starting at byte [IP header length] + 13
+                    // Read the TCP flag fields - eight 1-bit flags starting at byte [offset] + 13
                     // (The ECN nonce (NS) flag in the previous byte isn't read.)
-                    TcpFlags = buffer[headerLength + 13];
+                    TcpFlags = buffer[offset + 13];
                     break;
 
                 case Protocol.Udp:
-                    // Read the UDP source port - starting at byte [IP header length] + 0 (16 bits).
-                    SourcePort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, headerLength));
+                    // Read the UDP source port - starting at byte [offset] + 0 (16 bits).
+                    SourcePort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, offset));
 
-                    // Read the UDP destination port - starting at byte [IP header length] + 2 (16 bits).
-                    DestinationPort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, headerLength + 2));
+                    // Read the UDP destination port - starting at byte [offset] + 2 (16 bits).
+                    DestinationPort = (ushort)IPAddress.NetworkToHostOrder(BitConverter.ToInt16(buffer, offset + 2));
                     break;
             }
         }
