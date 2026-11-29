@@ -67,6 +67,7 @@ namespace tcpTrigger.GUI.Configuration
             config.IsDetectIcmpEnabled = ReadBool(xd, ConfigNames.DetectionIcmp + "/enabled", false);
             config.IsDetectTcpEnabled = ReadBool(xd, ConfigNames.DetectionTcp + "/enabled", false);
             config.IsDetectUdpEnabled = ReadBool(xd, ConfigNames.DetectionUdp + "/enabled", false);
+            config.IsDetectIPv6Enabled = ReadBool(xd, ConfigNames.DetectionIPv6 + "/enabled", true);
         }
 
         // tcpTrigger/notifications

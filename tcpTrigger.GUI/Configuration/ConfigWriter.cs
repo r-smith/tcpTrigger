@@ -69,6 +69,10 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectUdpEnabled));
             writer.WriteEndElement(); // End: udp
 
+            writer.WriteStartElement("ipv6");
+            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectIPv6Enabled));
+            writer.WriteEndElement(); // End: ipv6
+
             writer.WriteEndElement(); // End: detection
         }
 

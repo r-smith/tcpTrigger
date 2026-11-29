@@ -16,6 +16,9 @@ namespace tcpTrigger
         public static bool IsDetectUdpEnabled { get; internal set; }
         public static bool IsDetectIcmpEnabled { get; internal set; }
 
+        // Applies ICMP and TCP detection to IPv6 too. UDP detection is IPv4 only. Enabled if missing from the config.
+        public static bool IsDetectIPv6Enabled { get; internal set; }
+
         // Legacy <monitoredPorts>, version 1.3.5 and earlier.
         public static HashSet<ushort> TcpPortsToMonitor { get; internal set; }
         public static string TcpPortsToInclude { get; internal set; }
@@ -69,6 +72,10 @@ namespace tcpTrigger
             {
                 sb.AppendLine($"Including UDP port(s): {UdpPortsToInclude}");
                 sb.AppendLine($"Excluding UDP port(s): {UdpPortsToExclude}");
+            }
+            if (IsDetectIcmpEnabled || IsDetectTcpEnabled)
+            {
+                sb.AppendLine("Detect over IPv6 (ICMP and TCP): " + (IsDetectIPv6Enabled ? "Enabled" : "Disabled"));
             }
 
             // Append notifications.

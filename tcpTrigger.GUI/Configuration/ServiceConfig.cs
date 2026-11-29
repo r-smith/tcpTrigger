@@ -14,6 +14,10 @@ namespace tcpTrigger.GUI.Configuration
         public bool IsDetectUdpEnabled { get; set; }
         public bool IsDetectIcmpEnabled { get; set; }
 
+        // Applies ICMP and TCP detection to IPv6 too. There's no option for it in the GUI: it's only set
+        // in the config file, and it's read and written back so saving keeps the file's value.
+        public bool IsDetectIPv6Enabled { get; set; } = true;
+
         // Notify
         public ObservableCollection<Notification> Notifications { get; } = new ObservableCollection<Notification>();
 
