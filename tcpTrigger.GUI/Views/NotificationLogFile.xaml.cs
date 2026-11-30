@@ -46,13 +46,14 @@ namespace tcpTrigger.GUI.Views
 
         private void Browse_Click(object sender, RoutedEventArgs e)
         {
-            // The service appends to an existing log file, so choosing one doesn't replace it.
-            SaveFileDialog dialog = new SaveFileDialog
+            // A save dialog refuses folders the GUI can't write to. The service does the writing,
+            // so an open dialog is used instead. The file doesn't need to exist yet.
+            OpenFileDialog dialog = new OpenFileDialog
             {
                 Title = "Choose a log file",
                 FileName = "tcpTrigger.log",
                 Filter = "Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*",
-                OverwritePrompt = false,
+                CheckFileExists = false,
                 InitialDirectory = System.IO.Path.GetDirectoryName(ConfigPaths.ProgramDataPath)
             };
 
