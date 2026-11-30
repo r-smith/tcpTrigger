@@ -145,6 +145,14 @@
                   ContextMenuOpening="Log_ContextMenuOpening"
                   PreviewMouseLeftButtonDown="Log_PreviewMouseLeftButtonDown"
                   PreviewKeyDown="Log_PreviewKeyDown">
+            <!-- Tooltips -->
+            <DataGrid.Resources>
+                <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource HelpToolTip}">
+                    <Setter Property="FontFamily" Value="Consolas"/>
+                    <Setter Property="Padding" Value="8,6"/>
+                </Style>
+            </DataGrid.Resources>
+
             <!-- Row style -->
             <DataGrid.RowStyle>
                 <Style TargetType="{x:Type DataGridRow}" BasedOn="{StaticResource DataGridRowStyle}">
