@@ -534,13 +534,14 @@ namespace tcpTrigger
             }
         }
 
-        // Returns one line per interface, with its IP address and description.
+        // Returns one line per interface, with its IP addresses and description.
         private string NetworkInterfacesToString(List<TcpTriggerInterface> interfaces)
         {
             StringBuilder sb = new StringBuilder();
             foreach (TcpTriggerInterface adapter in interfaces)
             {
-                sb.AppendLine($"{adapter.Name}: {adapter.IP} | {adapter.Description}");
+                string addresses = string.Join(", ", adapter.IsIPv6 ? adapter.IPv6Addresses : adapter.IPv4Addresses);
+                sb.AppendLine($"{adapter.Name}: {addresses} | {adapter.Description}");
             }
             return sb.ToString();
         }

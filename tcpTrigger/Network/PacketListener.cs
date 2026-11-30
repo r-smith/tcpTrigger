@@ -213,14 +213,21 @@ namespace tcpTrigger
         {
             PacketHeader packetHeader = new PacketHeader(buffer, length);
 
-            packetHeader.MatchType = PacketMatcher.GetMatchType(packetHeader, Interface.Address);
+            // Only check packets sent to one of the interface's addresses. This skips outgoing packets,
+            // broadcasts and multicast.
+            if (!Interface.HasIPv4Address(packetHeader.DestinationAddress))
+            {
+                return;
+            }
+
+            packetHeader.MatchType = PacketMatcher.GetMatchType(packetHeader);
 
             // Queue detections for the detection queue thread.
             if (packetHeader.MatchType != PacketMatch.None)
             {
                 packetHeader.Timestamp = DateTime.Now;
                 packetHeader.SourceIP = IPv4Address.ToIPAddress(packetHeader.SourceAddress);
-                packetHeader.DestinationIP = Interface.IP;
+                packetHeader.DestinationIP = IPv4Address.ToIPAddress(packetHeader.DestinationAddress);
                 packetHeader.DestinationMac = Interface.MacAddress;
                 _detectionQueue.Add(packetHeader);
             }

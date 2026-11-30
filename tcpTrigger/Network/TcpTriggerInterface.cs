@@ -1,19 +1,22 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
 namespace tcpTrigger
 {
-    // Compares interfaces by IP and MAC address, to detect network changes.
-    // An IPv6 entry is compared by the address its listener binds to, not all its IPv6 addresses, so Windows
-    // replacing a temporary IPv6 address isn't logged as a network change. Any address change still restarts
-    // the listeners, which picks up the new addresses.
+    // Compares interfaces to detect network changes. Entries are equal when they have the same bind address
+    // and MAC address and, for IPv4, the same list of addresses, so adding or removing a secondary IPv4 address
+    // is logged. An IPv6 entry's other addresses aren't compared, so Windows replacing a temporary IPv6 address
+    // isn't logged. Any address change still restarts the listeners, which picks up the new addresses.
     internal class TcpTriggerInterfaceComparer : IEqualityComparer<TcpTriggerInterface>
     {
         public bool Equals(TcpTriggerInterface x, TcpTriggerInterface y)
         {
-            return x.IP.Equals(y.IP) && x.MacAddress.Equals(y.MacAddress);
+            return x.IP.Equals(y.IP)
+                && x.MacAddress.Equals(y.MacAddress)
+                && x.IPv4Addresses.SequenceEqual(y.IPv4Addresses);
         }
 
         public int GetHashCode(TcpTriggerInterface obj)
@@ -22,21 +25,25 @@ namespace tcpTrigger
         }
     }
 
-    // A network interface address that tcpTrigger can monitor.
-    // An adapter with several IPv4 addresses has one of these per address, plus one for all its IPv6 addresses.
+    // A network adapter's IPv4 or IPv6 addresses that tcpTrigger can monitor.
+    // An adapter has one of these for its IPv4 addresses, and one for its IPv6 addresses when IPv6 is monitored.
     internal class TcpTriggerInterface
     {
         // The network adapter's ID, as reported by Windows.
         public string Guid { get; }
 
-        // The network adapter's IP address. For an IPv6 entry, the address its listener binds to.
+        // The address the entry's listener binds to: the adapter's first IPv4 address, or for an IPv6 entry,
+        // its link-local address.
         public IPAddress IP { get; }
 
         // True for an IPv6 entry.
         public bool IsIPv6 => IP.AddressFamily == AddressFamily.InterNetworkV6;
 
-        // The IP address as a number, for comparing with packets. IPv4 only.
-        public uint Address { get; }
+        // All the adapter's IPv4 addresses. Empty for an IPv6 entry.
+        public List<IPAddress> IPv4Addresses { get; }
+
+        // The IPv4 addresses as numbers, for checking the destination of IPv4 packets.
+        private readonly uint[] _ipv4Numbers;
 
         // All the adapter's IPv6 addresses, for checking the destination of IPv6 packets. They're stored
         // without a zone ID (the %11 in fe80::1%11), so they compare equal to a packet's destination address.
@@ -53,10 +60,11 @@ namespace tcpTrigger
         public string Description { get; }
 
         public TcpTriggerInterface(IPAddress address, string name, string description, PhysicalAddress macAddress, string guid,
-            List<IPAddress> ipv6Addresses = null)
+            List<IPAddress> ipv4Addresses = null, List<IPAddress> ipv6Addresses = null)
         {
             IP = address;
-            Address = IsIPv6 ? 0 : IPv4Address.ToNumber(address);
+            IPv4Addresses = ipv4Addresses ?? new List<IPAddress>();
+            _ipv4Numbers = IPv4Addresses.Select(IPv4Address.ToNumber).ToArray();
             IPv6Addresses = ipv6Addresses ?? new List<IPAddress>();
             Name = name;
             Description = description;
@@ -64,7 +72,20 @@ namespace tcpTrigger
             Guid = guid;
         }
 
-        // Returns an entry for each IPv4 address on adapters that are up, excluding loopback and
+        // Returns true if the address, as a number, is one of the adapter's IPv4 addresses.
+        public bool HasIPv4Address(uint address)
+        {
+            foreach (uint number in _ipv4Numbers)
+            {
+                if (number == address)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Returns an entry for the IPv4 addresses of each adapter that's up, excluding loopback and
         // any adapters excluded in the configuration. When IPv6 is monitored, also returns one entry
         // per adapter for its IPv6 addresses.
         public static List<TcpTriggerInterface> GetInterfaces()
@@ -90,24 +111,13 @@ namespace tcpTrigger
 
                 UnicastIPAddressInformationCollection addresses = networkInterface.GetIPProperties().UnicastAddresses;
 
-                // One entry per IPv4 address.
+                // One entry for all the IPv4 addresses.
                 if (networkInterface.Supports(NetworkInterfaceComponent.IPv4))
                 {
-                    foreach (UnicastIPAddressInformation address in addresses)
+                    TcpTriggerInterface ipv4Interface = GetIPv4Interface(networkInterface, addresses);
+                    if (ipv4Interface != null)
                     {
-                        if (address.Address.AddressFamily != AddressFamily.InterNetwork)
-                        {
-                            continue;
-                        }
-
-                        networkInterfaces.Add(
-                            new TcpTriggerInterface(
-                                address: address.Address,
-                                name: networkInterface.Name,
-                                description: networkInterface.Description,
-                                macAddress: networkInterface.GetPhysicalAddress(),
-                                guid: networkInterface.Id)
-                            );
+                        networkInterfaces.Add(ipv4Interface);
                     }
                 }
 
@@ -123,6 +133,33 @@ namespace tcpTrigger
             }
 
             return networkInterfaces;
+        }
+
+        // Returns one entry for all the adapter's IPv4 addresses, or null if it has none.
+        // Its listener binds to the first IPv4 address.
+        private static TcpTriggerInterface GetIPv4Interface(NetworkInterface networkInterface, UnicastIPAddressInformationCollection addresses)
+        {
+            List<IPAddress> ipv4Addresses = new List<IPAddress>();
+            foreach (UnicastIPAddressInformation address in addresses)
+            {
+                if (address.Address.AddressFamily == AddressFamily.InterNetwork)
+                {
+                    ipv4Addresses.Add(address.Address);
+                }
+            }
+
+            if (ipv4Addresses.Count == 0)
+            {
+                return null;
+            }
+
+            return new TcpTriggerInterface(
+                address: ipv4Addresses[0],
+                name: networkInterface.Name,
+                description: networkInterface.Description,
+                macAddress: networkInterface.GetPhysicalAddress(),
+                guid: networkInterface.Id,
+                ipv4Addresses: ipv4Addresses);
         }
 
         // Returns one entry for all the adapter's IPv6 addresses, or null if it has none. Its listener binds to

@@ -3,19 +3,18 @@
     // Decides whether a captured packet matches the configured detection rules.
     internal static class PacketMatcher
     {
-        // Returns the type of match for a packet sent to the given interface address,
-        // or PacketMatch.None if the packet doesn't match any rule.
-        public static PacketMatch GetMatchType(PacketHeader header, uint interfaceAddress)
+        // Returns the type of match for an IPv4 packet, or PacketMatch.None if the packet doesn't match any rule.
+        public static PacketMatch GetMatchType(PacketHeader header)
         {
-            if (DoesPacketMatchIcmp(header, interfaceAddress))
+            if (DoesPacketMatchIcmp(header))
             {
                 return PacketMatch.IcmpRequest;
             }
-            if (DoesPacketMatchTcp(header, interfaceAddress))
+            if (DoesPacketMatchTcp(header))
             {
                 return PacketMatch.TcpConnect;
             }
-            if (DoesPacketMatchUdp(header, interfaceAddress))
+            if (DoesPacketMatchUdp(header))
             {
                 return PacketMatch.UdpCommunication;
             }
@@ -23,8 +22,7 @@
         }
 
         // Returns the type of match for an IPv6 packet, or PacketMatch.None if the packet doesn't match any rule.
-        // The listener has already checked that the packet was sent to the interface. Only ICMP pings and
-        // TCP connection attempts are detected over IPv6, not UDP.
+        // Only ICMP pings and TCP connection attempts are detected over IPv6, not UDP.
         public static PacketMatch GetMatchTypeIPv6(PacketHeader header)
         {
             if (Settings.IsDetectIcmpEnabled
@@ -45,32 +43,29 @@
             return PacketMatch.None;
         }
 
-        private static bool DoesPacketMatchIcmp(PacketHeader header, uint interfaceAddress)
+        private static bool DoesPacketMatchIcmp(PacketHeader header)
         {
             return Settings.IsDetectIcmpEnabled
                 && header.ProtocolType == Protocol.Icmp
-                && header.DestinationAddress == interfaceAddress
                 && (header.IcmpType == (int)IcmpTypeCode.Ping
                     || header.IcmpType == (int)IcmpTypeCode.Timestamp
                     || header.IcmpType == (int)IcmpTypeCode.Netmask)
                 && !IsIgnored(header);
         }
 
-        private static bool DoesPacketMatchTcp(PacketHeader header, uint interfaceAddress)
+        private static bool DoesPacketMatchTcp(PacketHeader header)
         {
             return Settings.IsDetectTcpEnabled
                 && header.ProtocolType == Protocol.Tcp
-                && header.DestinationAddress == interfaceAddress
                 && Settings.TcpPortsToMonitor.Contains(header.DestinationPort)
                 && IsConnectionAttempt(header.TcpFlags)
                 && !IsIgnored(header);
         }
 
-        private static bool DoesPacketMatchUdp(PacketHeader header, uint interfaceAddress)
+        private static bool DoesPacketMatchUdp(PacketHeader header)
         {
             return Settings.IsDetectUdpEnabled
                 && header.ProtocolType == Protocol.Udp
-                && header.DestinationAddress == interfaceAddress
                 && Settings.UdpPortsToMonitor.Contains(header.DestinationPort)
                 && !IsIgnored(header);
         }
