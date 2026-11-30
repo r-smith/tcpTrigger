@@ -159,16 +159,19 @@
                 </Style>
             </DataGrid.RowStyle>
 
-            <!-- Row details style (full source and destination), toggled by left click -->
+            <!-- Row details style (full source and destination), toggled by left click.
+                 Limited to the visible width, so a long line wraps instead of running past the window's edge. -->
             <DataGrid.RowDetailsTemplate>
                 <DataTemplate>
-                    <Grid>
+                    <Grid MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}}"
+                          HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="{Binding Columns[0].ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="1"
                                    Text="{Binding Endpoints}"
+                                   TextWrapping="Wrap"
                                    FontFamily="Consolas"
                                    FontSize="14"
                                    Foreground="{StaticResource Monitor.Endpoints.Foreground}"
