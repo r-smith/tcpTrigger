@@ -24,6 +24,14 @@
             <Setter Property="Padding" Value="5,4,20,4"/>
         </Style>
 
+        <!-- Detailed view source and destination addresses. A long IPv6 address is shortened, with the full address in a tooltip. -->
+        <Style x:Key="DetailedSourceAddress" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource DetailedText}">
+            <Setter Property="ToolTip" Value="{Binding SourceIP, Converter={StaticResource ShortAddress}, ConverterParameter=ToolTip}"/>
+        </Style>
+        <Style x:Key="DetailedDestinationAddress" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource DetailedText}">
+            <Setter Property="ToolTip" Value="{Binding DestinationIP, Converter={StaticResource ShortAddress}, ConverterParameter=ToolTip}"/>
+        </Style>
+
         <!-- Detailed view ports. ICMP has no ports, so they're left blank instead of showing 0. -->
         <Style x:Key="DetailedPort" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource DetailedText}">
             <Style.Triggers>
@@ -211,7 +219,8 @@
                                 <Setter.Value>
                                     <ControlTemplate TargetType="{x:Type DataGridCell}">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding SourceIP}"
+                                            <TextBlock Text="{Binding SourceIP, Converter={StaticResource ShortAddress}}"
+                                                       ToolTip="{Binding SourceIP, Converter={StaticResource ShortAddress}, ConverterParameter=ToolTip}"
                                                        FontFamily="Consolas"
                                                        Foreground="{StaticResource Monitor.SourceIP.Foreground}"
                                                        FontSize="18"
@@ -281,22 +290,22 @@
                 <!-- Detailed view: one column per field -->
                 <DataGridTextColumn x:Name="DetailedSourceIPColumn"
                                     Header="Source IP"
-                                    Binding="{Binding SourceIP}"
+                                    Binding="{Binding SourceIP, Converter={StaticResource ShortAddress}}"
                                     Width="Auto"
                                     Visibility="Collapsed"
                                     FontFamily="Consolas"
                                     Foreground="{StaticResource Monitor.SourceIP.Foreground}"
                                     CellStyle="{StaticResource DetailedCell}"
-                                    ElementStyle="{StaticResource DetailedText}"/>
+                                    ElementStyle="{StaticResource DetailedSourceAddress}"/>
                 <DataGridTextColumn x:Name="DetailedDestinationIPColumn"
                                     Header="Destination IP"
-                                    Binding="{Binding DestinationIP}"
+                                    Binding="{Binding DestinationIP, Converter={StaticResource ShortAddress}}"
                                     Width="Auto"
                                     Visibility="Collapsed"
                                     FontFamily="Consolas"
                                     Foreground="{StaticResource Monitor.DestinationIP.Foreground}"
                                     CellStyle="{StaticResource DetailedCell}"
-                                    ElementStyle="{StaticResource DetailedText}"/>
+                                    ElementStyle="{StaticResource DetailedDestinationAddress}"/>
                 <DataGridTextColumn x:Name="DetailedDestinationPortColumn"
                                     Header="Destination port"
                                     Binding="{Binding DestinationPort}"

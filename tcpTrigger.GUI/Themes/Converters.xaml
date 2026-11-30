@@ -5,4 +5,5 @@
     <convert:BoolToVisibilityConverter x:Key="TrueToCollapsed" TrueValue="Collapsed" FalseValue="Visible"/>
     <convert:BoolToVisibilityConverter x:Key="TrueToVisible" TrueValue="Visible" FalseValue="Collapsed"/>
     <convert:VisibilityToEnabledConverter x:Key="VisibleToDisabled"/>
+    <convert:ShortAddressConverter x:Key="ShortAddress"/>
 </ResourceDictionary>
