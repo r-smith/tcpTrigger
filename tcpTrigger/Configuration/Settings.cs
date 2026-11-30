@@ -27,6 +27,9 @@ namespace tcpTrigger
         public static string UdpPortsToInclude { get; internal set; }
         public static string UdpPortsToExclude { get; internal set; }
 
+        // The number of ports in 1-65535. Used to show the legacy port settings in event 100 only when configured.
+        private const int AllPortsCount = 65535;
+
         public static HashSet<string> ExcludedNetworkInterfaces { get; internal set; } = new HashSet<string>();
         public static List<Notification> Notifications { get; internal set; } = new List<Notification>();
         public static List<IgnoreRule> IgnoreRules { get; internal set; } = new List<IgnoreRule>();
@@ -62,13 +65,14 @@ namespace tcpTrigger
             sb.AppendLine("# Detect");
             sb.AppendLine("Detect incoming ICMP: " + (IsDetectIcmpEnabled ? "Enabled" : "Disabled"));
             sb.AppendLine("Detect incoming TCP: " + (IsDetectTcpEnabled ? "Enabled" : "Disabled"));
-            if (IsDetectTcpEnabled)
+            // The legacy port settings are only shown when configured.
+            if (IsDetectTcpEnabled && TcpPortsToMonitor.Count < AllPortsCount)
             {
                 sb.AppendLine($"Including TCP port(s): {TcpPortsToInclude}");
                 sb.AppendLine($"Excluding TCP port(s): {TcpPortsToExclude}");
             }
             sb.AppendLine("Detect incoming UDP: " + (IsDetectUdpEnabled ? "Enabled" : "Disabled"));
-            if (IsDetectUdpEnabled)
+            if (IsDetectUdpEnabled && UdpPortsToMonitor.Count < AllPortsCount)
             {
                 sb.AppendLine($"Including UDP port(s): {UdpPortsToInclude}");
                 sb.AppendLine($"Excluding UDP port(s): {UdpPortsToExclude}");
