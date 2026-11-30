@@ -165,6 +165,18 @@ namespace tcpTrigger.GUI.Views
             menu.IsOpen = true;
         }
 
+        // Clicking the button while its menu is open should only close the menu.
+        // Without this, that click also reaches the button and reopens the menu.
+        private void ServiceMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            ServiceStatusButton.IsHitTestVisible = false;
+        }
+
+        private void ServiceMenu_Closed(object sender, RoutedEventArgs e)
+        {
+            ServiceStatusButton.IsHitTestVisible = true;
+        }
+
         private void ServiceDetails_Click(object sender, RoutedEventArgs e)
         {
             ServiceDetailsClick?.Invoke(this, e);

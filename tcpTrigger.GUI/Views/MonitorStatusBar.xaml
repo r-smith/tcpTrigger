@@ -38,7 +38,7 @@
                     </ControlTemplate>
                 </Button.Template>
                 <Button.ContextMenu>
-                    <ContextMenu Placement="Top">
+                    <ContextMenu Placement="Top" Opened="ServiceMenu_Opened" Closed="ServiceMenu_Closed">
                         <MenuItem Header="Stop service..." Click="StopService_Click"/>
                         <MenuItem Header="Service details" Click="ServiceDetails_Click"/>
                     </ContextMenu>
