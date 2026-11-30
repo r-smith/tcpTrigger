@@ -220,6 +220,12 @@ namespace tcpTrigger
                 return;
             }
 
+            // Skip this computer's traffic to itself, where the source and destination are the same address.
+            if (packetHeader.SourceAddress == packetHeader.DestinationAddress)
+            {
+                return;
+            }
+
             packetHeader.MatchType = PacketMatcher.GetMatchType(packetHeader);
 
             // Queue detections for the detection queue thread.
@@ -245,13 +251,14 @@ namespace tcpTrigger
                 return;
             }
 
-            // Remove the source's zone ID, so it compares with the interface's addresses and logs the same way.
-            // Each receive creates a new endpoint, so changing its address doesn't affect anything else.
+            // Remove the source's zone ID (the %11 in fe80::1%11), so it compares with the destination and shows
+            // the same way in logs and notifications. Each receive creates a new endpoint, so changing its address
+            // doesn't affect anything else.
             IPAddress sourceIP = source.Address;
             sourceIP.ScopeId = 0;
 
-            // Skip this computer's traffic to itself.
-            if (Interface.IPv6Addresses.Contains(sourceIP))
+            // Skip this computer's traffic to itself, where the source and destination are the same address.
+            if (sourceIP.Equals(destination))
             {
                 return;
             }
