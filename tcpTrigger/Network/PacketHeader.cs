@@ -41,7 +41,7 @@ namespace tcpTrigger
         // True for an IPv6 packet. Its addresses are only in SourceIP and DestinationIP.
         public bool IsIPv6 { get; set; }
 
-        // Set only when the packet is queued as a detection.
+        // For IPv4, set only when the packet is queued as a detection. Always set for IPv6.
         public IPAddress SourceIP { get; set; }
         public IPAddress DestinationIP { get; set; }
 
@@ -65,14 +65,14 @@ namespace tcpTrigger
             {
                 StringBuilder flags = new StringBuilder();
 
-                if ((TcpFlags & 0x01) != 0) flags.Append("FIN,");
-                if ((TcpFlags & 0x02) != 0) flags.Append("SYN,");
-                if ((TcpFlags & 0x04) != 0) flags.Append("RST,");
-                if ((TcpFlags & 0x08) != 0) flags.Append("PSH,");
-                if ((TcpFlags & 0x10) != 0) flags.Append("ACK,");
-                if ((TcpFlags & 0x20) != 0) flags.Append("URG,");
-                if ((TcpFlags & 0x40) != 0) flags.Append("ECE,");
-                if ((TcpFlags & 0x80) != 0) flags.Append("CWR,");
+                if ((TcpFlags & 0x01) != 0) { flags.Append("FIN,"); }
+                if ((TcpFlags & 0x02) != 0) { flags.Append("SYN,"); }
+                if ((TcpFlags & 0x04) != 0) { flags.Append("RST,"); }
+                if ((TcpFlags & 0x08) != 0) { flags.Append("PSH,"); }
+                if ((TcpFlags & 0x10) != 0) { flags.Append("ACK,"); }
+                if ((TcpFlags & 0x20) != 0) { flags.Append("URG,"); }
+                if ((TcpFlags & 0x40) != 0) { flags.Append("ECE,"); }
+                if ((TcpFlags & 0x80) != 0) { flags.Append("CWR,"); }
 
                 return flags.ToString().TrimEnd(',');
             }
@@ -139,6 +139,29 @@ namespace tcpTrigger
             DestinationAddress = ((uint)buffer[16] << 24) | ((uint)buffer[17] << 16) | ((uint)buffer[18] << 8) | buffer[19];
 
             ReadTransportFields(buffer, headerLength);
+        }
+
+        // Reads the header fields from a captured IPv6 packet. Windows doesn't include the IPv6 header, so the
+        // buffer starts at the TCP or ICMPv6 header, and the listener supplies the protocol and addresses.
+        // The listener has already checked the packet's length. There's no hop limit (TTL) to read.
+        public PacketHeader(byte[] buffer, Protocol protocol, IPAddress source, IPAddress destination)
+        {
+            const byte IcmpV6EchoRequest = 128;
+
+            MatchType = PacketMatch.None;
+            IsIPv6 = true;
+            ProtocolType = protocol;
+            SourceIP = source;
+            DestinationIP = destination;
+
+            ReadTransportFields(buffer, 0);
+
+            // ICMPv6 numbers its echo request 128, where IPv4 uses 8. It's recorded as a ping,
+            // so it's matched and logged the same way as an IPv4 ping.
+            if (ProtocolType == Protocol.Icmp && IcmpType == IcmpV6EchoRequest)
+            {
+                IcmpType = (byte)IcmpTypeCode.Ping;
+            }
         }
 
         // Reads the ICMP type, the TCP ports and flags, or the UDP ports. Offset is where the

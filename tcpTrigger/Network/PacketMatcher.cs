@@ -22,6 +22,29 @@
             return PacketMatch.None;
         }
 
+        // Returns the type of match for an IPv6 packet, or PacketMatch.None if the packet doesn't match any rule.
+        // The listener has already checked that the packet was sent to the interface. Only ICMP pings and
+        // TCP connection attempts are detected over IPv6, not UDP.
+        public static PacketMatch GetMatchTypeIPv6(PacketHeader header)
+        {
+            if (Settings.IsDetectIcmpEnabled
+                && header.ProtocolType == Protocol.Icmp
+                && header.IcmpType == (int)IcmpTypeCode.Ping
+                && !IsIgnored(header))
+            {
+                return PacketMatch.IcmpRequest;
+            }
+            if (Settings.IsDetectTcpEnabled
+                && header.ProtocolType == Protocol.Tcp
+                && Settings.TcpPortsToMonitor.Contains(header.DestinationPort)
+                && IsConnectionAttempt(header.TcpFlags)
+                && !IsIgnored(header))
+            {
+                return PacketMatch.TcpConnect;
+            }
+            return PacketMatch.None;
+        }
+
         private static bool DoesPacketMatchIcmp(PacketHeader header, uint interfaceAddress)
         {
             return Settings.IsDetectIcmpEnabled

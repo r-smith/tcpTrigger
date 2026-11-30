@@ -79,6 +79,7 @@
     <Compile Include="Models\SyslogProtocol.cs" />
     <Compile Include="Models\WebhookPlatform.cs" />
     <Compile Include="Network\IPv4Address.cs" />
+    <Compile Include="Network\IPv6Checksum.cs" />
     <Compile Include="Notifications\DetectionQueue.cs" />
     <Compile Include="Notifications\NotificationRunner.cs" />
     <Compile Include="Configuration\ConfigNames.cs" />
@@ -140,4 +141,4 @@
   <Target Name="AfterBuild">
   </Target>
   -->
-</Project>
+</Project>

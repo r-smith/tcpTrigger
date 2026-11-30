@@ -29,6 +29,13 @@ namespace tcpTrigger
         // Starts capturing packets on the interface. Throws a SocketException if the listener can't start.
         public void Start()
         {
+            // IPv6 has its own receive loop.
+            if (Interface.IsIPv6)
+            {
+                StartIPv6();
+                return;
+            }
+
             // Buffer for incoming data, reused for every packet.
             byte[] buffer = new byte[512];
 
@@ -99,6 +106,91 @@ namespace tcpTrigger
             _socket.BeginReceive(buffer, 0, buffer.Length, SocketFlags.None, OnReceive, null);
         }
 
+        // Starts capturing IPv6 packets on the interface. Windows doesn't include the IPv6 header in what it returns,
+        // so packets are received with BeginReceiveMessageFrom, which reports their source and destination addresses.
+        // Throws a SocketException if the listener can't start.
+        private void StartIPv6()
+        {
+            // Buffer for incoming data, reused for every packet. Larger than the IPv4 buffer, since an IPv6 packet's
+            // protocol is found from its checksum, which needs the whole packet.
+            byte[] buffer = new byte[1500];
+
+            // Bind socket to IP endpoint. Protocol IP (0) is needed: with protocol IPv6 (41) the socket receives nothing.
+            _socket = new Socket(AddressFamily.InterNetworkV6, SocketType.Raw, ProtocolType.IP);
+            _socket.Bind(new IPEndPoint(Interface.IP, 0));
+            _socket.IOControl(IOControlCode.ReceiveAll, BitConverter.GetBytes(1), null);
+
+            // Where each packet's source address is reported. Each receive replaces it with a new endpoint.
+            EndPoint source = new IPEndPoint(IPAddress.IPv6Any, 0);
+
+            // Callback method for processing captured packets.
+            void OnReceive(IAsyncResult ar)
+            {
+                // Complete the receive, as required for every BeginReceiveMessageFrom.
+                SocketFlags flags = SocketFlags.None;
+                IPPacketInformation packetInfo;
+                int bytesReceived;
+                bool isTruncated;
+                try
+                {
+                    bytesReceived = _socket.EndReceiveMessageFrom(ar, ref flags, ref source, out packetInfo);
+                    isTruncated = (flags & SocketFlags.Truncated) != 0;
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The listener was stopped. Stop receiving.
+                    return;
+                }
+                catch (SocketException ex) when (ex.SocketErrorCode == SocketError.MessageSize)
+                {
+                    // The packet was larger than the buffer.
+                    bytesReceived = 0;
+                    packetInfo = default;
+                    isTruncated = true;
+                }
+                catch (SocketException ex)
+                {
+                    SetFailed(ex.Message);
+                    return;
+                }
+
+                // Process the packet. A packet larger than the buffer is skipped, since its checksum can't be checked.
+                // Log any error and keep listening.
+                if (!isTruncated)
+                {
+                    try
+                    {
+                        ProcessIPv6Packet(buffer, bytesReceived, (IPEndPoint)source, packetInfo.Address);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.WriteError(
+                            $"tcpTrigger failed to read a packet on network interface {Interface.Name} ({Interface.IP}). "
+                            + "Monitoring continues."
+                            + $"{Environment.NewLine}{Environment.NewLine}{ex.GetType().Name}: {ex.Message}",
+                            Logger.EventCode.PacketProcessingFailed);
+                    }
+                }
+
+                // Continue listening for new data.
+                try
+                {
+                    _socket.BeginReceiveMessageFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The listener was stopped.
+                }
+                catch (SocketException ex)
+                {
+                    SetFailed(ex.Message);
+                }
+            }
+
+            // Begin listening for data.
+            _socket.BeginReceiveMessageFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
+        }
+
         // Stops capturing packets on the interface.
         public void Stop()
         {
@@ -132,6 +224,67 @@ namespace tcpTrigger
                 packetHeader.DestinationMac = Interface.MacAddress;
                 _detectionQueue.Add(packetHeader);
             }
+        }
+
+        // Checks an IPv6 packet's addresses and protocol, and queues it as a detection if it matches a detection rule.
+        // The buffer starts at the TCP or ICMPv6 header, since Windows doesn't include the IPv6 header.
+        private void ProcessIPv6Packet(byte[] buffer, int length, IPEndPoint source, IPAddress destination)
+        {
+            // Only check packets sent to one of the interface's addresses. This skips outgoing packets and
+            // multicast, which are most of what's captured. Windows reports the destination without a zone ID,
+            // the same as the interface's stored addresses, so they compare equal.
+            if (destination == null || !Interface.IPv6Addresses.Contains(destination))
+            {
+                return;
+            }
+
+            // Remove the source's zone ID, so it compares with the interface's addresses and logs the same way.
+            // Each receive creates a new endpoint, so changing its address doesn't affect anything else.
+            IPAddress sourceIP = source.Address;
+            sourceIP.ScopeId = 0;
+
+            // Skip this computer's traffic to itself.
+            if (Interface.IPv6Addresses.Contains(sourceIP))
+            {
+                return;
+            }
+
+            Protocol protocol = GetIPv6Protocol(buffer, length, sourceIP, destination);
+            if (protocol == Protocol.Unknown)
+            {
+                return;
+            }
+
+            PacketHeader packetHeader = new PacketHeader(buffer, protocol, sourceIP, destination);
+
+            packetHeader.MatchType = PacketMatcher.GetMatchTypeIPv6(packetHeader);
+
+            // Queue detections for the detection queue thread.
+            if (packetHeader.MatchType != PacketMatch.None)
+            {
+                packetHeader.Timestamp = DateTime.Now;
+                packetHeader.DestinationMac = Interface.MacAddress;
+                _detectionQueue.Add(packetHeader);
+            }
+        }
+
+        // Finds whether an IPv6 packet is TCP or ICMPv6 from its checksum. Only a full header is checked:
+        // 20 bytes for TCP, and 8 bytes for ICMPv6 (an echo request). Returns Protocol.Unknown for anything else,
+        // including UDP. ICMPv6 is returned as Protocol.Icmp, so ICMP detection and ignore rules apply to it.
+        private static Protocol GetIPv6Protocol(byte[] buffer, int length, IPAddress source, IPAddress destination)
+        {
+            byte[] sourceBytes = source.GetAddressBytes();
+            byte[] destinationBytes = destination.GetAddressBytes();
+
+            if (length >= 20 && IPv6Checksum.IsValidTcp(buffer, length, sourceBytes, destinationBytes))
+            {
+                return Protocol.Tcp;
+            }
+            if (length >= 8 && IPv6Checksum.IsValidIcmpV6(buffer, length, sourceBytes, destinationBytes))
+            {
+                return Protocol.Icmp;
+            }
+            return Protocol.Unknown;
         }
     }
 }
