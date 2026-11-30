@@ -427,7 +427,7 @@ namespace tcpTrigger.GUI.Views
             return new IgnoreRule
             {
                 IsEnabled = true,
-                Name = source,
+                Name = "Ignore " + source,
                 Sources = new List<string> { source },
                 Destinations = new List<string> { "any" },
                 Services = new List<string> { GetService(detection) }
