@@ -10,16 +10,16 @@ namespace tcpTrigger.GUI.Models
 
         // Filled in for each new email notification.
         public const string DefaultPort = "587";
-        public const string DefaultSubject = "Alert: Suspicious network activity from {SOURCE_IP}";
+        public const string DefaultSubject = "tcpTrigger: {SOURCE_IP} probed {SENSOR_NAME}";
         public const string DefaultBody =
-            "tcpTrigger on {SENSOR_NAME} detected activity from {SOURCE_IP}.\r\n"
+            "tcpTrigger caught {SOURCE_IP} probing {SENSOR_NAME}.\r\n"
             + "\r\n"
             + "Suspicious IP: {SOURCE_IP}\r\n"
             + "Hostname: {SOURCE_HOSTNAME}\r\n"
-            + "Likely OS: {SOURCE_OS_GUESS}\r\n"
+            + "OS guess: {SOURCE_OS_GUESS}\r\n"
             + "Probed services: {DESTINATION_SERVICES}\r\n"
             + "\r\n"
-            + "Activity detected:\r\n"
+            + "Detections:\r\n"
             + "{DETECTION_LOG}";
 
         public NotificationEmail()

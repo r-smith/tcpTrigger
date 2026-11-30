@@ -4,11 +4,11 @@
     {
         public const int DefaultRateLimitSeconds = 300;
         public const int DefaultWaitSeconds = 30;
-        public const string DefaultTitle = "Suspicious network activity from {SOURCE_IP}";
+        public const string DefaultTitle = "tcpTrigger: {SOURCE_IP} probed {SENSOR_NAME}";
         public const string DefaultMessage =
-            "tcpTrigger on {SENSOR_NAME} detected activity from {SOURCE_IP}.\r\n"
+            "tcpTrigger caught {SOURCE_IP} probing {SENSOR_NAME}.\r\n"
             + "Hostname: {SOURCE_HOSTNAME}\r\n"
-            + "Likely OS: {SOURCE_OS_GUESS}\r\n"
+            + "OS guess: {SOURCE_OS_GUESS}\r\n"
             + "Probed services: {DESTINATION_SERVICES}";
         public const string DefaultBody =
             "{\r\n"
