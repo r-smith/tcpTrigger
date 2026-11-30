@@ -49,8 +49,8 @@ namespace tcpTrigger
             message = message.Replace(DestinationMac, header.DestinationMacAsString);
             message = message.Replace(TcpFlags, header.TcpFlagNames);
             message = message.Replace(IcmpType, header.MatchType == PacketMatch.IcmpRequest ? header.IcmpTypeName : string.Empty);
-            message = message.Replace(Ttl, header.Ttl.ToString());
-            message = message.Replace(SourceOsGuess, GetSourceOsGuess(header.Ttl));
+            message = message.Replace(Ttl, header.IsIPv6 ? string.Empty : header.Ttl.ToString());
+            message = message.Replace(SourceOsGuess, GetSourceOsGuess(header));
             message = message.Replace(Timestamp, header.Timestamp.ToString(Settings.TimestampFormat));
             message = message.Replace(DetectionType, ConnectionDetectionType);
             message = message.Replace(Protocol, header.MatchTypeName);
@@ -82,7 +82,7 @@ namespace tcpTrigger
             {
                 message = message.Replace(SourceHostname, Escape(GetHostname(sourceIp), escapeJson));
             }
-            message = message.Replace(SourceOsGuess, Escape(string.Join(", ", detections.Select(d => GetSourceOsGuess(d.Ttl)).Distinct()), escapeJson));
+            message = message.Replace(SourceOsGuess, Escape(string.Join(", ", detections.Select(GetSourceOsGuess).Distinct()), escapeJson));
             message = message.Replace(DestinationIp, destinationIps);
             message = message.Replace(OldInterfaceIp, destinationIps);
             message = message.Replace(DestinationMac, destinationMacs);
@@ -184,8 +184,15 @@ namespace tcpTrigger
         }
 
         // Guesses the source's OS from the packet's TTL. Each OS starts packets at a fixed TTL.
-        private static string GetSourceOsGuess(byte ttl)
+        // Returns "Unknown" for IPv6, since the hop limit isn't captured.
+        private static string GetSourceOsGuess(PacketHeader header)
         {
+            if (header.IsIPv6)
+            {
+                return "Unknown";
+            }
+
+            byte ttl = header.Ttl;
             if (ttl <= 64)
             {
                 return "Linux/macOS/Unix";

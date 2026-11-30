@@ -34,7 +34,11 @@ namespace tcpTrigger
                 AppendField(json, "destination_port", packetHeader.DestinationPort);
             }
 
-            AppendField(json, "ttl", packetHeader.Ttl);
+            // IPv6 has no TTL field, since the hop limit isn't captured.
+            if (!packetHeader.IsIPv6)
+            {
+                AppendField(json, "ttl", packetHeader.Ttl);
+            }
 
             if (packetHeader.MatchType == PacketMatch.TcpConnect)
             {

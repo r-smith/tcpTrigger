@@ -168,7 +168,7 @@ namespace tcpTrigger
                         + $"Protocol: ICMP{Environment.NewLine}"
                         + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
                         + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}{Environment.NewLine}"
-                        + $"TTL: {packetHeader.Ttl}{Environment.NewLine}"
+                        + GetTtlLine(packetHeader)
                         + $"ICMP type: {packetHeader.IcmpTypeName}",
                         Logger.EventCode.DetectedIcmp);
                     break;
@@ -180,7 +180,7 @@ namespace tcpTrigger
                         + $"Source port: {packetHeader.SourcePort}{Environment.NewLine}"
                         + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}"
                         + $"Destination port: {packetHeader.DestinationPort}{Environment.NewLine}{Environment.NewLine}"
-                        + $"TTL: {packetHeader.Ttl}{Environment.NewLine}"
+                        + GetTtlLine(packetHeader)
                         + $"TCP flags: {packetHeader.TcpFlagNames}",
                         Logger.EventCode.DetectedTcp);
                     break;
@@ -196,6 +196,12 @@ namespace tcpTrigger
                         Logger.EventCode.DetectedUdp);
                     break;
             }
+        }
+
+        // The event log's TTL line, with its line ending. Empty for IPv6, since the hop limit isn't captured.
+        private static string GetTtlLine(PacketHeader packetHeader)
+        {
+            return packetHeader.IsIPv6 ? string.Empty : $"TTL: {packetHeader.Ttl}{Environment.NewLine}";
         }
 
         // Runs the command, with any variables in its arguments replaced.
