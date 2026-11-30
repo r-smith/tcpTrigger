@@ -120,4 +120,9 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- All other tooltips, such as the short labels on buttons -->
+    <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource HelpToolTip}">
+        <Setter Property="Padding" Value="8,6"/>
+    </Style>
 </ResourceDictionary>
