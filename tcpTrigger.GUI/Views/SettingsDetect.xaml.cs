@@ -20,8 +20,8 @@ namespace tcpTrigger.GUI.Views
             _config = config;
             ApplySettingsToGUI();
 
-            UdpRuleAdded.Content = $"Added the ignore rule \"{CommonUdpTrafficRule.Name}\" for UDP ports "
-                + $"{string.Join(", ", CommonUdpTrafficRule.Ports)}. You can change it on the Ignore page.";
+            UdpRuleAdded.Content = $"Added the ignore rule \"{ExpectedUdpTrafficRule.Name}\" for UDP ports "
+                + $"{string.Join(", ", ExpectedUdpTrafficRule.Ports)}. You can change it on the Ignore page.";
         }
 
         // Shared by the ICMP and TCP checkboxes. UDP has its own handler, DetectUdp_Click.
@@ -30,22 +30,22 @@ namespace tcpTrigger.GUI.Views
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        // Turning UDP on adds the common UDP traffic rule, unless it's already there. Turning
+        // Turning UDP on adds the expected UDP traffic rule, unless it's already there. Turning
         // it off removes the rule again, as long as the user hasn't changed it.
         private void DetectUdp_Click(object sender, RoutedEventArgs e)
         {
-            IgnoreRule rule = CommonUdpTrafficRule.Find(_config.IgnoreRules);
+            IgnoreRule rule = ExpectedUdpTrafficRule.Find(_config.IgnoreRules);
             if (DetectUdp.IsChecked == true)
             {
                 if (rule == null)
                 {
-                    _config.IgnoreRules.Add(CommonUdpTrafficRule.Create());
+                    _config.IgnoreRules.Add(ExpectedUdpTrafficRule.Create());
                     UdpRuleAdded.Visibility = Visibility.Visible;
                 }
             }
             else
             {
-                if (rule != null && CommonUdpTrafficRule.IsUnchanged(rule))
+                if (rule != null && ExpectedUdpTrafficRule.IsUnchanged(rule))
                 {
                     _config.IgnoreRules.Remove(rule);
                 }

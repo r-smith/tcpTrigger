@@ -8,9 +8,9 @@ namespace tcpTrigger.GUI.Configuration
     // The ignore rule that's added when UDP detection is turned on. UDP has no connections, so
     // tcpTrigger can't tell unsolicited traffic from replies to this computer's own traffic.
     // This rule leaves out the ports where those replies, and other everyday traffic, arrive.
-    internal static class CommonUdpTrafficRule
+    internal static class ExpectedUdpTrafficRule
     {
-        public const string Name = "Common UDP traffic";
+        public const string Name = "Expected UDP traffic";
 
         // DHCP, NTP, NetBIOS, RDP, mDNS, and the range Windows uses for the source port of
         // outgoing traffic, where replies arrive.

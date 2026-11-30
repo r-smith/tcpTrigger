@@ -53,11 +53,11 @@
                               Click="DetectUdp_Click"/>
                     <ContentControl Style="{StaticResource AdvancedBadge}" Margin="6,0,0,0"/>
                 </StackPanel>
-                <TextBlock Text="UDP traffic from another computer. Replies to this computer's own traffic can look like detections. A rule for common UDP traffic is added for you, but more tuning may be needed."
+                <TextBlock Text="UDP traffic from another computer. Replies to this computer's own traffic can look like detections. A rule for expected UDP traffic is added for you, but more tuning may be needed."
                            Style="{StaticResource HintText}"
                            Margin="27,5,0,0"/>
 
-                <!-- Shown after turning UDP on adds the common UDP traffic rule. The text is set in code. -->
+                <!-- Shown after turning UDP on adds the expected UDP traffic rule. The text is set in code. -->
                 <ContentControl x:Name="UdpRuleAdded"
                                 Style="{StaticResource InfoBox}"
                                 Margin="27,10,0,0"
