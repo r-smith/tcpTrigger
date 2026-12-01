@@ -49,6 +49,7 @@ namespace tcpTrigger
             CommandFailed = 440,
             PacketProcessingFailed = 450,
             NotificationFailed = 451,
+            NamePoisonLookupFailed = 460,
         }
 
         // The event log rejects messages longer than 31,839 bytes. Leave room for the message.
