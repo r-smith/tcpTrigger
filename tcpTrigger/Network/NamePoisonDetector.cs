@@ -24,6 +24,9 @@ namespace tcpTrigger
         // The lookup that's running, or null between lookups.
         private volatile NamePoisonLookup _currentLookup;
 
+        // True while a lookup is running. The packet listeners only pass on packets then.
+        public bool IsLookupRunning => _currentLookup != null;
+
         // Starts the background thread that runs the lookups.
         public void Start()
         {
@@ -53,10 +56,11 @@ namespace tcpTrigger
         }
 
         // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to the lookup
-        // that's running. Does nothing between lookups.
-        public void CheckPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
+        // that's running. Returns true if it's an answer, and false between lookups.
+        public bool CheckPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
         {
-            _currentLookup?.CheckListenerPacket(sourcePort, buffer, offset, length, source);
+            NamePoisonLookup lookup = _currentLookup;
+            return lookup != null && lookup.CheckListenerPacket(sourcePort, buffer, offset, length, source);
         }
 
         private void RunLookups()

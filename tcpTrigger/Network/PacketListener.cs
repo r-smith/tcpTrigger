@@ -13,6 +13,9 @@ namespace tcpTrigger
         // Detections are queued here for their notifications to run.
         private readonly DetectionQueue _detectionQueue;
 
+        // Gets packets that may be answers to a name poison lookup. Null when name poison detection is off.
+        private readonly NamePoisonDetector _namePoisonDetector;
+
         // The network interface this listener captures packets on.
         public TcpTriggerInterface Interface { get; }
 
@@ -20,10 +23,11 @@ namespace tcpTrigger
         private volatile bool _hasFailed;
         public bool HasFailed => _hasFailed;
 
-        public PacketListener(TcpTriggerInterface ipInterface, DetectionQueue detectionQueue)
+        public PacketListener(TcpTriggerInterface ipInterface, DetectionQueue detectionQueue, NamePoisonDetector namePoisonDetector)
         {
             Interface = ipInterface;
             _detectionQueue = detectionQueue;
+            _namePoisonDetector = namePoisonDetector;
         }
 
         // Starts capturing packets on the interface. Throws a SocketException if the listener can't start.
@@ -212,6 +216,23 @@ namespace tcpTrigger
         private void ProcessPacket(byte[] buffer, int length)
         {
             PacketHeader packetHeader = new PacketHeader(buffer, length);
+
+            // Pass possible name poison answers to the running lookup: UDP from the NetBIOS or mDNS port, from another
+            // computer. This comes before the destination check, since an mDNS answer can be sent to the multicast
+            // address. An answer isn't checked against the detection rules, so it isn't also detected as UDP.
+            if (_namePoisonDetector != null
+                && _namePoisonDetector.IsLookupRunning
+                && packetHeader.ProtocolType == Protocol.Udp
+                && (packetHeader.SourcePort == NamePoisonLookup.NetbiosPort || packetHeader.SourcePort == NamePoisonLookup.MdnsPort)
+                && !Interface.HasIPv4Address(packetHeader.SourceAddress))
+            {
+                int dataOffset = (buffer[0] & 0x0F) * 4 + 8;
+                IPAddress source = IPv4Address.ToIPAddress(packetHeader.SourceAddress);
+                if (_namePoisonDetector.CheckPacket(packetHeader.SourcePort, buffer, dataOffset, length - dataOffset, source))
+                {
+                    return;
+                }
+            }
 
             // Only check packets sent to one of the interface's addresses. This skips outgoing packets,
             // broadcasts and multicast.

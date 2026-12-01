@@ -532,7 +532,7 @@ namespace tcpTrigger
         // Starts a listener on the interface. Returns null and logs an error if it can't start.
         private PacketListener TryStartListener(TcpTriggerInterface ipInterface)
         {
-            PacketListener listener = new PacketListener(ipInterface, _detectionQueue);
+            PacketListener listener = new PacketListener(ipInterface, _detectionQueue, _namePoisonDetector);
             try
             {
                 listener.Start();

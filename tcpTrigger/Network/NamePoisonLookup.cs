@@ -95,24 +95,32 @@ namespace tcpTrigger
         }
 
         // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to this lookup.
-        public void CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
+        // Returns true if it's an answer.
+        public bool CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
         {
+            List<IPAddress> addresses;
+            NamePoisonProtocol protocol;
             if (sourcePort == NetbiosPort)
             {
-                List<IPAddress> addresses = NamePoisonAnswer.ReadNetbios(buffer, offset, length, _name, _netbiosTransactionId);
-                if (addresses != null)
-                {
-                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Netbios, source, addresses));
-                }
+                addresses = NamePoisonAnswer.ReadNetbios(buffer, offset, length, _name, _netbiosTransactionId);
+                protocol = NamePoisonProtocol.Netbios;
             }
             else if (sourcePort == MdnsPort)
             {
-                List<IPAddress> addresses = NamePoisonAnswer.ReadMdns(buffer, offset, length, _name);
-                if (addresses != null)
-                {
-                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Mdns, source, addresses));
-                }
+                addresses = NamePoisonAnswer.ReadMdns(buffer, offset, length, _name);
+                protocol = NamePoisonProtocol.Mdns;
             }
+            else
+            {
+                return false;
+            }
+
+            if (addresses == null)
+            {
+                return false;
+            }
+            AddAnswer(new NamePoisonAnswer(protocol, source, addresses));
+            return true;
         }
 
         // Sends the lookup, then waits until it ends so answers can be collected.
