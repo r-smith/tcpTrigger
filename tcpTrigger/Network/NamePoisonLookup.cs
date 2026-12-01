@@ -7,12 +7,13 @@ using System.Threading;
 
 namespace tcpTrigger
 {
-    // One name poison lookup. Sends the lookup on each network adapter, with the same timing as Windows Server 2022.
-    // The packet listeners catch any answers. Once something answers, the remaining sends are skipped.
+    // One name poison lookup. Sends the lookup on each network adapter, with the same timing as Windows Server 2022,
+    // and collects the answers. The packet listeners pass on NetBIOS and mDNS answers, and LLMNR answers come back
+    // to the lookup's own sockets. Once something answers, the remaining sends are skipped.
     internal class NamePoisonLookup : IDisposable
     {
-        private const int NetbiosPort = 137;
-        private const int MdnsPort = 5353;
+        public const int NetbiosPort = 137;
+        public const int MdnsPort = 5353;
         private const int LlmnrPort = 5355;
 
         // TTLs Windows uses: 128 for the NetBIOS broadcast, 1 for multicast.
@@ -56,6 +57,16 @@ namespace tcpTrigger
         private readonly ManualResetEvent _answered = new ManualResetEvent(false);
         private Stopwatch _clock;
 
+        // The transaction IDs of this lookup's NetBIOS and LLMNR queries. Answers have to match them.
+        private readonly ushort _netbiosTransactionId;
+        private readonly ushort _llmnrTransactionIdA;
+        private readonly ushort _llmnrTransactionIdAaaa;
+
+        // The answers collected so far. Once the lookup ends, no more are added.
+        private readonly List<NamePoisonAnswer> _answers = new List<NamePoisonAnswer>();
+        private readonly object _answersLock = new object();
+        private bool _hasEnded;
+
         // One LLMNR socket for each record type. Like Windows, each sends the IPv4 and IPv6 copies of its lookup
         // from the same port, on every adapter.
         private Socket _llmnrSocketA;
@@ -78,12 +89,30 @@ namespace tcpTrigger
             }
             _name = name;
             _stopSignal = stopSignal;
+            _netbiosTransactionId = s_netbiosTransactionId++;
+            _llmnrTransactionIdA = (ushort)s_random.Next(0x10000);
+            _llmnrTransactionIdAaaa = (ushort)s_random.Next(0x10000);
         }
 
-        // Called when something answers the lookup. Skips the remaining sends.
-        public void SetAnswered()
+        // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to this lookup.
+        public void CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
         {
-            _answered.Set();
+            if (sourcePort == NetbiosPort)
+            {
+                List<IPAddress> addresses = NamePoisonAnswer.ReadNetbios(buffer, offset, length, _name, _netbiosTransactionId);
+                if (addresses != null)
+                {
+                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Netbios, source, addresses));
+                }
+            }
+            else if (sourcePort == MdnsPort)
+            {
+                List<IPAddress> addresses = NamePoisonAnswer.ReadMdns(buffer, offset, length, _name);
+                if (addresses != null)
+                {
+                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Mdns, source, addresses));
+                }
+            }
         }
 
         // Sends the lookup, then waits until it ends so answers can be collected.
@@ -99,6 +128,10 @@ namespace tcpTrigger
             }
             finally
             {
+                lock (_answersLock)
+                {
+                    _hasEnded = true;
+                }
                 CloseSockets();
             }
         }
@@ -108,14 +141,28 @@ namespace tcpTrigger
             _answered.Dispose();
         }
 
+        // Records an answer and skips the remaining sends. Answers that arrive after the lookup ends are ignored.
+        private void AddAnswer(NamePoisonAnswer answer)
+        {
+            lock (_answersLock)
+            {
+                if (_hasEnded)
+                {
+                    return;
+                }
+                _answers.Add(answer);
+                _answered.Set();
+            }
+        }
+
         // Sends each part of the lookup at its time. Stops early if something answers or the service is stopping.
         private void SendLookups()
         {
-            byte[] netbiosQuery = NamePoisonQuery.BuildNetbios(s_netbiosTransactionId++, _name);
+            byte[] netbiosQuery = NamePoisonQuery.BuildNetbios(_netbiosTransactionId, _name);
             byte[] mdnsQueryA = NamePoisonQuery.BuildMdns(_name, NamePoisonQuery.RecordTypeA);
             byte[] mdnsQueryAaaa = NamePoisonQuery.BuildMdns(_name, NamePoisonQuery.RecordTypeAaaa);
-            byte[] llmnrQueryA = NamePoisonQuery.BuildLlmnr((ushort)s_random.Next(0x10000), _name, NamePoisonQuery.RecordTypeA);
-            byte[] llmnrQueryAaaa = NamePoisonQuery.BuildLlmnr((ushort)s_random.Next(0x10000), _name, NamePoisonQuery.RecordTypeAaaa);
+            byte[] llmnrQueryA = NamePoisonQuery.BuildLlmnr(_llmnrTransactionIdA, _name, NamePoisonQuery.RecordTypeA);
+            byte[] llmnrQueryAaaa = NamePoisonQuery.BuildLlmnr(_llmnrTransactionIdAaaa, _name, NamePoisonQuery.RecordTypeAaaa);
 
             SendToEachAdapter(adapter => SendNetbios(adapter, netbiosQuery));
             SendToEachAdapter(adapter => SendMdns(adapter, mdnsQueryA));
@@ -168,6 +215,8 @@ namespace tcpTrigger
             {
                 _llmnrSocketA = OpenLlmnrSocket();
                 _llmnrSocketAaaa = OpenLlmnrSocket();
+                ReceiveLlmnrAnswers(_llmnrSocketA, _llmnrTransactionIdA);
+                ReceiveLlmnrAnswers(_llmnrSocketAaaa, _llmnrTransactionIdAaaa);
             }
             catch (SocketException ex)
             {
@@ -209,6 +258,65 @@ namespace tcpTrigger
             };
             socket.Bind(new IPEndPoint(IPAddress.IPv6Any, 0));
             return socket;
+        }
+
+        // Reads the answers that come back to an LLMNR socket, until the socket is closed.
+        private void ReceiveLlmnrAnswers(Socket socket, ushort transactionId)
+        {
+            byte[] buffer = new byte[1500];
+            EndPoint source = new IPEndPoint(IPAddress.IPv6Any, 0);
+
+            void OnReceive(IAsyncResult ar)
+            {
+                int bytesReceived;
+                try
+                {
+                    bytesReceived = socket.EndReceiveFrom(ar, ref source);
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The socket was closed when the lookup ended.
+                    return;
+                }
+                catch (SocketException)
+                {
+                    // Stop reading. The lookup still collects NetBIOS and mDNS answers.
+                    return;
+                }
+
+                List<IPAddress> addresses = NamePoisonAnswer.ReadLlmnr(buffer, 0, bytesReceived, _name, transactionId);
+                if (addresses != null)
+                {
+                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Llmnr, GetSourceAddress((IPEndPoint)source), addresses));
+                }
+
+                try
+                {
+                    socket.BeginReceiveFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
+                }
+                catch (ObjectDisposedException)
+                {
+                    // The socket was closed when the lookup ended.
+                }
+                catch (SocketException)
+                {
+                    // Stop reading. The lookup still collects NetBIOS and mDNS answers.
+                }
+            }
+
+            socket.BeginReceiveFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
+        }
+
+        // The address an LLMNR answer came from. The socket reports IPv4 senders as IPv4-mapped IPv6 addresses
+        // (::ffff:192.168.0.20), and IPv6 senders with a zone ID. Both are returned the way the packet listeners
+        // report addresses.
+        private static IPAddress GetSourceAddress(IPEndPoint source)
+        {
+            if (source.Address.IsIPv4MappedToIPv6)
+            {
+                return source.Address.MapToIPv4();
+            }
+            return new IPAddress(source.Address.GetAddressBytes());
         }
 
         private void CloseSockets()

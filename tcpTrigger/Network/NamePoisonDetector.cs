@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Threading;
 
 namespace tcpTrigger
@@ -19,6 +20,9 @@ namespace tcpTrigger
         private readonly object _interfacesLock = new object();
 
         private Thread _worker;
+
+        // The lookup that's running, or null between lookups.
+        private volatile NamePoisonLookup _currentLookup;
 
         // Starts the background thread that runs the lookups.
         public void Start()
@@ -48,6 +52,13 @@ namespace tcpTrigger
             }
         }
 
+        // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to the lookup
+        // that's running. Does nothing between lookups.
+        public void CheckPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
+        {
+            _currentLookup?.CheckListenerPacket(sourcePort, buffer, offset, length, source);
+        }
+
         private void RunLookups()
         {
             while (!_stopSignal.WaitOne(GetRandomWait()))
@@ -62,7 +73,15 @@ namespace tcpTrigger
                 {
                     using (NamePoisonLookup lookup = new NamePoisonLookup(interfaces, Settings.NamePoisonLookupName, _stopSignal))
                     {
-                        lookup.Run();
+                        _currentLookup = lookup;
+                        try
+                        {
+                            lookup.Run();
+                        }
+                        finally
+                        {
+                            _currentLookup = null;
+                        }
                     }
                 }
                 catch (Exception ex)
