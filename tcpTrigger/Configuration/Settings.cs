@@ -19,6 +19,17 @@ namespace tcpTrigger
         // Applies ICMP and TCP detection to IPv6 too. UDP detection is IPv4 only. Enabled if missing from the config.
         public static bool IsDetectIPv6Enabled { get; internal set; }
 
+        // Name poisoning: looks up a name that doesn't exist, and detects anything that answers.
+        // The wait before each lookup is a random time between the min and max interval.
+        public static bool IsDetectNamePoisonEnabled { get; internal set; }
+        public static string NamePoisonLookupName { get; internal set; }
+        public static int NamePoisonMinIntervalMinutes { get; internal set; }
+        public static int NamePoisonMaxIntervalMinutes { get; internal set; }
+
+        // Used when the config has no interval.
+        internal const int DefaultNamePoisonMinIntervalMinutes = 6;
+        internal const int DefaultNamePoisonMaxIntervalMinutes = 27;
+
         // Legacy <monitoredPorts>, version 1.3.5 and earlier.
         public static HashSet<ushort> TcpPortsToMonitor { get; internal set; }
         public static string TcpPortsToInclude { get; internal set; }
@@ -80,6 +91,12 @@ namespace tcpTrigger
             if (IsDetectIcmpEnabled || IsDetectTcpEnabled)
             {
                 sb.AppendLine("Detect over IPv6 (ICMP and TCP): " + (IsDetectIPv6Enabled ? "Enabled" : "Disabled"));
+            }
+            sb.AppendLine("Detect name poisoning: " + (IsDetectNamePoisonEnabled ? "Enabled" : "Disabled"));
+            if (IsDetectNamePoisonEnabled)
+            {
+                sb.AppendLine($"Lookup name: {NamePoisonLookupName}");
+                sb.AppendLine($"Lookup interval: every {NamePoisonMinIntervalMinutes} to {NamePoisonMaxIntervalMinutes} minutes, at random");
             }
 
             // Append notifications.
