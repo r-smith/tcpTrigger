@@ -13,12 +13,14 @@ namespace tcpTrigger
     {
         private const int NetbiosPort = 137;
         private const int MdnsPort = 5353;
+        private const int LlmnrPort = 5355;
 
         // TTLs Windows uses: 128 for the NetBIOS broadcast, 1 for multicast.
         private const byte NetbiosTtl = 128;
         private const byte MulticastTtl = 1;
 
         // Windows Server 2022 timing, in milliseconds from the start of the lookup.
+        private const int LlmnrRetryTime = 410;
         private const int SecondNetbiosTime = 750;
         private const int MdnsRetryTime = 1000;
         private const int ThirdNetbiosTime = 1500;
@@ -28,6 +30,8 @@ namespace tcpTrigger
 
         private static readonly IPAddress s_mdnsIPv4 = IPAddress.Parse("224.0.0.251");
         private static readonly IPAddress s_mdnsIPv6 = IPAddress.Parse("ff02::fb");
+        private static readonly IPAddress s_llmnrIPv4 = IPAddress.Parse("224.0.0.252");
+        private static readonly IPAddress s_llmnrIPv6 = IPAddress.Parse("ff02::1:3");
 
         // Numbers that carry on from one lookup to the next, like Windows' own. They start at random values.
         // The NetBIOS transaction ID goes up by one each lookup. The IP identification goes up by one each packet.
@@ -51,6 +55,11 @@ namespace tcpTrigger
         private readonly WaitHandle _stopSignal;
         private readonly ManualResetEvent _answered = new ManualResetEvent(false);
         private Stopwatch _clock;
+
+        // One LLMNR socket for each record type. Like Windows, each sends the IPv4 and IPv6 copies of its lookup
+        // from the same port, on every adapter.
+        private Socket _llmnrSocketA;
+        private Socket _llmnrSocketAaaa;
 
         // interfaces: the network interfaces being monitored. Each adapter's IPv6 entry, when it has one,
         // is paired with its IPv4 entry. stopSignal is set when the service is stopping.
@@ -105,10 +114,21 @@ namespace tcpTrigger
             byte[] netbiosQuery = NamePoisonQuery.BuildNetbios(s_netbiosTransactionId++, _name);
             byte[] mdnsQueryA = NamePoisonQuery.BuildMdns(_name, NamePoisonQuery.RecordTypeA);
             byte[] mdnsQueryAaaa = NamePoisonQuery.BuildMdns(_name, NamePoisonQuery.RecordTypeAaaa);
+            byte[] llmnrQueryA = NamePoisonQuery.BuildLlmnr((ushort)s_random.Next(0x10000), _name, NamePoisonQuery.RecordTypeA);
+            byte[] llmnrQueryAaaa = NamePoisonQuery.BuildLlmnr((ushort)s_random.Next(0x10000), _name, NamePoisonQuery.RecordTypeAaaa);
 
             SendToEachAdapter(adapter => SendNetbios(adapter, netbiosQuery));
             SendToEachAdapter(adapter => SendMdns(adapter, mdnsQueryA));
             SendToEachAdapter(adapter => SendMdns(adapter, mdnsQueryAaaa));
+            SendToEachAdapter(adapter => SendLlmnr(adapter, _llmnrSocketA, llmnrQueryA));
+            SendToEachAdapter(adapter => SendLlmnr(adapter, _llmnrSocketAaaa, llmnrQueryAaaa));
+
+            if (!WaitUntil(LlmnrRetryTime, stopOnAnswer: true))
+            {
+                return;
+            }
+            SendToEachAdapter(adapter => SendLlmnr(adapter, _llmnrSocketA, llmnrQueryA));
+            SendToEachAdapter(adapter => SendLlmnr(adapter, _llmnrSocketAaaa, llmnrQueryAaaa));
 
             if (!WaitUntil(SecondNetbiosTime, stopOnAnswer: true))
             {
@@ -140,10 +160,25 @@ namespace tcpTrigger
             return WaitHandle.WaitAny(signals, remaining) == WaitHandle.WaitTimeout;
         }
 
-        // Opens each adapter's raw sockets. The IPv4 socket sends whole packets, IP header included.
-        // The IPv6 socket sends the UDP header and data, and Windows adds the IPv6 header.
+        // Opens the LLMNR sockets, and each adapter's raw sockets. A raw IPv4 socket sends whole packets,
+        // IP header included. A raw IPv6 socket sends the UDP header and data, and Windows adds the IPv6 header.
         private void OpenSockets()
         {
+            try
+            {
+                _llmnrSocketA = OpenLlmnrSocket();
+                _llmnrSocketAaaa = OpenLlmnrSocket();
+            }
+            catch (SocketException ex)
+            {
+                _llmnrSocketA?.Close();
+                _llmnrSocketA = null;
+                Logger.WriteError(
+                    "tcpTrigger failed to open a socket for LLMNR, so this name poison lookup won't include LLMNR."
+                    + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    Logger.EventCode.NamePoisonLookupFailed);
+            }
+
             SendToEachAdapter(adapter =>
             {
                 adapter.IPv4Socket = new Socket(AddressFamily.InterNetwork, SocketType.Raw, ProtocolType.Udp);
@@ -164,8 +199,22 @@ namespace tcpTrigger
             });
         }
 
+        // A socket for both IPv4 and IPv6, on a port Windows picks. Multicast packets already go out with
+        // TTL and hop limit 1, the same as Windows' LLMNR lookups.
+        private static Socket OpenLlmnrSocket()
+        {
+            Socket socket = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp)
+            {
+                DualMode = true
+            };
+            socket.Bind(new IPEndPoint(IPAddress.IPv6Any, 0));
+            return socket;
+        }
+
         private void CloseSockets()
         {
+            _llmnrSocketA?.Close();
+            _llmnrSocketAaaa?.Close();
             foreach (Adapter adapter in _adapters)
             {
                 adapter.IPv4Socket?.Close();
@@ -221,6 +270,26 @@ namespace tcpTrigger
                 byte[] udp = RawUdpPacket.BuildIPv6(adapter.IPv6.IP, destination, MdnsPort, MdnsPort, query);
                 adapter.IPv6Socket.SendTo(udp, new IPEndPoint(destination, 0));
             }
+        }
+
+        // Sends the LLMNR lookup over IPv6 when the adapter's IPv6 addresses are monitored, then over IPv4.
+        // The socket is pointed at the adapter before each send. Does nothing if the socket couldn't be opened.
+        private void SendLlmnr(Adapter adapter, Socket socket, byte[] query)
+        {
+            if (socket == null)
+            {
+                return;
+            }
+
+            if (adapter.IPv6 != null)
+            {
+                IPAddress destination = new IPAddress(s_llmnrIPv6.GetAddressBytes(), adapter.IPv6.IP.ScopeId);
+                socket.SetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.MulticastInterface, (int)adapter.IPv6.IP.ScopeId);
+                socket.SendTo(query, new IPEndPoint(destination, LlmnrPort));
+            }
+
+            socket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, adapter.IPv4.IP.GetAddressBytes());
+            socket.SendTo(query, new IPEndPoint(s_llmnrIPv4, LlmnrPort));
         }
     }
 }
