@@ -1,0 +1,86 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Threading;
+
+namespace tcpTrigger
+{
+    // Runs name poison lookups on a background thread. Waits a random time between the min and max interval,
+    // runs a lookup on the network interfaces being monitored, then repeats.
+    internal class NamePoisonDetector
+    {
+        private static readonly Random s_random = new Random();
+
+        // Set when stopping. Also ends a lookup that's running.
+        private readonly ManualResetEvent _stopSignal = new ManualResetEvent(false);
+
+        // The network interfaces being monitored. Replaced when the listeners restart after a network change,
+        // so the wait for the next lookup carries on rather than starting over.
+        private List<TcpTriggerInterface> _interfaces = new List<TcpTriggerInterface>();
+        private readonly object _interfacesLock = new object();
+
+        private Thread _worker;
+
+        // Starts the background thread that runs the lookups.
+        public void Start()
+        {
+            _worker = new Thread(RunLookups)
+            {
+                IsBackground = true,
+                Name = "tcpTrigger name poison"
+            };
+            _worker.Start();
+        }
+
+        // Stops the thread, ending a lookup that's running.
+        public void Stop()
+        {
+            _stopSignal.Set();
+            _worker?.Join();
+            _stopSignal.Dispose();
+        }
+
+        // Sets the network interfaces to send lookups on. Called whenever the listeners start.
+        public void SetInterfaces(List<TcpTriggerInterface> interfaces)
+        {
+            lock (_interfacesLock)
+            {
+                _interfaces = interfaces;
+            }
+        }
+
+        private void RunLookups()
+        {
+            while (!_stopSignal.WaitOne(GetRandomWait()))
+            {
+                List<TcpTriggerInterface> interfaces;
+                lock (_interfacesLock)
+                {
+                    interfaces = _interfaces;
+                }
+
+                try
+                {
+                    using (NamePoisonLookup lookup = new NamePoisonLookup(interfaces, Settings.NamePoisonLookupName, _stopSignal))
+                    {
+                        lookup.Run();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.WriteError(
+                        "tcpTrigger failed to run a name poison lookup."
+                        + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                        Logger.EventCode.NamePoisonLookupFailed);
+                }
+            }
+        }
+
+        // A random wait between the min and max interval.
+        private static TimeSpan GetRandomWait()
+        {
+            int minSeconds = Settings.NamePoisonMinIntervalMinutes * 60;
+            int maxSeconds = Settings.NamePoisonMaxIntervalMinutes * 60;
+            return TimeSpan.FromSeconds(s_random.Next(minSeconds, maxSeconds + 1));
+        }
+    }
+}

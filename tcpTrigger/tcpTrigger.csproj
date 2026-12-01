@@ -80,6 +80,7 @@
     <Compile Include="Models\WebhookPlatform.cs" />
     <Compile Include="Network\IPv4Address.cs" />
     <Compile Include="Network\IPv6Checksum.cs" />
+    <Compile Include="Network\NamePoisonDetector.cs" />
     <Compile Include="Network\NamePoisonLookup.cs" />
     <Compile Include="Network\NamePoisonQuery.cs" />
     <Compile Include="Network\RawUdpPacket.cs" />
