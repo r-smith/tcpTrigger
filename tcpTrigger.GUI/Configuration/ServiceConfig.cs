@@ -18,6 +18,17 @@ namespace tcpTrigger.GUI.Configuration
         // in the config file, and it's read and written back so saving keeps the file's value.
         public bool IsDetectIPv6Enabled { get; set; } = true;
 
+        // Name poisoning: looks up a name that doesn't exist, and detects anything that answers.
+        // The wait before each lookup is a random time between the min and max interval.
+        public bool IsDetectNamePoisonEnabled { get; set; }
+        public string NamePoisonLookupName { get; set; } = string.Empty;
+        public int NamePoisonMinIntervalMinutes { get; set; } = DefaultNamePoisonMinIntervalMinutes;
+        public int NamePoisonMaxIntervalMinutes { get; set; } = DefaultNamePoisonMaxIntervalMinutes;
+
+        // Used when the config has no interval.
+        public const int DefaultNamePoisonMinIntervalMinutes = 6;
+        public const int DefaultNamePoisonMaxIntervalMinutes = 27;
+
         // Notify
         public ObservableCollection<Notification> Notifications { get; } = new ObservableCollection<Notification>();
 

@@ -68,6 +68,15 @@ namespace tcpTrigger.GUI.Configuration
             config.IsDetectTcpEnabled = ReadBool(xd, ConfigNames.DetectionTcp + "/enabled", false);
             config.IsDetectUdpEnabled = ReadBool(xd, ConfigNames.DetectionUdp + "/enabled", false);
             config.IsDetectIPv6Enabled = ReadBool(xd, ConfigNames.DetectionIPv6 + "/enabled", true);
+
+            // Name poisoning.
+            config.NamePoisonLookupName = ReadString(xd, ConfigNames.DetectionNamePoison + "/lookupName")?.Trim() ?? string.Empty;
+            config.IsDetectNamePoisonEnabled = ReadBool(xd, ConfigNames.DetectionNamePoison + "/enabled", false)
+                && config.NamePoisonLookupName.Length > 0;
+            config.NamePoisonMinIntervalMinutes = Math.Max(1,
+                ReadInt(xd, ConfigNames.DetectionNamePoison + "/minIntervalMinutes", ServiceConfig.DefaultNamePoisonMinIntervalMinutes));
+            config.NamePoisonMaxIntervalMinutes = Math.Max(config.NamePoisonMinIntervalMinutes,
+                ReadInt(xd, ConfigNames.DetectionNamePoison + "/maxIntervalMinutes", ServiceConfig.DefaultNamePoisonMaxIntervalMinutes));
         }
 
         // tcpTrigger/notifications

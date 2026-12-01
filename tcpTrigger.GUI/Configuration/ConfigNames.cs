@@ -6,6 +6,15 @@
     {
         // ----- Current format -----
 
+        // Paths to the main config sections: detection settings, notifications, and ignore rules.
+        public const string DetectionIcmp = "/tcpTrigger/detection/icmp";
+        public const string DetectionTcp = "/tcpTrigger/detection/tcp";
+        public const string DetectionUdp = "/tcpTrigger/detection/udp";
+        public const string DetectionIPv6 = "/tcpTrigger/detection/ipv6";
+        public const string DetectionNamePoison = "/tcpTrigger/detection/namePoison";
+        public const string Notifications = "/tcpTrigger/notifications/notification";
+        public const string IgnoreRules = "/tcpTrigger/ignoreRules/rule";
+
         // Values of the `type` attribute on <notification> elements.
         public const string NotificationTypeEmail = "email";
         public const string NotificationTypeLogFile = "logFile";
@@ -37,13 +46,6 @@
         public const string SyslogProtocolUdp = "udp";
         public const string SyslogProtocolTcp = "tcp";
         public const string SyslogProtocolTls = "tls";
-
-        public const string DetectionIcmp = "/tcpTrigger/detection/icmp";
-        public const string DetectionTcp = "/tcpTrigger/detection/tcp";
-        public const string DetectionUdp = "/tcpTrigger/detection/udp";
-        public const string DetectionIPv6 = "/tcpTrigger/detection/ipv6";
-        public const string Notifications = "/tcpTrigger/notifications/notification";
-        public const string IgnoreRules = "/tcpTrigger/ignoreRules/rule";
 
         // ----- Legacy format: version 1.3.5 and earlier -----
         // NetworkInterfaceExcludeListDeviceGuid is also used by the current format.

@@ -73,6 +73,13 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectIPv6Enabled));
             writer.WriteEndElement(); // End: ipv6
 
+            writer.WriteStartElement("namePoison");
+            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectNamePoisonEnabled));
+            writer.WriteElementString("lookupName", config.NamePoisonLookupName);
+            writer.WriteElementString("minIntervalMinutes", XmlConvert.ToString(config.NamePoisonMinIntervalMinutes));
+            writer.WriteElementString("maxIntervalMinutes", XmlConvert.ToString(config.NamePoisonMaxIntervalMinutes));
+            writer.WriteEndElement(); // End: namePoison
+
             writer.WriteEndElement(); // End: detection
         }
 
