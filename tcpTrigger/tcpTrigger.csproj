@@ -81,6 +81,7 @@
     <Compile Include="Network\IPv4Address.cs" />
     <Compile Include="Network\IPv6Checksum.cs" />
     <Compile Include="Network\NamePoisonQuery.cs" />
+    <Compile Include="Network\RawUdpPacket.cs" />
     <Compile Include="Notifications\DetectionQueue.cs" />
     <Compile Include="Notifications\NotificationRunner.cs" />
     <Compile Include="Configuration\ConfigNames.cs" />
