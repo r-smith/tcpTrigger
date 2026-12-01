@@ -45,6 +45,10 @@ namespace tcpTrigger
         // The IPv4 addresses as numbers, for checking the destination of IPv4 packets.
         private readonly uint[] _ipv4Numbers;
 
+        // The broadcast address of the first IPv4 address's subnet, where NetBIOS lookups are sent.
+        // Null for an IPv6 entry.
+        public IPAddress IPv4BroadcastAddress { get; }
+
         // All the adapter's IPv6 addresses, for checking the destination of IPv6 packets. They're stored
         // without a zone ID (the %11 in fe80::1%11), so they compare equal to a packet's destination address.
         // Empty for an IPv4 entry.
@@ -60,11 +64,12 @@ namespace tcpTrigger
         public string Description { get; }
 
         public TcpTriggerInterface(IPAddress address, string name, string description, PhysicalAddress macAddress, string guid,
-            List<IPAddress> ipv4Addresses = null, List<IPAddress> ipv6Addresses = null)
+            List<IPAddress> ipv4Addresses = null, IPAddress ipv4BroadcastAddress = null, List<IPAddress> ipv6Addresses = null)
         {
             IP = address;
             IPv4Addresses = ipv4Addresses ?? new List<IPAddress>();
             _ipv4Numbers = IPv4Addresses.Select(IPv4Address.ToNumber).ToArray();
+            IPv4BroadcastAddress = ipv4BroadcastAddress;
             IPv6Addresses = ipv6Addresses ?? new List<IPAddress>();
             Name = name;
             Description = description;
@@ -140,10 +145,15 @@ namespace tcpTrigger
         private static TcpTriggerInterface GetIPv4Interface(NetworkInterface networkInterface, UnicastIPAddressInformationCollection addresses)
         {
             List<IPAddress> ipv4Addresses = new List<IPAddress>();
+            IPAddress broadcastAddress = null;
             foreach (UnicastIPAddressInformation address in addresses)
             {
                 if (address.Address.AddressFamily == AddressFamily.InterNetwork)
                 {
+                    if (ipv4Addresses.Count == 0)
+                    {
+                        broadcastAddress = GetBroadcastAddress(address.Address, address.IPv4Mask);
+                    }
                     ipv4Addresses.Add(address.Address);
                 }
             }
@@ -159,7 +169,21 @@ namespace tcpTrigger
                 description: networkInterface.Description,
                 macAddress: networkInterface.GetPhysicalAddress(),
                 guid: networkInterface.Id,
-                ipv4Addresses: ipv4Addresses);
+                ipv4Addresses: ipv4Addresses,
+                ipv4BroadcastAddress: broadcastAddress);
+        }
+
+        // Returns the subnet's broadcast address.
+        private static IPAddress GetBroadcastAddress(IPAddress address, IPAddress mask)
+        {
+            byte[] addressBytes = address.GetAddressBytes();
+            byte[] maskBytes = mask.GetAddressBytes();
+            byte[] broadcastBytes = new byte[4];
+            for (int i = 0; i < 4; i++)
+            {
+                broadcastBytes[i] = (byte)(addressBytes[i] | ~maskBytes[i]);
+            }
+            return new IPAddress(broadcastBytes);
         }
 
         // Returns one entry for all the adapter's IPv6 addresses, or null if it has none. Its listener binds to
