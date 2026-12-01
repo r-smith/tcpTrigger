@@ -264,19 +264,39 @@ namespace tcpTrigger
         // The buffer starts at the TCP or ICMPv6 header, since Windows doesn't include the IPv6 header.
         private void ProcessIPv6Packet(byte[] buffer, int length, IPEndPoint source, IPAddress destination)
         {
-            // Only check packets sent to one of the interface's addresses. This skips outgoing packets and
-            // multicast, which are most of what's captured. Windows reports the destination without a zone ID,
-            // the same as the interface's stored addresses, so they compare equal.
-            if (destination == null || !Interface.IPv6Addresses.Contains(destination))
+            if (destination == null)
             {
                 return;
             }
 
-            // Remove the source's zone ID (the %11 in fe80::1%11), so it compares with the destination and shows
-            // the same way in logs and notifications. Each receive creates a new endpoint, so changing its address
-            // doesn't affect anything else.
+            // Remove the source's zone ID (the %11 in fe80::1%11), so it compares with the interface's addresses and
+            // the destination, and shows the same way in logs and notifications. Each receive creates a new endpoint,
+            // so changing its address doesn't affect anything else.
             IPAddress sourceIP = source.Address;
             sourceIP.ScopeId = 0;
+
+            // Pass possible name poison answers to the running lookup: UDP from the mDNS port, from another computer.
+            // NetBIOS is IPv4 only, and LLMNR answers go to the lookup's own sockets. This comes before the
+            // destination check, since an mDNS answer can be sent to the multicast address. An answer isn't checked
+            // against the detection rules.
+            if (_namePoisonDetector != null
+                && _namePoisonDetector.IsLookupRunning
+                && length >= 8
+                && ((buffer[0] << 8) | buffer[1]) == NamePoisonLookup.MdnsPort
+                && !Interface.IPv6Addresses.Contains(sourceIP)
+                && IPv6Checksum.IsValidUdp(buffer, length, sourceIP.GetAddressBytes(), destination.GetAddressBytes())
+                && _namePoisonDetector.CheckPacket(NamePoisonLookup.MdnsPort, buffer, 8, length - 8, sourceIP))
+            {
+                return;
+            }
+
+            // Only check packets sent to one of the interface's addresses. This skips outgoing packets and
+            // multicast, which are most of what's captured. Windows reports the destination without a zone ID,
+            // the same as the interface's stored addresses, so they compare equal.
+            if (!Interface.IPv6Addresses.Contains(destination))
+            {
+                return;
+            }
 
             // Skip this computer's traffic to itself, where the source and destination are the same address.
             if (sourceIP.Equals(destination))

@@ -1,12 +1,13 @@
 ﻿namespace tcpTrigger
 {
-    // Checks TCP and ICMPv6 checksums on captured IPv6 packets. Windows doesn't include the IPv6 header,
+    // Checks TCP, UDP and ICMPv6 checksums on captured IPv6 packets. Windows doesn't include the IPv6 header,
     // so a packet's protocol is found by checking which protocol's checksum is valid. Each checksum covers
     // a pseudo-header that includes the protocol number, so it's only valid for the packet's real protocol.
     internal static class IPv6Checksum
     {
         // IPv6 protocol numbers (next header values).
         private const byte TcpProtocol = 6;
+        private const byte UdpProtocol = 17;
         private const byte IcmpV6Protocol = 58;
 
         // Returns true if the packet's TCP checksum is valid. The buffer starts at the TCP header and holds
@@ -14,6 +15,12 @@
         public static bool IsValidTcp(byte[] buffer, int length, byte[] source, byte[] destination)
         {
             return IsValid(buffer, length, source, destination, TcpProtocol);
+        }
+
+        // Returns true if the packet's UDP checksum is valid. Same arguments as IsValidTcp.
+        public static bool IsValidUdp(byte[] buffer, int length, byte[] source, byte[] destination)
+        {
+            return IsValid(buffer, length, source, destination, UdpProtocol);
         }
 
         // Returns true if the packet's ICMPv6 checksum is valid. Same arguments as IsValidTcp.
