@@ -86,6 +86,7 @@ namespace tcpTrigger
             AppendField(json, "event_type", "name_poison");
             AppendField(json, "protocol", answer.ProtocolName.ToLowerInvariant());
             AppendField(json, "source_ip", answer.Source.ToString());
+            AppendField(json, "destination_ip", answer.Destination.ToString());
             AppendField(json, "lookup_name", lookupName);
             AppendField(json, "answered_address", address.ToString());
 
