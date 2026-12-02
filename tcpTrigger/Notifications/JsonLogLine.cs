@@ -1,17 +1,39 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Text;
 
 namespace tcpTrigger
 {
-    // Formats a matched packet as a single-line JSON object.
+    // Formats a detection as single-line JSON objects, for the log file and syslog.
     internal static class JsonLogLine
     {
         // ISO 8601 with UTC offset, such as 2026-11-05T09:54:42.516-08:00.
         private const string TimeFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz";
 
+        // Returns the detection's log lines. A name poison detection has one line for each answer.
+        // Any other detection has one line.
+        public static List<string> BuildLines(PacketHeader packetHeader)
+        {
+            if (packetHeader.MatchType != PacketMatch.NamePoison)
+            {
+                return new List<string> { Build(packetHeader) };
+            }
+
+            List<string> lines = new List<string>();
+            foreach (NamePoisonAnswer answer in packetHeader.NamePoisonAnswers)
+            {
+                foreach (IPAddress address in answer.Addresses)
+                {
+                    lines.Add(BuildNamePoison(packetHeader.NamePoisonLookupName, answer, address));
+                }
+            }
+            return lines;
+        }
+
         // Returns the packet's details as a single-line JSON object, with no trailing line ending.
-        public static string Build(PacketHeader packetHeader)
+        private static string Build(PacketHeader packetHeader)
         {
             bool hasPorts = packetHeader.MatchType == PacketMatch.TcpConnect
                 || packetHeader.MatchType == PacketMatch.UdpCommunication;
@@ -48,6 +70,29 @@ namespace tcpTrigger
             if (packetHeader.MatchType == PacketMatch.IcmpRequest)
             {
                 AppendField(json, "icmp_type", packetHeader.IcmpTypeName);
+            }
+            json.Append('}');
+
+            return json.ToString();
+        }
+
+        // Returns one address from an answer to a name poison lookup as a single-line JSON object,
+        // with no trailing line ending.
+        private static string BuildNamePoison(string lookupName, NamePoisonAnswer answer, IPAddress address)
+        {
+            StringBuilder json = new StringBuilder("{");
+            AppendField(json, "time", answer.Time.ToString(TimeFormat, CultureInfo.InvariantCulture));
+            AppendField(json, "sensor_name", Environment.MachineName);
+            AppendField(json, "event_type", "name_poison");
+            AppendField(json, "protocol", answer.ProtocolName.ToLowerInvariant());
+            AppendField(json, "source_ip", answer.Source.ToString());
+            AppendField(json, "lookup_name", lookupName);
+            AppendField(json, "answered_address", address.ToString());
+
+            // Only answers caught by the IPv4 listener have a TTL.
+            if (answer.Ttl.HasValue)
+            {
+                AppendField(json, "ttl", answer.Ttl.Value);
             }
             json.Append('}');
 

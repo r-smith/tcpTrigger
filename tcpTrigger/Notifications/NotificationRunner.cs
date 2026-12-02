@@ -55,18 +55,20 @@ namespace tcpTrigger
 
             try
             {
-                string message = JsonLogLine.Build(packetHeader);
-                switch (syslog.Protocol)
+                foreach (string message in JsonLogLine.BuildLines(packetHeader))
                 {
-                    case SyslogProtocol.Tcp:
-                        SyslogSender.SendTcp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                        break;
-                    case SyslogProtocol.Tls:
-                        SyslogSender.SendTls(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                        break;
-                    default:
-                        SyslogSender.SendUdp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                        break;
+                    switch (syslog.Protocol)
+                    {
+                        case SyslogProtocol.Tcp:
+                            SyslogSender.SendTcp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                            break;
+                        case SyslogProtocol.Tls:
+                            SyslogSender.SendTls(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                            break;
+                        default:
+                            SyslogSender.SendUdp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
+                            break;
+                    }
                 }
 
                 // Sending works again, so report what was missed while it didn't.
@@ -144,7 +146,10 @@ namespace tcpTrigger
                 {
                     using (StreamWriter outputFile = new StreamWriter(logFile.Path, true))
                     {
-                        outputFile.WriteLine(JsonLogLine.Build(packetHeader));
+                        foreach (string line in JsonLogLine.BuildLines(packetHeader))
+                        {
+                            outputFile.WriteLine(line);
+                        }
                     }
                 }
                 catch (Exception ex)
