@@ -27,9 +27,11 @@ namespace tcpTrigger
         public const string DetectionLog = "{DETECTION_LOG}";
         public const string DetectionCount = "{DETECTION_COUNT}";
         public const string DestinationServices = "{DESTINATION_SERVICES}";
+        public const string LookupName = "{LOOKUP_NAME}";
 
-        // The {DETECTION_TYPE} of TCP, UDP, and ICMP detections.
+        // The {DETECTION_TYPE} values.
         private const string ConnectionDetectionType = "Connection";
+        private const string NamePoisonDetectionType = "Name poison";
 
         // More services than this are given as a count for each protocol, such as "1,000 TCP ports".
         private const int MaxListedServices = 15;
@@ -41,19 +43,21 @@ namespace tcpTrigger
         // Replaces the variables for a command: the details of one detection.
         public static string GetExpandedString(string message, PacketHeader header)
         {
+            bool isNamePoison = header.MatchType == PacketMatch.NamePoison;
             message = message.Replace(SensorName, Environment.MachineName);
             message = message.Replace(SourceIp, header.SourceIP?.ToString());
-            message = message.Replace(SourcePort, header.SourcePort.ToString());
+            message = message.Replace(SourcePort, isNamePoison ? string.Empty : header.SourcePort.ToString());
             message = message.Replace(DestinationIp, header.DestinationIP?.ToString());
-            message = message.Replace(DestinationPort, header.DestinationPort.ToString());
+            message = message.Replace(DestinationPort, isNamePoison ? string.Empty : header.DestinationPort.ToString());
             message = message.Replace(DestinationMac, header.DestinationMacAsString);
             message = message.Replace(TcpFlags, header.TcpFlagNames);
             message = message.Replace(IcmpType, header.MatchType == PacketMatch.IcmpRequest ? header.IcmpTypeName : string.Empty);
-            message = message.Replace(Ttl, header.IsIPv6 ? string.Empty : header.Ttl.ToString());
+            message = message.Replace(Ttl, GetTtl(header)?.ToString() ?? string.Empty);
             message = message.Replace(SourceOsGuess, GetSourceOsGuess(header));
             message = message.Replace(Timestamp, header.Timestamp.ToString(Settings.TimestampFormat));
-            message = message.Replace(DetectionType, ConnectionDetectionType);
-            message = message.Replace(Protocol, header.MatchTypeName);
+            message = message.Replace(DetectionType, GetDetectionType(header));
+            message = message.Replace(LookupName, header.NamePoisonLookupName ?? string.Empty);
+            message = message.Replace(Protocol, isNamePoison ? string.Join(",", header.NamePoisonProtocolNames) : header.MatchTypeName);
 
             if (message.Contains(SourceHostname))
             {
@@ -87,8 +91,12 @@ namespace tcpTrigger
             message = message.Replace(OldInterfaceIp, destinationIps);
             message = message.Replace(DestinationMac, destinationMacs);
             message = message.Replace(DestinationServices, Escape(GetDestinationServices(detections), escapeJson));
-            message = message.Replace(DetectionType, Escape(ConnectionDetectionType, escapeJson));
             message = message.Replace(DetectionCount, Escape(detections.Count.ToString(), escapeJson));
+
+            // A batch only has one kind of detection, so the first detection gives the type.
+            message = message.Replace(DetectionType, Escape(GetDetectionType(detections[0]), escapeJson));
+            message = message.Replace(LookupName, Escape(string.Join(", ", detections
+                .Where(d => d.NamePoisonLookupName != null).Select(d => d.NamePoisonLookupName).Distinct()), escapeJson));
 
             // The detection log goes in last, so nothing in it is taken for a variable.
             message = message.Replace(DetectionLog, detectionLog);
@@ -124,6 +132,10 @@ namespace tcpTrigger
                     break;
                 case PacketMatch.IcmpRequest:
                     logText = $"Sent an ICMP {packetHeader.IcmpTypeName} request to {packetHeader.DestinationIP}";
+                    break;
+                case PacketMatch.NamePoison:
+                    logText = $"Answered a lookup for {packetHeader.NamePoisonLookupName} over "
+                        + $"{JoinWithAnd(packetHeader.NamePoisonProtocolNames)}, on {packetHeader.DestinationIP}";
                     break;
                 default:
                     logText = string.Empty;
@@ -183,16 +195,44 @@ namespace tcpTrigger
             return count == 1 ? $"1 {protocol} port" : $"{count:N0} {protocol} ports";
         }
 
+        // Joins the items into a list like "A, B and C".
+        private static string JoinWithAnd(List<string> items)
+        {
+            if (items.Count == 1)
+            {
+                return items[0];
+            }
+            return string.Join(", ", items.Take(items.Count - 1)) + " and " + items[items.Count - 1];
+        }
+
+        // The detection's {DETECTION_TYPE}.
+        private static string GetDetectionType(PacketHeader header)
+        {
+            return header.MatchType == PacketMatch.NamePoison ? NamePoisonDetectionType : ConnectionDetectionType;
+        }
+
+        // The detection's TTL, or null if it isn't known. IPv6 has no TTL, since the hop limit isn't captured.
+        // A name poison detection uses the TTL of an answer from its source IP.
+        private static byte? GetTtl(PacketHeader header)
+        {
+            if (header.MatchType == PacketMatch.NamePoison)
+            {
+                return header.NamePoisonSourceTtl;
+            }
+            return header.IsIPv6 ? (byte?)null : header.Ttl;
+        }
+
         // Guesses the source's OS from the packet's TTL. Each OS starts packets at a fixed TTL.
-        // Returns "Unknown" for IPv6, since the hop limit isn't captured.
+        // Returns "Unknown" when the TTL isn't known.
         private static string GetSourceOsGuess(PacketHeader header)
         {
-            if (header.IsIPv6)
+            byte? knownTtl = GetTtl(header);
+            if (!knownTtl.HasValue)
             {
                 return "Unknown";
             }
 
-            byte ttl = header.Ttl;
+            byte ttl = knownTtl.Value;
             if (ttl <= 64)
             {
                 return "Linux/macOS/Unix";

@@ -202,14 +202,13 @@ namespace tcpTrigger
                     break;
                 case PacketMatch.NamePoison:
                     List<NamePoisonAnswer> answers = packetHeader.NamePoisonAnswers;
-                    IEnumerable<string> protocols = answers.OrderBy(answer => answer.Protocol).Select(answer => answer.ProtocolName).Distinct();
                     IEnumerable<IPAddress> answeredAddresses = answers.SelectMany(answer => answer.Addresses).Distinct();
                     IEnumerable<IPAddress> sourceIps = new[] { packetHeader.SourceIP }.Concat(answers.Select(answer => answer.Source)).Distinct();
                     byte? ttl = packetHeader.NamePoisonSourceTtl;
                     Logger.Write(
                         $"Name poison from {packetHeader.SourceIP}, which answered a lookup for {packetHeader.NamePoisonLookupName}."
                         + $"{Environment.NewLine}{Environment.NewLine}"
-                        + $"Protocol: {string.Join(", ", protocols)}{Environment.NewLine}"
+                        + $"Protocol: {string.Join(", ", packetHeader.NamePoisonProtocolNames)}{Environment.NewLine}"
                         + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
                         + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}{Environment.NewLine}"
                         + $"Lookup name: {packetHeader.NamePoisonLookupName}{Environment.NewLine}"

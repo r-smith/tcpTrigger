@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -68,6 +69,10 @@ namespace tcpTrigger
         // For a name poison detection: the TTL of an answer from SourceIP, or null if none of its answers has one.
         public byte? NamePoisonSourceTtl =>
             NamePoisonAnswers?.Find(answer => answer.Source.Equals(SourceIP) && answer.Ttl.HasValue)?.Ttl;
+
+        // For a name poison detection: the protocols that answered, each listed once. Ordered as: NetBIOS, LLMNR, mDNS.
+        public List<string> NamePoisonProtocolNames =>
+            NamePoisonAnswers?.OrderBy(answer => answer.Protocol).Select(answer => answer.ProtocolName).Distinct().ToList();
 
         // The names of the TCP flags that are set, such as "SYN,ECE".
         public string TcpFlagNames
