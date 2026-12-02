@@ -22,5 +22,10 @@
 
         // Used by the Custom platform: the JSON request body.
         public string Body { get; set; }
+
+        // Used for name poison detections, which are sent in their own messages.
+        public string NamePoisonTitle { get; set; }
+        public string NamePoisonMessage { get; set; }
+        public string NamePoisonBody { get; set; }
     }
 }

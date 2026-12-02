@@ -17,12 +17,18 @@ namespace tcpTrigger
                 ? "Microsoft 365"
                 : $"{email.SmtpServer}:{email.Port}";
 
+            // Pick the subject and body. Name poison has its own, if they're set.
+            bool useNamePoison = detections[0].MatchType == PacketMatch.NamePoison
+                && !(string.IsNullOrEmpty(email.NamePoisonSubject) && string.IsNullOrEmpty(email.NamePoisonBody));
+            string subject = useNamePoison ? email.NamePoisonSubject : email.Subject;
+            string body = useNamePoison ? email.NamePoisonBody : email.Body;
+
             try
             {
                 using (MailMessage message = CreateMessage(email))
                 {
-                    message.Subject = UserVariableExpansion.GetExpandedString(email.Subject, sourceIp, detections);
-                    message.Body = UserVariableExpansion.GetExpandedString(email.Body ?? string.Empty, sourceIp, detections);
+                    message.Subject = UserVariableExpansion.GetExpandedString(subject ?? string.Empty, sourceIp, detections);
+                    message.Body = UserVariableExpansion.GetExpandedString(body ?? string.Empty, sourceIp, detections);
                     List<string> rejected = SendMessage(email, message);
 
                     Logger.Write(

@@ -65,18 +65,27 @@ namespace tcpTrigger
         }
 
         // Fills in the variables and sends the message in the platform's format.
+        // Name poison has its own title and message, or body, if they're set.
         private static void SendMessage(NotificationWebhook webhook, IPAddress sourceIp, List<PacketHeader> detections)
         {
+            bool isNamePoison = detections[0].MatchType == PacketMatch.NamePoison;
+
             if (webhook.Platform == WebhookPlatform.Custom)
             {
+                string template = isNamePoison && !string.IsNullOrEmpty(webhook.NamePoisonBody) ? webhook.NamePoisonBody : webhook.Body;
+
                 // The values are escaped, so they're always valid inside the body's JSON strings.
-                string body = UserVariableExpansion.GetExpandedString(webhook.Body ?? string.Empty, sourceIp, detections, escapeJson: true);
+                string body = UserVariableExpansion.GetExpandedString(template ?? string.Empty, sourceIp, detections, escapeJson: true);
                 WebhookSender.SendCustom(webhook.Url, body);
                 return;
             }
 
-            string title = UserVariableExpansion.GetExpandedString(webhook.Title ?? string.Empty, sourceIp, detections);
-            string message = UserVariableExpansion.GetExpandedString(webhook.Message ?? string.Empty, sourceIp, detections);
+            bool useNamePoison = isNamePoison
+                && !(string.IsNullOrEmpty(webhook.NamePoisonTitle) && string.IsNullOrEmpty(webhook.NamePoisonMessage));
+            string titleTemplate = useNamePoison ? webhook.NamePoisonTitle : webhook.Title;
+            string messageTemplate = useNamePoison ? webhook.NamePoisonMessage : webhook.Message;
+            string title = UserVariableExpansion.GetExpandedString(titleTemplate ?? string.Empty, sourceIp, detections);
+            string message = UserVariableExpansion.GetExpandedString(messageTemplate ?? string.Empty, sourceIp, detections);
             switch (webhook.Platform)
             {
                 case WebhookPlatform.MicrosoftTeams:
