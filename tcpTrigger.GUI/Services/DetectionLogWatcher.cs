@@ -16,6 +16,7 @@ namespace tcpTrigger.GUI.Services
         private const int DetectIcmpEventId = 200;
         private const int DetectTcpEventId = 201;
         private const int DetectUdpEventId = 202;
+        private const int DetectNamePoisonEventId = 203;
 
         // How long to wait before watching again after watching stops working.
         private static readonly TimeSpan s_retryInterval = TimeSpan.FromSeconds(30);
@@ -124,7 +125,7 @@ namespace tcpTrigger.GUI.Services
                 + "<Query Id='0'>"
                 + $"  <Select Path='{LogName}'>"
                 + "    *[System[Provider[@Name='tcpTrigger']"
-                + $"      and (EventID &gt;= {DetectIcmpEventId} and EventID &lt;= {DetectUdpEventId}) "
+                + $"      and (EventID &gt;= {DetectIcmpEventId} and EventID &lt;= {DetectNamePoisonEventId}) "
                 + timeSpan + "]]"
                 + "  </Select>"
                 + "</Query>"
@@ -224,6 +225,15 @@ namespace tcpTrigger.GUI.Services
                             + @"^Destination IP: (?<d_ip>[^\r\n]*)\r\n"
                             + @"^Destination port: (?<d_port>[^\r\n]*)";
                     break;
+                case DetectNamePoisonEventId:
+                    matchType = MatchType.NamePoison;
+                    pattern = @"^Protocol: (?<protocol>[^\r\n]*)\r\n"
+                            + @"^Source IP: (?<s_ip>[^\r\n]*)\r\n"
+                            + @"^Destination IP: (?<d_ip>[^\r\n]*)\r\n"
+                            + @"\r\n"
+                            + @"^Lookup name: (?<lookup>[^\r\n]*)\r\n"
+                            + @"^Answered with: (?<answered>[^\r\n]*)";
+                    break;
                 default:
                     return null;
             }
@@ -246,8 +256,18 @@ namespace tcpTrigger.GUI.Services
                 SourceIP = sourceIP,
                 SourcePort = sourcePort,
                 DestinationIP = destinationIP,
-                DestinationPort = destinationPort
+                DestinationPort = destinationPort,
+                Protocols = GetValue(match, "protocol"),
+                LookupName = GetValue(match, "lookup"),
+                AnsweredWith = GetValue(match, "answered")
             };
+        }
+
+        // Returns the group's text, or null if the pattern has no such group.
+        private static string GetValue(Match match, string groupName)
+        {
+            Group group = match.Groups[groupName];
+            return group.Success ? group.Value : null;
         }
     }
 }

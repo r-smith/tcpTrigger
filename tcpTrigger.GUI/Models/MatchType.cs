@@ -4,6 +4,7 @@
     {
         ICMP,
         TCP,
-        UDP
+        UDP,
+        NamePoison
     }
 }
