@@ -201,16 +201,21 @@ namespace tcpTrigger
                         Logger.EventCode.DetectedUdp);
                     break;
                 case PacketMatch.NamePoison:
+                    List<NamePoisonAnswer> answers = packetHeader.NamePoisonAnswers;
+                    IEnumerable<string> protocols = answers.OrderBy(answer => answer.Protocol).Select(answer => answer.ProtocolName).Distinct();
+                    IEnumerable<IPAddress> answeredAddresses = answers.SelectMany(answer => answer.Addresses).Distinct();
+                    IEnumerable<IPAddress> sourceIps = new[] { packetHeader.SourceIP }.Concat(answers.Select(answer => answer.Source)).Distinct();
                     byte? ttl = packetHeader.NamePoisonSourceTtl;
                     Logger.Write(
-                        $"Name poison from {packetHeader.SourceIP}. It answered a lookup for {packetHeader.NamePoisonLookupName}, "
-                        + $"a name that doesn't exist.{Environment.NewLine}{Environment.NewLine}"
-                        + $"Lookup name: {packetHeader.NamePoisonLookupName}{Environment.NewLine}"
+                        $"Name poison from {packetHeader.SourceIP}, which answered a lookup for {packetHeader.NamePoisonLookupName}."
+                        + $"{Environment.NewLine}{Environment.NewLine}"
+                        + $"Protocol: {string.Join(", ", protocols)}{Environment.NewLine}"
                         + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
-                        + (ttl.HasValue ? $"TTL: {ttl}{Environment.NewLine}" : string.Empty)
-                        + $"{Environment.NewLine}Answers:{Environment.NewLine}"
-                        + string.Join(Environment.NewLine, packetHeader.NamePoisonAnswers.Select(answer =>
-                            $"{answer.ProtocolName} from {answer.Source}: {string.Join(", ", answer.Addresses)}")),
+                        + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}{Environment.NewLine}"
+                        + $"Lookup name: {packetHeader.NamePoisonLookupName}{Environment.NewLine}"
+                        + $"Answered with: {string.Join(", ", answeredAddresses)}{Environment.NewLine}"
+                        + $"All source IPs: {string.Join(", ", sourceIps)}"
+                        + (ttl.HasValue ? $"{Environment.NewLine}TTL: {ttl}" : string.Empty),
                         Logger.EventCode.DetectedNamePoison);
                     break;
             }
