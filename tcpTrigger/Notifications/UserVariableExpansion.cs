@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 namespace tcpTrigger
@@ -36,6 +37,12 @@ namespace tcpTrigger
 
         // More services than this are given as a count for each protocol, such as "1,000 TCP ports".
         private const int MaxListedServices = 15;
+
+        // A valid hostname: labels of letters, numbers, hyphens, and underscores, separated by dots. Each label
+        // is 1 to 63 characters and doesn't start or end with a hyphen. \z rather than $, so a trailing line
+        // break doesn't match.
+        private static readonly Regex s_hostnamePattern = new Regex(
+            @"^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z");
 
         // Names used by version 1.3.5 and earlier. Still replaced so their configurations keep working.
         private const string OldConnectionLog = "{CONNECTION_LOG}";
@@ -257,12 +264,20 @@ namespace tcpTrigger
             return "Network device";
         }
 
-        // Looks up the address's hostname in DNS. Returns an empty string if the lookup fails.
+        // Looks up the address's hostname in DNS. Returns an empty string if the lookup fails or finds no name.
+        // Also returns an empty string if the name isn't a valid hostname, since the lookup can return any text.
         private static string GetHostname(IPAddress address)
         {
             try
             {
-                return Dns.GetHostEntry(address).HostName;
+                string hostname = Dns.GetHostEntry(address).HostName.TrimEnd('.');
+
+                // No name, invalid, or too long.
+                if (hostname == address.ToString() || hostname.Length > 253 || !s_hostnamePattern.IsMatch(hostname))
+                {
+                    return string.Empty;
+                }
+                return hostname;
             }
             catch
             {
