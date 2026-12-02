@@ -267,6 +267,14 @@
     <SolidColorBrush x:Key="VariableButton.MouseOver.Foreground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="VariableButton.Pressed.Background" Color="#161616"/>
 
+    <!-- Segmented choice: the border around the buttons, and each button -->
+    <SolidColorBrush x:Key="SegmentGroup.Border" Color="#4A4A4A"/>
+    <SolidColorBrush x:Key="SegmentButton.Static.Foreground" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="SegmentButton.MouseOver.Background" Color="#353535"/>
+    <SolidColorBrush x:Key="SegmentButton.Selected.Background" Color="#9184EE"/>
+    <SolidColorBrush x:Key="SegmentButton.Selected.Foreground" Color="#000000"/>
+    <SolidColorBrush x:Key="SegmentButton.Selected.MouseOver.Background" Color="#A59AF1"/>
+
     <!-- Ignore rule sources, destination addresses, and ports and protocols -->
     <SolidColorBrush x:Key="Rule.Source.Foreground" Color="#44CCDD"/>
     <SolidColorBrush x:Key="Rule.Destination.Foreground" Color="#B7A6FF"/>

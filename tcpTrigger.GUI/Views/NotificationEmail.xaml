@@ -305,52 +305,125 @@
                        Style="{StaticResource SectionHeading}"
                        Margin="0,40,0,1"/>
             <StackPanel Grid.IsSharedSizeScope="True" Margin="0,12,0,0">
-                <!-- Subject -->
+                <!-- Which message to edit: for connections or for name poison. Shown when name poisoning is checked. -->
+                <Grid x:Name="MessageForRow"
+                      Margin="0,0,0,9"
+                      Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Message for"/>
+                    <Border Grid.Column="1" Style="{StaticResource SegmentGroup}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="MessageForConnections"
+                                         Content="Connections"
+                                         IsChecked="True"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="MessageFor_Checked"/>
+                            <RadioButton x:Name="MessageForNamePoison"
+                                         Content="Name poison"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="MessageFor_Checked"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Subject and body for connections -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToCollapsed}}">
+                    <!-- Subject -->
+                    <Grid Margin="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Email subject"/>
+                        <TextBox x:Name="Subject"
+                                 MaxLength="256"
+                                 GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                 Text="{Binding Subject, UpdateSourceTrigger=Explicit}"
+                                 Grid.Column="1"/>
+                    </Grid>
+
+                    <!-- Body -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Email body"
+                                   VerticalAlignment="Top"
+                                   Margin="0,12,0,0"/>
+                        <TextBox x:Name="Body"
+                                 GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                 Text="{Binding Body, UpdateSourceTrigger=Explicit}"
+                                 Grid.Column="1"
+                                 Padding="0,8,2,8"
+                                 AcceptsReturn="True"
+                                 Height="205"
+                                 TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top"
+                                 VerticalScrollBarVisibility="Auto">
+                            <TextBox.Resources>
+                                <Style TargetType="{x:Type ScrollViewer}">
+                                    <Setter Property="Margin" Value="6,4,4,4"/>
+                                </Style>
+                            </TextBox.Resources>
+                        </TextBox>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Subject and body for name poison -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToVisible}}">
+                    <!-- Subject -->
+                    <Grid Margin="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Email subject"/>
+                        <TextBox x:Name="NamePoisonSubject"
+                                 MaxLength="256"
+                                 GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                 Text="{Binding NamePoisonSubject, UpdateSourceTrigger=Explicit}"
+                                 Grid.Column="1"/>
+                    </Grid>
+
+                    <!-- Body -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Email body"
+                                   VerticalAlignment="Top"
+                                   Margin="0,12,0,0"/>
+                        <TextBox x:Name="NamePoisonBody"
+                                 GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                 Text="{Binding NamePoisonBody, UpdateSourceTrigger=Explicit}"
+                                 Grid.Column="1"
+                                 Padding="0,8,2,8"
+                                 AcceptsReturn="True"
+                                 Height="205"
+                                 TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top"
+                                 VerticalScrollBarVisibility="Auto">
+                            <TextBox.Resources>
+                                <Style TargetType="{x:Type ScrollViewer}">
+                                    <Setter Property="Margin" Value="6,4,4,4"/>
+                                </Style>
+                            </TextBox.Resources>
+                        </TextBox>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Variables that can go in the subject and body -->
                 <Grid Margin="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Email subject"/>
-                    <TextBox x:Name="Subject"
-                             MaxLength="256"
-                             GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
-                             Text="{Binding Subject, UpdateSourceTrigger=Explicit}"
-                             Grid.Column="1"/>
-                </Grid>
-
-                <!-- Body -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Email body"
-                               VerticalAlignment="Top"
-                               Margin="0,12,0,0"/>
-                    <TextBox x:Name="Body"
-                             GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
-                             Text="{Binding Body, UpdateSourceTrigger=Explicit}"
-                             Grid.Column="1"
-                             Padding="0,8,2,8"
-                             AcceptsReturn="True"
-                             Height="205"
-                             TextWrapping="Wrap"
-                             VerticalContentAlignment="Top"
-                             VerticalScrollBarVisibility="Auto">
-                        <TextBox.Resources>
-                            <Style TargetType="{x:Type ScrollViewer}">
-                                <Setter Property="Margin" Value="6,4,4,4"/>
-                            </Style>
-                        </TextBox.Resources>
-                    </TextBox>
-                    <!-- Variables that can go in the subject and body -->
                     <controls:VariablePicker x:Name="VariableList"
-                                             Grid.Row="1"
                                              Grid.Column="1"
                                              Margin="0,8,0,0"
                                              Hint="Click a variable to insert it into the subject or body, whichever you used last."/>

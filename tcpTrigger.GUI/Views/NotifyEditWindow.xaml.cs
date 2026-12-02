@@ -8,10 +8,14 @@ namespace tcpTrigger.GUI.Views
         private readonly Notification _selectedNotification;
         private INotificationHandler _currentControl;
 
-        public NotifyEditWindow(Notification notification)
+        // Whether name poisoning is checked on the Detect page. Passed on to the editors.
+        private readonly bool _isNamePoisonEnabled;
+
+        public NotifyEditWindow(Notification notification, bool isNamePoisonEnabled)
         {
             InitializeComponent();
             _selectedNotification = notification;
+            _isNamePoisonEnabled = isNamePoisonEnabled;
             ApplyNotificationToGUI();
         }
 
@@ -21,7 +25,7 @@ namespace tcpTrigger.GUI.Views
             {
                 case Models.NotificationEmail n:
                     NotificationTypeText.Text = "Email";
-                    _currentControl = new NotificationEmail(n);
+                    _currentControl = new NotificationEmail(n, _isNamePoisonEnabled);
                     NotificationEntryControl.Content = _currentControl;
                     break;
                 case Models.NotificationWebhook n:

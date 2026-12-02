@@ -25,6 +25,9 @@ namespace tcpTrigger.GUI.Views
                 + $"{string.Join(", ", ExpectedUdpTrafficRule.Ports)}. You can change it on the Ignore page.";
         }
 
+        // Whether name poisoning is checked, including before it's saved.
+        public bool IsNamePoisonChecked => DetectNamePoison.IsChecked == true;
+
         // Shared by the ICMP, TCP and name poison inputs. UDP has its own handler, DetectUdp_Click.
         private void Input_Changed(object sender, RoutedEventArgs e)
         {

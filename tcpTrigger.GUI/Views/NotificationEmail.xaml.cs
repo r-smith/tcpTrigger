@@ -22,16 +22,28 @@ namespace tcpTrigger.GUI.Views
             "{DESTINATION_MAC}", "{DESTINATION_SERVICES}", "{DETECTION_TYPE}", "{DETECTION_COUNT}", "{DETECTION_LOG}"
         };
 
+        // Variables that can go in the name poison subject and body.
+        private static readonly string[] s_namePoisonVariables =
+        {
+            "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}", "{DESTINATION_IP}",
+            "{DESTINATION_MAC}", "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}", "{DETECTION_COUNT}", "{DETECTION_LOG}"
+        };
+
         // The text box a clicked variable goes into: the subject or the body, whichever had the
         // focus last.
         private TextBox _variableTarget;
 
+        // Whether name poisoning is checked on the Detect page. If it is, the name poison subject and
+        // body can be edited and are checked.
+        private readonly bool _isNamePoisonEnabled;
+
         // Placeholder text for the password box, from its Tag in XAML.
         private readonly string _passwordPlaceholder;
 
-        public NotificationEmail()
+        public NotificationEmail(bool isNamePoisonEnabled)
         {
             InitializeComponent();
+            _isNamePoisonEnabled = isNamePoisonEnabled;
             _passwordPlaceholder = (string)Password.Tag;
             SetUpVariables();
             DataContext = new Models.NotificationEmail
@@ -40,13 +52,16 @@ namespace tcpTrigger.GUI.Views
                 Port = Models.NotificationEmail.DefaultPort,
                 Security = EmailSecurity.StartTls,
                 Subject = Models.NotificationEmail.DefaultSubject,
-                Body = Models.NotificationEmail.DefaultBody
+                Body = Models.NotificationEmail.DefaultBody,
+                NamePoisonSubject = Models.NotificationEmail.DefaultNamePoisonSubject,
+                NamePoisonBody = Models.NotificationEmail.DefaultNamePoisonBody
             };
         }
 
-        public NotificationEmail(Models.NotificationEmail notification)
+        public NotificationEmail(Models.NotificationEmail notification, bool isNamePoisonEnabled)
         {
             InitializeComponent();
+            _isNamePoisonEnabled = isNamePoisonEnabled;
             _passwordPlaceholder = (string)Password.Tag;
             SetUpVariables();
             DataContext = notification;
@@ -80,11 +95,34 @@ namespace tcpTrigger.GUI.Views
             _variableTarget = Body;
             VariableList.Variables = s_variables;
             VariableList.VariableClicked += (sender, variable) => VariablePicker.InsertInto(_variableTarget, variable);
+            MessageForRow.Visibility = _isNamePoisonEnabled ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void VariableTarget_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
             _variableTarget = (TextBox)sender;
+        }
+
+        // Switches between the connection and name poison messages, and points the variables at the
+        // body that's shown.
+        private void MessageFor_Checked(object sender, RoutedEventArgs e)
+        {
+            // Skip the check made while the form is created, before the rest of it exists.
+            if (VariableList == null)
+            {
+                return;
+            }
+
+            if (MessageForNamePoison.IsChecked == true)
+            {
+                _variableTarget = NamePoisonBody;
+                VariableList.Variables = s_namePoisonVariables;
+            }
+            else
+            {
+                _variableTarget = Body;
+                VariableList.Variables = s_variables;
+            }
         }
 
         // Shows the password placeholder only while the password box is empty.
@@ -320,6 +358,8 @@ namespace tcpTrigger.GUI.Views
             FromDisplayName.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             Subject.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             Body.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            NamePoisonSubject.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            NamePoisonBody.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
 
         public ValidationOutcome ValidateInputs()
@@ -335,14 +375,29 @@ namespace tcpTrigger.GUI.Views
                 return sendValidation;
             }
 
+            // A box that fails is shown first, so it can get the focus.
             if (string.IsNullOrWhiteSpace(Subject.Text))
             {
+                MessageForConnections.IsChecked = true;
                 return ValidationOutcome.Invalid("Please enter an email subject to use for sent notifications.", Subject);
             }
 
             if (string.IsNullOrWhiteSpace(Body.Text))
             {
+                MessageForConnections.IsChecked = true;
                 return ValidationOutcome.Invalid("Please enter an email body to use for sent notifications.", Body);
+            }
+
+            if (_isNamePoisonEnabled && string.IsNullOrWhiteSpace(NamePoisonSubject.Text))
+            {
+                MessageForNamePoison.IsChecked = true;
+                return ValidationOutcome.Invalid("Please enter an email subject to use for name poison detections.", NamePoisonSubject);
+            }
+
+            if (_isNamePoisonEnabled && string.IsNullOrWhiteSpace(NamePoisonBody.Text))
+            {
+                MessageForNamePoison.IsChecked = true;
+                return ValidationOutcome.Invalid("Please enter an email body to use for name poison detections.", NamePoisonBody);
             }
 
             if (!EmailInput.IsValidRateLimit(RateLimitSeconds.Text))

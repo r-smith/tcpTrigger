@@ -59,7 +59,7 @@ namespace tcpTrigger.GUI.Views
             _configPath = configPath;
 
             _settingsDetect = new SettingsDetect(config);
-            _settingsNotify = new SettingsNotify(config);
+            _settingsNotify = new SettingsNotify(config, () => _settingsDetect.IsNamePoisonChecked);
             _settingsIgnore = new SettingsIgnore(config);
             _settingsStatus = new SettingsStatus();
 

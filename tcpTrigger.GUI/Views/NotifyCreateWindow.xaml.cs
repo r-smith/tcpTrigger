@@ -13,12 +13,16 @@ namespace tcpTrigger.GUI.Views
         // doesn't lose what was typed.
         private readonly Dictionary<string, INotificationHandler> _editors = new Dictionary<string, INotificationHandler>();
 
+        // Whether name poisoning is checked on the Detect page. Passed on to the editors.
+        private readonly bool _isNamePoisonEnabled;
+
         // The new notification. Set when ShowDialog() returns true.
         public Notification CreatedNotification { get; private set; }
 
-        public NotifyCreateWindow()
+        public NotifyCreateWindow(bool isNamePoisonEnabled)
         {
             InitializeComponent();
+            _isNamePoisonEnabled = isNamePoisonEnabled;
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -44,12 +48,12 @@ namespace tcpTrigger.GUI.Views
             NotificationEntryControl.Content = _currentControl;
         }
 
-        private static INotificationHandler CreateEditor(string type)
+        private INotificationHandler CreateEditor(string type)
         {
             switch (type)
             {
                 case "Send email":
-                    return new NotificationEmail();
+                    return new NotificationEmail(_isNamePoisonEnabled);
                 case "Send webhook":
                     return new NotificationWebhook();
                 case "Run command":
