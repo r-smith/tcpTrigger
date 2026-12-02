@@ -229,15 +229,16 @@ namespace tcpTrigger.GUI.Views
         }
 
         // A detection matches if the filter text appears in its source or destination address,
-        // destination port, port name, or protocol, ignoring case.
+        // destination port, service, protocol, or lookup name, ignoring case.
         private bool MatchesFilter(object item)
         {
             DetectionEvent detection = (DetectionEvent)item;
             return Contains(detection.SourceIP?.ToString())
                 || Contains(detection.DestinationIP?.ToString())
-                || (detection.Type != MatchType.ICMP && Contains(detection.DestinationPort.ToString()))
-                || Contains(detection.PortName)
-                || Contains(detection.Type.ToString());
+                || (detection.DestinationPort > 0 && Contains(detection.DestinationPort.ToString()))
+                || Contains(detection.ServiceName)
+                || Contains(detection.Type.ToString())
+                || Contains(detection.LookupName);
         }
 
         private bool Contains(string value)
@@ -296,6 +297,11 @@ namespace tcpTrigger.GUI.Views
 
             LookupHostnameItem.IsEnabled = _menuEvent.SourceIP != null;
             IgnoreSourceItem.IsEnabled = _menuEvent.SourceIP != null;
+
+            // Ignore rules don't apply to name poison detections.
+            Visibility ignoreVisibility = _menuEvent.Type == MatchType.NamePoison ? Visibility.Collapsed : Visibility.Visible;
+            IgnoreSourceSeparator.Visibility = ignoreVisibility;
+            IgnoreSourceItem.Visibility = ignoreVisibility;
         }
 
         // Clicking a row opens its details, and closes any other row's details. Clicking a row
@@ -453,20 +459,27 @@ namespace tcpTrigger.GUI.Views
         // One field per line, like the tcpTrigger event log.
         private static string GetDetails(DetectionEvent detection)
         {
+            bool hasPorts = detection.Type == MatchType.TCP || detection.Type == MatchType.UDP;
             List<string> lines = new List<string>
             {
                 $"Time: {detection.Timestamp}",
                 $"Type: {detection.Action}",
                 $"Source IP: {detection.SourceIP}"
             };
-            if (detection.Type != MatchType.ICMP)
+            if (hasPorts)
             {
                 lines.Add($"Source port: {detection.SourcePort}");
             }
             lines.Add($"Destination IP: {detection.DestinationIP}");
-            if (detection.Type != MatchType.ICMP)
+            if (hasPorts)
             {
                 lines.Add($"Destination port: {detection.DestinationPort}");
+            }
+            if (detection.Type == MatchType.NamePoison)
+            {
+                lines.Add($"Protocol: {detection.Protocols}");
+                lines.Add($"Lookup name: {detection.LookupName}");
+                lines.Add($"Answered with: {detection.AnsweredWith}");
             }
             return string.Join(Environment.NewLine, lines);
         }

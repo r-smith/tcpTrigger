@@ -45,6 +45,19 @@ namespace tcpTrigger.GUI.Models
             get { return PortNames.Get(Type, DestinationPort); }
         }
 
+        // For the detailed view's Service column: "Name poison" for name poison detections, otherwise
+        // the port's name.
+        public string ServiceName
+        {
+            get { return Type == MatchType.NamePoison ? "Name poison" : PortName; }
+        }
+
+        // For the detailed view's Protocol column: ICMP, TCP, or UDP. Blank for name poison detections.
+        public string Protocol
+        {
+            get { return Type == MatchType.NamePoison ? null : Type.ToString(); }
+        }
+
         // String showing the full source and destination endpoints ("10.0.0.8:51234 ➝ 10.0.0.3:445")
         public string Endpoints
         {

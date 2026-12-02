@@ -32,10 +32,13 @@
             <Setter Property="ToolTip" Value="{Binding DestinationIP, Converter={StaticResource ShortAddress}, ConverterParameter=ToolTip}"/>
         </Style>
 
-        <!-- Detailed view ports. ICMP has no ports, so they're left blank instead of showing 0. -->
+        <!-- Detailed view ports. ICMP and name poison have no ports, so they're left blank instead of showing 0. -->
         <Style x:Key="DetailedPort" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource DetailedText}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Type}" Value="ICMP">
+                    <Setter Property="Visibility" Value="Hidden"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="NamePoison">
                     <Setter Property="Visibility" Value="Hidden"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -192,7 +195,7 @@
                     <MenuItem Header="Copy source IP" Click="CopySourceIP_Click"/>
                     <MenuItem Header="Copy event details" Click="CopyEventDetails_Click"/>
                     <MenuItem x:Name="LookupHostnameItem" Header="Look up hostname" Click="LookupHostname_Click"/>
-                    <Separator/>
+                    <Separator x:Name="IgnoreSourceSeparator"/>
                     <MenuItem x:Name="IgnoreSourceItem" Header="Ignore this source..." Click="IgnoreSource_Click"/>
                 </ContextMenu>
             </DataGrid.ContextMenu>
@@ -265,6 +268,26 @@
                                                             <DataTrigger Binding="{Binding Type}" Value="ICMP">
                                                                 <Setter Property="Text" Value="pinged this computer"/>
                                                             </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoison">
+                                                                <Setter Property="Text" Value="poisoned a lookup for"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <!-- The name that was looked up, for name poison -->
+                                            <TextBlock Text="{Binding LookupName}"
+                                                       Foreground="{StaticResource Monitor.Port.Foreground}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="18"
+                                                       Padding="6,4,0,4">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="{x:Type TextBlock}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoison">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
@@ -328,7 +351,7 @@
                                     ElementStyle="{StaticResource DetailedPort}"/>
                 <DataGridTextColumn x:Name="DetailedServiceColumn"
                                     Header="Service"
-                                    Binding="{Binding PortName, Mode=OneWay}"
+                                    Binding="{Binding ServiceName, Mode=OneWay}"
                                     Width="Auto"
                                     Visibility="Collapsed"
                                     FontFamily="Consolas"
@@ -337,7 +360,7 @@
                                     ElementStyle="{StaticResource DetailedText}"/>
                 <DataGridTextColumn x:Name="DetailedProtocolColumn"
                                     Header="Protocol"
-                                    Binding="{Binding Type}"
+                                    Binding="{Binding Protocol, Mode=OneWay}"
                                     Width="Auto"
                                     Visibility="Collapsed"
                                     Foreground="{StaticResource Monitor.Protocol.Foreground}"
