@@ -130,37 +130,96 @@
                        Style="{StaticResource SectionHeading}"
                        Margin="0,40,0,1"/>
             <StackPanel Grid.IsSharedSizeScope="True" Margin="0,12,0,0">
-                <!-- Title and message, for every platform except Custom -->
-                <StackPanel Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToCollapsed}}">
-                    <!-- Title -->
-                    <Grid Margin="0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Title"/>
-                        <TextBox x:Name="Title"
-                                 MaxLength="256"
-                                 Tag="(optional)"
-                                 GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
-                                 Grid.Column="1"/>
-                    </Grid>
+                <!-- Which message to edit: for connections or for name poison. Shown when name poisoning is checked. -->
+                <Grid x:Name="MessageForRow"
+                      Margin="0,0,0,9"
+                      Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Message for"/>
+                    <Border Grid.Column="1" Style="{StaticResource SegmentGroup}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="MessageForConnections"
+                                         Content="Connections"
+                                         IsChecked="True"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="MessageFor_Checked"/>
+                            <RadioButton x:Name="MessageForNamePoison"
+                                         Content="Name poison"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="MessageFor_Checked"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
-                    <!-- Message -->
-                    <Grid>
+                <!-- Message for connections -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToCollapsed}}">
+                    <!-- Title and message, for every platform except Custom -->
+                    <StackPanel Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToCollapsed}}">
+                        <!-- Title -->
+                        <Grid Margin="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Title"/>
+                            <TextBox x:Name="Title"
+                                     MaxLength="256"
+                                     Tag="(optional)"
+                                     GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                     Grid.Column="1"/>
+                        </Grid>
+
+                        <!-- Message -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Message"
+                                       VerticalAlignment="Top"
+                                       Margin="0,12,0,0"/>
+                            <TextBox x:Name="Message"
+                                     GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                     Grid.Column="1"
+                                     Padding="0,8,2,8"
+                                     AcceptsReturn="True"
+                                     Height="160"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto">
+                                <TextBox.Resources>
+                                    <Style TargetType="{x:Type ScrollViewer}">
+                                        <Setter Property="Margin" Value="6,4,4,4"/>
+                                    </Style>
+                                </TextBox.Resources>
+                            </TextBox>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Request body, for Custom -->
+                    <Grid Margin="0"
+                          Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToVisible}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Message"
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Request body"
                                    VerticalAlignment="Top"
                                    Margin="0,12,0,0"/>
-                        <TextBox x:Name="Message"
+                        <TextBox x:Name="Body"
                                  GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
                                  Grid.Column="1"
                                  Padding="0,8,2,8"
                                  AcceptsReturn="True"
-                                 Height="160"
+                                 AcceptsTab="True"
+                                 Height="205"
                                  TextWrapping="Wrap"
                                  VerticalContentAlignment="Top"
                                  VerticalScrollBarVisibility="Auto">
@@ -170,44 +229,94 @@
                                 </Style>
                             </TextBox.Resources>
                         </TextBox>
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="Sent as JSON. Put variables that hold text inside quotes."
+                                   Style="{StaticResource HintText}"/>
                     </Grid>
                 </StackPanel>
 
-                <!-- Request body, for Custom -->
-                <Grid Margin="0"
-                      Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToVisible}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Request body"
-                               VerticalAlignment="Top"
-                               Margin="0,12,0,0"/>
-                    <TextBox x:Name="Body"
-                             GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
-                             Grid.Column="1"
-                             Padding="0,8,2,8"
-                             AcceptsReturn="True"
-                             AcceptsTab="True"
-                             Height="205"
-                             TextWrapping="Wrap"
-                             VerticalContentAlignment="Top"
-                             VerticalScrollBarVisibility="Auto">
-                        <TextBox.Resources>
-                            <Style TargetType="{x:Type ScrollViewer}">
-                                <Setter Property="Margin" Value="6,4,4,4"/>
-                            </Style>
-                        </TextBox.Resources>
-                    </TextBox>
-                    <TextBlock Grid.Row="1"
-                               Grid.Column="1"
-                               Text="Sent as JSON. Put variables that hold text inside quotes."
-                               Style="{StaticResource HintText}"/>
-                </Grid>
+                <!-- Message for name poison -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToVisible}}">
+                    <!-- Title and message, for every platform except Custom -->
+                    <StackPanel Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToCollapsed}}">
+                        <!-- Title -->
+                        <Grid Margin="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Title"/>
+                            <TextBox x:Name="NamePoisonTitle"
+                                     MaxLength="256"
+                                     Tag="(optional)"
+                                     GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                     Grid.Column="1"/>
+                        </Grid>
+
+                        <!-- Message -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Message"
+                                       VerticalAlignment="Top"
+                                       Margin="0,12,0,0"/>
+                            <TextBox x:Name="NamePoisonMessage"
+                                     GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                     Grid.Column="1"
+                                     Padding="0,8,2,8"
+                                     AcceptsReturn="True"
+                                     Height="160"
+                                     TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top"
+                                     VerticalScrollBarVisibility="Auto">
+                                <TextBox.Resources>
+                                    <Style TargetType="{x:Type ScrollViewer}">
+                                        <Setter Property="Margin" Value="6,4,4,4"/>
+                                    </Style>
+                                </TextBox.Resources>
+                            </TextBox>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Request body, for Custom -->
+                    <Grid Margin="0"
+                          Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToVisible}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Request body"
+                                   VerticalAlignment="Top"
+                                   Margin="0,12,0,0"/>
+                        <TextBox x:Name="NamePoisonBody"
+                                 GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
+                                 Grid.Column="1"
+                                 Padding="0,8,2,8"
+                                 AcceptsReturn="True"
+                                 AcceptsTab="True"
+                                 Height="205"
+                                 TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top"
+                                 VerticalScrollBarVisibility="Auto">
+                            <TextBox.Resources>
+                                <Style TargetType="{x:Type ScrollViewer}">
+                                    <Setter Property="Margin" Value="6,4,4,4"/>
+                                </Style>
+                            </TextBox.Resources>
+                        </TextBox>
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="Sent as JSON. Put variables that hold text inside quotes."
+                                   Style="{StaticResource HintText}"/>
+                    </Grid>
+                </StackPanel>
 
                 <!-- Variables that can go in the title, message, or request body -->
                 <Grid Margin="0">

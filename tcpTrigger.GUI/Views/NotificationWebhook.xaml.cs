@@ -18,24 +18,46 @@ namespace tcpTrigger.GUI.Views
             "{DESTINATION_MAC}", "{DESTINATION_SERVICES}", "{DETECTION_TYPE}", "{DETECTION_COUNT}", "{DETECTION_LOG}"
         };
 
+        // Variables that can go in the name poison title, message, and request body.
+        private static readonly string[] s_namePoisonVariables =
+        {
+            "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}", "{DESTINATION_IP}",
+            "{DESTINATION_MAC}", "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}", "{DETECTION_COUNT}", "{DETECTION_LOG}"
+        };
+
+        // Shown when the request body or the name poison request body isn't valid JSON.
+        private static readonly string s_invalidBodyText =
+            $"The request body isn't valid JSON.{Environment.NewLine}{Environment.NewLine}"
+            + "Check that each variable that holds text is inside quotes, such as \"{SOURCE_HOSTNAME}\", "
+            + "and that there's a comma between each value.";
+
         // The text box a clicked variable goes into: the title, the message, or the request body, whichever
         // had the focus last.
         private TextBox _variableTarget;
 
-        public NotificationWebhook()
+        // Whether name poisoning is checked on the Detect page. If it is, the name poison message can be
+        // edited and is checked.
+        private readonly bool _isNamePoisonEnabled;
+
+        public NotificationWebhook(bool isNamePoisonEnabled)
         {
             InitializeComponent();
+            _isNamePoisonEnabled = isNamePoisonEnabled;
             SetUpVariables();
             DataContext = new Models.NotificationWebhook { IsEnabled = true };
             Title.Text = Models.NotificationWebhook.DefaultTitle;
             Message.Text = Models.NotificationWebhook.DefaultMessage;
             Body.Text = Models.NotificationWebhook.DefaultBody;
+            NamePoisonTitle.Text = Models.NotificationWebhook.DefaultNamePoisonTitle;
+            NamePoisonMessage.Text = Models.NotificationWebhook.DefaultNamePoisonMessage;
+            NamePoisonBody.Text = Models.NotificationWebhook.DefaultNamePoisonBody;
             UpdateForPlatform();
         }
 
-        public NotificationWebhook(Models.NotificationWebhook notification)
+        public NotificationWebhook(Models.NotificationWebhook notification, bool isNamePoisonEnabled)
         {
             InitializeComponent();
+            _isNamePoisonEnabled = isNamePoisonEnabled;
             SetUpVariables();
             DataContext = notification;
             Url.Password = notification.Url;
@@ -47,12 +69,18 @@ namespace tcpTrigger.GUI.Views
                 Title.Text = Models.NotificationWebhook.DefaultTitle;
                 Message.Text = Models.NotificationWebhook.DefaultMessage;
                 Body.Text = notification.Body;
+                NamePoisonTitle.Text = Models.NotificationWebhook.DefaultNamePoisonTitle;
+                NamePoisonMessage.Text = Models.NotificationWebhook.DefaultNamePoisonMessage;
+                NamePoisonBody.Text = notification.NamePoisonBody;
             }
             else
             {
                 Title.Text = notification.Title;
                 Message.Text = notification.Message;
                 Body.Text = Models.NotificationWebhook.DefaultBody;
+                NamePoisonTitle.Text = notification.NamePoisonTitle;
+                NamePoisonMessage.Text = notification.NamePoisonMessage;
+                NamePoisonBody.Text = Models.NotificationWebhook.DefaultNamePoisonBody;
             }
 
             switch (notification.Platform)
@@ -84,6 +112,7 @@ namespace tcpTrigger.GUI.Views
             _variableTarget = Message;
             VariableList.Variables = s_variables;
             VariableList.VariableClicked += (sender, variable) => VariablePicker.InsertInto(_variableTarget, variable);
+            MessageForRow.Visibility = _isNamePoisonEnabled ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void VariableTarget_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -102,24 +131,49 @@ namespace tcpTrigger.GUI.Views
             UpdateForPlatform();
         }
 
+        // Switches between the connection and name poison messages.
+        private void MessageFor_Checked(object sender, RoutedEventArgs e)
+        {
+            // Skip the check made while the form is created, before the rest of it exists.
+            if (VariableList == null)
+            {
+                return;
+            }
+            UpdateVariables();
+        }
+
         // Shows the help for the chosen platform, and points the variables at the boxes that are shown.
         private void UpdateForPlatform()
         {
             WebhookPlatform platform = GetSelectedPlatform();
             PlatformHelp.Content = GetPlatformHelp(platform);
+            VariableList.Hint = platform == WebhookPlatform.Custom
+                ? "Click a variable to insert it into the request body."
+                : "Click a variable to insert it into the title or message, whichever you used last.";
+            UpdateVariables();
+        }
 
-            if (platform == WebhookPlatform.Custom)
+        // Shows the variables for the chosen message, and points them at a box that's shown. A title that
+        // had the focus keeps it.
+        private void UpdateVariables()
+        {
+            bool isNamePoison = MessageForNamePoison.IsChecked == true;
+            VariableList.Variables = isNamePoison ? s_namePoisonVariables : s_variables;
+
+            if (GetSelectedPlatform() == WebhookPlatform.Custom)
             {
-                _variableTarget = Body;
-                VariableList.Hint = "Click a variable to insert it into the request body.";
+                _variableTarget = isNamePoison ? NamePoisonBody : Body;
             }
-            else
+            else if (isNamePoison)
             {
-                if (_variableTarget == Body)
+                if (_variableTarget != NamePoisonTitle)
                 {
-                    _variableTarget = Message;
+                    _variableTarget = NamePoisonMessage;
                 }
-                VariableList.Hint = "Click a variable to insert it into the title or message, whichever you used last.";
+            }
+            else if (_variableTarget != Title)
+            {
+                _variableTarget = Message;
             }
         }
 
@@ -296,6 +350,9 @@ namespace tcpTrigger.GUI.Views
                 notification.Title = Title.Text;
                 notification.Message = Message.Text;
                 notification.Body = Body.Text;
+                notification.NamePoisonTitle = NamePoisonTitle.Text;
+                notification.NamePoisonMessage = NamePoisonMessage.Text;
+                notification.NamePoisonBody = NamePoisonBody.Text;
 
                 // ValidateInputs has already checked that these are valid numbers.
                 if (int.TryParse(RateLimitSeconds.Text, out int rateLimit))
@@ -326,9 +383,33 @@ namespace tcpTrigger.GUI.Views
                 return sendValidation;
             }
 
-            if (GetSelectedPlatform() != WebhookPlatform.Custom && string.IsNullOrWhiteSpace(Message.Text))
+            // A box that fails is shown first, so it can get the focus.
+            bool isCustom = GetSelectedPlatform() == WebhookPlatform.Custom;
+            if (!isCustom && string.IsNullOrWhiteSpace(Message.Text))
             {
+                MessageForConnections.IsChecked = true;
                 return ValidationOutcome.Invalid("Please enter a message to send for notifications.", Message);
+            }
+
+            if (_isNamePoisonEnabled && !isCustom && string.IsNullOrWhiteSpace(NamePoisonMessage.Text))
+            {
+                MessageForNamePoison.IsChecked = true;
+                return ValidationOutcome.Invalid("Please enter a message to send for name poison detections.", NamePoisonMessage);
+            }
+
+            if (_isNamePoisonEnabled && isCustom)
+            {
+                if (string.IsNullOrWhiteSpace(NamePoisonBody.Text))
+                {
+                    MessageForNamePoison.IsChecked = true;
+                    return ValidationOutcome.Invalid("Please enter a request body to send for name poison detections.", NamePoisonBody);
+                }
+
+                if (!WebhookInput.IsValidBody(NamePoisonBody.Text))
+                {
+                    MessageForNamePoison.IsChecked = true;
+                    return ValidationOutcome.Invalid(s_invalidBodyText, NamePoisonBody);
+                }
             }
 
             if (!EmailInput.IsValidRateLimit(RateLimitSeconds.Text))
@@ -367,16 +448,14 @@ namespace tcpTrigger.GUI.Views
             {
                 if (string.IsNullOrWhiteSpace(Body.Text))
                 {
+                    MessageForConnections.IsChecked = true;
                     return ValidationOutcome.Invalid("Please enter a request body to send for notifications.", Body);
                 }
 
                 if (!WebhookInput.IsValidBody(Body.Text))
                 {
-                    return ValidationOutcome.Invalid(
-                        $"The request body isn't valid JSON.{Environment.NewLine}{Environment.NewLine}"
-                        + "Check that each variable that holds text is inside quotes, such as \"{SOURCE_HOSTNAME}\", "
-                        + "and that there's a comma between each value.",
-                        Body);
+                    MessageForConnections.IsChecked = true;
+                    return ValidationOutcome.Invalid(s_invalidBodyText, Body);
                 }
             }
 

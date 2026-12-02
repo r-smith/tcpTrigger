@@ -55,7 +55,7 @@ namespace tcpTrigger.GUI.Views
                 case "Send email":
                     return new NotificationEmail(_isNamePoisonEnabled);
                 case "Send webhook":
-                    return new NotificationWebhook();
+                    return new NotificationWebhook(_isNamePoisonEnabled);
                 case "Run command":
                     return new NotificationCommand();
                 case "Write to log file":

@@ -30,7 +30,7 @@ namespace tcpTrigger.GUI.Views
                     break;
                 case Models.NotificationWebhook n:
                     NotificationTypeText.Text = "Webhook";
-                    _currentControl = new NotificationWebhook(n);
+                    _currentControl = new NotificationWebhook(n, _isNamePoisonEnabled);
                     NotificationEntryControl.Content = _currentControl;
                     break;
                 case Models.NotificationCommand n:
