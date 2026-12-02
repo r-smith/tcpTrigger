@@ -22,6 +22,20 @@ namespace tcpTrigger.GUI.Models
             + "Detections:\r\n"
             + "{DETECTION_LOG}";
 
+        // The name poison subject and body, filled in for each new email notification.
+        public const string DefaultNamePoisonSubject = "tcpTrigger: {SOURCE_IP} answered a fake name lookup";
+        public const string DefaultNamePoisonBody =
+            "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist. "
+            + "This usually means a name poisoning tool like Responder is running.\r\n"
+            + "\r\n"
+            + "Suspicious IP: {SOURCE_IP}\r\n"
+            + "Hostname: {SOURCE_HOSTNAME}\r\n"
+            + "OS guess: {SOURCE_OS_GUESS}\r\n"
+            + "Lookup name: {LOOKUP_NAME}\r\n"
+            + "\r\n"
+            + "Detections:\r\n"
+            + "{DETECTION_LOG}";
+
         public NotificationEmail()
         {
             Type = NotificationType.Email;
@@ -71,6 +85,11 @@ namespace tcpTrigger.GUI.Models
         public string FromDisplayName { get; set; }
         public string Subject { get; set; }
         public string Body { get; set; }
+
+        // Used for name poison detections, which are sent in their own emails.
+        public string NamePoisonSubject { get; set; }
+        public string NamePoisonBody { get; set; }
+
         public int RateLimitSeconds { get; set; }
         public int WaitSeconds { get; set; }
 

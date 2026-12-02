@@ -20,6 +20,22 @@
             + "  \"log\": \"{DETECTION_LOG}\"\r\n"
             + "}";
 
+        // The name poison title, message and body, filled in for each new webhook notification.
+        public const string DefaultNamePoisonTitle = "tcpTrigger: {SOURCE_IP} answered a fake name lookup";
+        public const string DefaultNamePoisonMessage =
+            "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist.\r\n"
+            + "Hostname: {SOURCE_HOSTNAME}\r\n"
+            + "OS guess: {SOURCE_OS_GUESS}";
+        public const string DefaultNamePoisonBody =
+            "{\r\n"
+            + "  \"sensor\": \"{SENSOR_NAME}\",\r\n"
+            + "  \"source\": \"{SOURCE_IP}\",\r\n"
+            + "  \"hostname\": \"{SOURCE_HOSTNAME}\",\r\n"
+            + "  \"lookup_name\": \"{LOOKUP_NAME}\",\r\n"
+            + "  \"count\": {DETECTION_COUNT},\r\n"
+            + "  \"log\": \"{DETECTION_LOG}\"\r\n"
+            + "}";
+
         public NotificationWebhook()
         {
             Type = NotificationType.Webhook;
@@ -37,6 +53,11 @@
 
         // Used by the Custom platform: the JSON request body.
         public string Body { get; set; }
+
+        // Used for name poison detections, which are sent in their own messages.
+        public string NamePoisonTitle { get; set; }
+        public string NamePoisonMessage { get; set; }
+        public string NamePoisonBody { get; set; }
 
         public int RateLimitSeconds { get; set; }
         public int WaitSeconds { get; set; }

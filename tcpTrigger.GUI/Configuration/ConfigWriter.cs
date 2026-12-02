@@ -176,6 +176,10 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("fromDisplayName", email.FromDisplayName);
             writer.WriteElementString("subject", email.Subject);
             writer.WriteElementString("body", email.Body);
+            writer.WriteStartElement("namePoison");
+            writer.WriteElementString("subject", email.NamePoisonSubject);
+            writer.WriteElementString("body", email.NamePoisonBody);
+            writer.WriteEndElement(); // End: namePoison
             writer.WriteElementString("rateLimitSeconds", XmlConvert.ToString(email.RateLimitSeconds));
             writer.WriteElementString("waitSeconds", XmlConvert.ToString(email.WaitSeconds));
             writer.WriteEndElement(); // End: notification
@@ -194,11 +198,18 @@ namespace tcpTrigger.GUI.Configuration
             if (webhook.Platform == WebhookPlatform.Custom)
             {
                 writer.WriteElementString("body", webhook.Body);
+                writer.WriteStartElement("namePoison");
+                writer.WriteElementString("body", webhook.NamePoisonBody);
+                writer.WriteEndElement(); // End: namePoison
             }
             else
             {
                 writer.WriteElementString("title", webhook.Title);
                 writer.WriteElementString("message", webhook.Message);
+                writer.WriteStartElement("namePoison");
+                writer.WriteElementString("title", webhook.NamePoisonTitle);
+                writer.WriteElementString("message", webhook.NamePoisonMessage);
+                writer.WriteEndElement(); // End: namePoison
             }
 
             writer.WriteElementString("rateLimitSeconds", XmlConvert.ToString(webhook.RateLimitSeconds));

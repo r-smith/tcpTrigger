@@ -124,6 +124,8 @@ namespace tcpTrigger.GUI.Configuration
                             FromDisplayName = ReadString(node, "fromDisplayName"),
                             Subject = ReadString(node, "subject"),
                             Body = ReadString(node, "body"),
+                            NamePoisonSubject = ReadString(node, "namePoison/subject"),
+                            NamePoisonBody = ReadString(node, "namePoison/body"),
                             // A value of 0 or less is treated as 1 second.
                             RateLimitSeconds = Math.Max(1, ReadInt(node, "rateLimitSeconds", NotificationEmail.DefaultRateLimitSeconds)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationEmail.DefaultWaitSeconds)),
@@ -150,6 +152,9 @@ namespace tcpTrigger.GUI.Configuration
                             Title = ReadString(node, "title"),
                             Message = ReadString(node, "message"),
                             Body = ReadString(node, "body"),
+                            NamePoisonTitle = ReadString(node, "namePoison/title"),
+                            NamePoisonMessage = ReadString(node, "namePoison/message"),
+                            NamePoisonBody = ReadString(node, "namePoison/body"),
                             // A value of 0 or less is treated as 1 second.
                             RateLimitSeconds = Math.Max(1, ReadInt(node, "rateLimitSeconds", NotificationWebhook.DefaultRateLimitSeconds)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationWebhook.DefaultWaitSeconds)),
