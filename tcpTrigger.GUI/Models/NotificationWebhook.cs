@@ -25,13 +25,15 @@
         public const string DefaultNamePoisonMessage =
             "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist.\r\n"
             + "Hostname: {SOURCE_HOSTNAME}\r\n"
-            + "OS guess: {SOURCE_OS_GUESS}";
+            + "OS guess: {SOURCE_OS_GUESS}\r\n"
+            + "Answered with: {ANSWERED_ADDRESS}";
         public const string DefaultNamePoisonBody =
             "{\r\n"
             + "  \"sensor\": \"{SENSOR_NAME}\",\r\n"
             + "  \"source\": \"{SOURCE_IP}\",\r\n"
             + "  \"hostname\": \"{SOURCE_HOSTNAME}\",\r\n"
             + "  \"lookup_name\": \"{LOOKUP_NAME}\",\r\n"
+            + "  \"answered_address\": \"{ANSWERED_ADDRESS}\",\r\n"
             + "  \"count\": {DETECTION_COUNT},\r\n"
             + "  \"log\": \"{DETECTION_LOG}\"\r\n"
             + "}";

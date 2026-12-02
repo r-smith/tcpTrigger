@@ -28,6 +28,7 @@ namespace tcpTrigger
         public const string DetectionCount = "{DETECTION_COUNT}";
         public const string DestinationServices = "{DESTINATION_SERVICES}";
         public const string LookupName = "{LOOKUP_NAME}";
+        public const string AnsweredAddress = "{ANSWERED_ADDRESS}";
 
         // The {DETECTION_TYPE} values.
         private const string ConnectionDetectionType = "Connection";
@@ -57,6 +58,7 @@ namespace tcpTrigger
             message = message.Replace(Timestamp, header.Timestamp.ToString(Settings.TimestampFormat));
             message = message.Replace(DetectionType, GetDetectionType(header));
             message = message.Replace(LookupName, header.NamePoisonLookupName ?? string.Empty);
+            message = message.Replace(AnsweredAddress, string.Join(",", GetAnsweredAddresses(new List<PacketHeader> { header })));
             message = message.Replace(Protocol, isNamePoison ? string.Join(",", header.NamePoisonProtocolNames) : header.MatchTypeName);
 
             if (message.Contains(SourceHostname))
@@ -97,6 +99,7 @@ namespace tcpTrigger
             message = message.Replace(DetectionType, Escape(GetDetectionType(detections[0]), escapeJson));
             message = message.Replace(LookupName, Escape(string.Join(", ", detections
                 .Where(d => d.NamePoisonLookupName != null).Select(d => d.NamePoisonLookupName).Distinct()), escapeJson));
+            message = message.Replace(AnsweredAddress, Escape(string.Join(", ", GetAnsweredAddresses(detections)), escapeJson));
 
             // The detection log goes in last, so nothing in it is taken for a variable.
             message = message.Replace(DetectionLog, detectionLog);
@@ -203,6 +206,16 @@ namespace tcpTrigger
                 return items[0];
             }
             return string.Join(", ", items.Take(items.Count - 1)) + " and " + items[items.Count - 1];
+        }
+
+        // The addresses the name poison detections' answers gave, each listed once. Empty for other detections.
+        private static IEnumerable<IPAddress> GetAnsweredAddresses(List<PacketHeader> detections)
+        {
+            return detections
+                .Where(d => d.NamePoisonAnswers != null)
+                .SelectMany(d => d.NamePoisonAnswers)
+                .SelectMany(answer => answer.Addresses)
+                .Distinct();
         }
 
         // The detection's {DETECTION_TYPE}.

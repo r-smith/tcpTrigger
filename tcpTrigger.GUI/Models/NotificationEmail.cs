@@ -32,6 +32,7 @@ namespace tcpTrigger.GUI.Models
             + "Hostname: {SOURCE_HOSTNAME}\r\n"
             + "OS guess: {SOURCE_OS_GUESS}\r\n"
             + "Lookup name: {LOOKUP_NAME}\r\n"
+            + "Answered with: {ANSWERED_ADDRESS}\r\n"
             + "\r\n"
             + "Detections:\r\n"
             + "{DETECTION_LOG}";
