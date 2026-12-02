@@ -1,15 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading;
 
 namespace tcpTrigger
 {
     // Runs name poison lookups on a background thread. Waits a random time between the min and max interval,
-    // runs a lookup on the network interfaces being monitored, then repeats.
+    // runs a lookup on the network interfaces being monitored, and queues a detection for each network adapter
+    // that got answers. Then repeats.
     internal class NamePoisonDetector
     {
         private static readonly Random s_random = new Random();
+
+        // Detections are queued here for their notifications to run.
+        private readonly DetectionQueue _detectionQueue;
 
         // Set when stopping. Also ends a lookup that's running.
         private readonly ManualResetEvent _stopSignal = new ManualResetEvent(false);
@@ -20,6 +25,11 @@ namespace tcpTrigger
         private readonly object _interfacesLock = new object();
 
         private Thread _worker;
+
+        public NamePoisonDetector(DetectionQueue detectionQueue)
+        {
+            _detectionQueue = detectionQueue;
+        }
 
         // The lookup that's running, or null between lookups.
         private volatile NamePoisonLookup _currentLookup;
@@ -87,6 +97,14 @@ namespace tcpTrigger
                         finally
                         {
                             _currentLookup = null;
+                        }
+
+                        // One detection for each network adapter that got answers. An adapter's IPv4 and IPv6
+                        // interfaces have the same GUID, so their answers go in the same detection.
+                        List<NamePoisonAnswer> answers = lookup.GetAnswers();
+                        foreach (IGrouping<string, NamePoisonAnswer> adapterAnswers in answers.GroupBy(answer => answer.Interface.Guid))
+                        {
+                            _detectionQueue.Add(new PacketHeader(Settings.NamePoisonLookupName, adapterAnswers.ToList()));
                         }
                     }
                 }

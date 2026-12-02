@@ -348,7 +348,7 @@ namespace tcpTrigger
                 // Start name poison detection. It gets the interfaces to send lookups on when the listeners start.
                 if (Settings.IsDetectNamePoisonEnabled)
                 {
-                    _namePoisonDetector = new NamePoisonDetector();
+                    _namePoisonDetector = new NamePoisonDetector(_detectionQueue);
                     _namePoisonDetector.Start();
                 }
 

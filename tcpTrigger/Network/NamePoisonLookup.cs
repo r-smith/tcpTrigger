@@ -146,6 +146,15 @@ namespace tcpTrigger
             }
         }
 
+        // Returns the answers collected, in the order they arrived.
+        public List<NamePoisonAnswer> GetAnswers()
+        {
+            lock (_answersLock)
+            {
+                return new List<NamePoisonAnswer>(_answers);
+            }
+        }
+
         public void Dispose()
         {
             _answered.Dispose();

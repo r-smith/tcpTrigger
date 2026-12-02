@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Text;
 
 namespace tcpTrigger
@@ -149,6 +150,25 @@ namespace tcpTrigger
             DestinationAddress = ((uint)buffer[16] << 24) | ((uint)buffer[17] << 16) | ((uint)buffer[18] << 8) | buffer[19];
 
             ReadTransportFields(buffer, headerLength);
+        }
+
+        // Creates a name poison detection from one network adapter's answers to a lookup, in the order they arrived.
+        // Its time is when the first answer arrived. Its source IP is the first IPv4 address that answered, or the
+        // first IPv6 address if only IPv6 answered. Its destination is where that source's first answer arrived.
+        public PacketHeader(string lookupName, List<NamePoisonAnswer> answers)
+        {
+            NamePoisonAnswer sourceAnswer = answers.Find(answer => answer.Source.AddressFamily == AddressFamily.InterNetwork)
+                ?? answers[0];
+
+            MatchType = PacketMatch.NamePoison;
+            ProtocolType = Protocol.Udp;
+            NamePoisonLookupName = lookupName;
+            NamePoisonAnswers = answers;
+            Timestamp = answers[0].Time;
+            SourceIP = sourceAnswer.Source;
+            DestinationIP = sourceAnswer.Destination;
+            DestinationMac = sourceAnswer.Interface.MacAddress;
+            IsIPv6 = SourceIP.AddressFamily == AddressFamily.InterNetworkV6;
         }
 
         // Reads the header fields from a captured IPv6 packet. Windows doesn't include the IPv6 header, so the
