@@ -245,13 +245,14 @@ namespace tcpTrigger
             }
         }
 
-        // Adds the detection to the notification's batch for its source IP. SendDueBatches sends it later.
+        // Adds the detection to the notification's batch for its source IP and kind. SendDueBatches sends it later.
         private static void AddToBatch(PacketHeader packetHeader, BatchedNotification notification)
         {
-            if (!notification.Batches.TryGetValue(packetHeader.SourceIP, out DetectionBatch batch))
+            (IPAddress SourceIP, bool IsNamePoison) key = (packetHeader.SourceIP, packetHeader.MatchType == PacketMatch.NamePoison);
+            if (!notification.Batches.TryGetValue(key, out DetectionBatch batch))
             {
                 batch = new DetectionBatch();
-                notification.Batches.Add(packetHeader.SourceIP, batch);
+                notification.Batches.Add(key, batch);
             }
 
             if (batch.Detections.Count == 0)
@@ -265,15 +266,15 @@ namespace tcpTrigger
         public static bool HasBatches =>
             Settings.Notifications.OfType<BatchedNotification>().Any(notification => notification.Batches.Count > 0);
 
-        // Sends each batch that's due, and removes sources that have nothing left to send.
-        // A source's batch is due once the wait time has passed since its first detection
-        // and the rate limit has passed since its last batch was sent.
+        // Sends each batch that's due, and removes batches that have nothing left to send.
+        // A batch is due once the wait time has passed since its first detection
+        // and the rate limit has passed since it was last sent.
         public static void SendDueBatches()
         {
             DateTime now = DateTime.UtcNow;
             foreach (BatchedNotification notification in Settings.Notifications.OfType<BatchedNotification>())
             {
-                foreach (KeyValuePair<IPAddress, DetectionBatch> pair in notification.Batches.ToList())
+                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches.ToList())
                 {
                     DetectionBatch batch = pair.Value;
                     bool isWaitOver = now >= batch.FirstDetection.AddSeconds(notification.WaitSeconds);
@@ -281,7 +282,7 @@ namespace tcpTrigger
 
                     if (batch.Detections.Count > 0 && isWaitOver && isRateLimitOver)
                     {
-                        SendBatch(notification, pair.Key, batch);
+                        SendBatch(notification, pair.Key.SourceIP, batch);
                     }
                     else if (batch.Detections.Count == 0 && isRateLimitOver)
                     {
@@ -298,11 +299,11 @@ namespace tcpTrigger
             List<Task> sends = new List<Task>();
             foreach (BatchedNotification notification in Settings.Notifications.OfType<BatchedNotification>())
             {
-                foreach (KeyValuePair<IPAddress, DetectionBatch> pair in notification.Batches)
+                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches)
                 {
                     if (pair.Value.Detections.Count > 0)
                     {
-                        sends.Add(SendBatch(notification, pair.Key, pair.Value));
+                        sends.Add(SendBatch(notification, pair.Key.SourceIP, pair.Value));
                     }
                 }
             }
