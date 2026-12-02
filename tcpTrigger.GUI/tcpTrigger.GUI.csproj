@@ -114,6 +114,7 @@
     <Compile Include="Services\UserPreferences.cs" />
     <Compile Include="Validation\EmailInput.cs" />
     <Compile Include="Validation\IgnoreRuleInput.cs" />
+    <Compile Include="Validation\NamePoisonInput.cs" />
     <Compile Include="Validation\PathInput.cs" />
     <Compile Include="Validation\PortList.cs" />
     <Compile Include="Validation\ServiceComparer.cs" />

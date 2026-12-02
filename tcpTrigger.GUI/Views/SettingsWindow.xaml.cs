@@ -243,8 +243,15 @@ namespace tcpTrigger.GUI.Views
         // user closes any error message. HasUnsavedChanges stays true if nothing was saved.
         private async Task SaveAsync()
         {
-            // Apply the Detect settings. Notifications and ignore rules are validated in their
+            // Check and apply the Detect settings. Notifications and ignore rules are validated in their
             // editors, before they're added to the configuration.
+            ValidationOutcome detectValidation = _settingsDetect.ValidateInputs();
+            if (!detectValidation.IsValid)
+            {
+                MyTabControl.SelectedItem = TabDetect;
+                await ShowMessageAsync("Unable to save settings", detectValidation.Message, detectValidation.AssociatedControl);
+                return;
+            }
             _settingsDetect.UpdateSettings();
 
             // Lock the button and the pages while saving, so a second click can't start another
