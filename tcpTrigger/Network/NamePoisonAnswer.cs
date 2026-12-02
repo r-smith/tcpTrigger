@@ -24,11 +24,20 @@ namespace tcpTrigger
         // The addresses in the answer: where the answer says the name is.
         public List<IPAddress> Addresses { get; }
 
-        public NamePoisonAnswer(NamePoisonProtocol protocol, IPAddress source, List<IPAddress> addresses)
+        // When the answer arrived.
+        public DateTime Time { get; }
+
+        // The answer packet's TTL. Only known for IPv4 answers caught by a packet listener, so null for LLMNR
+        // and IPv6 answers.
+        public byte? Ttl { get; }
+
+        public NamePoisonAnswer(NamePoisonProtocol protocol, IPAddress source, List<IPAddress> addresses, byte? ttl)
         {
             Protocol = protocol;
             Source = source;
             Addresses = addresses;
+            Time = DateTime.Now;
+            Ttl = ttl;
         }
 
         // Reads a NetBIOS answer to the lookup. Returns the addresses in it, or null if the packet isn't

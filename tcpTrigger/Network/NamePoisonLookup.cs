@@ -95,8 +95,8 @@ namespace tcpTrigger
         }
 
         // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to this lookup.
-        // Returns true if it's an answer.
-        public bool CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source)
+        // ttl is the packet's TTL, or null for IPv6. Returns true if it's an answer.
+        public bool CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source, byte? ttl)
         {
             List<IPAddress> addresses;
             NamePoisonProtocol protocol;
@@ -119,7 +119,7 @@ namespace tcpTrigger
             {
                 return false;
             }
-            AddAnswer(new NamePoisonAnswer(protocol, source, addresses));
+            AddAnswer(new NamePoisonAnswer(protocol, source, addresses, ttl));
             return true;
         }
 
@@ -295,7 +295,7 @@ namespace tcpTrigger
                 List<IPAddress> addresses = NamePoisonAnswer.ReadLlmnr(buffer, 0, bytesReceived, _name, transactionId);
                 if (addresses != null)
                 {
-                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Llmnr, GetSourceAddress((IPEndPoint)source), addresses));
+                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Llmnr, GetSourceAddress((IPEndPoint)source), addresses, null));
                 }
 
                 try

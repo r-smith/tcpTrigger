@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Text;
@@ -20,6 +21,7 @@ namespace tcpTrigger
         IcmpRequest,
         TcpConnect,
         UdpCommunication,
+        NamePoison,
         None
     }
 
@@ -57,6 +59,10 @@ namespace tcpTrigger
 
         // The time the packet was captured. Set only when the packet is queued as a detection.
         public DateTime Timestamp { get; set; }
+
+        // For a name poison detection: the name that was looked up, and every answer to the lookup.
+        public string NamePoisonLookupName { get; set; }
+        public List<NamePoisonAnswer> NamePoisonAnswers { get; set; }
 
         // The names of the TCP flags that are set, such as "SYN,ECE".
         public string TcpFlagNames
