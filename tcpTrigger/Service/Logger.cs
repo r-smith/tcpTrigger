@@ -25,6 +25,7 @@ namespace tcpTrigger
             DetectedIcmp = 200,
             DetectedTcp = 201,
             DetectedUdp = 202,
+            DetectedNamePoison = 203,
             LogPathInaccessible = 300,
             CommandPathMissing = 301,
             EmailSettingsIncomplete = 302,

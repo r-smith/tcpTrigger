@@ -195,6 +195,19 @@ namespace tcpTrigger
                         + $"TTL: {packetHeader.Ttl}",
                         Logger.EventCode.DetectedUdp);
                     break;
+                case PacketMatch.NamePoison:
+                    byte? ttl = packetHeader.NamePoisonSourceTtl;
+                    Logger.Write(
+                        $"Name poison from {packetHeader.SourceIP}. It answered a lookup for {packetHeader.NamePoisonLookupName}, "
+                        + $"a name that doesn't exist.{Environment.NewLine}{Environment.NewLine}"
+                        + $"Lookup name: {packetHeader.NamePoisonLookupName}{Environment.NewLine}"
+                        + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
+                        + (ttl.HasValue ? $"TTL: {ttl}{Environment.NewLine}" : string.Empty)
+                        + $"{Environment.NewLine}Answers:{Environment.NewLine}"
+                        + string.Join(Environment.NewLine, packetHeader.NamePoisonAnswers.Select(answer =>
+                            $"{answer.ProtocolName} from {answer.Source}: {string.Join(", ", answer.Addresses)}")),
+                        Logger.EventCode.DetectedNamePoison);
+                    break;
             }
         }
 

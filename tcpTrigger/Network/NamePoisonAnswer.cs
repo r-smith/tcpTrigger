@@ -18,6 +18,23 @@ namespace tcpTrigger
     {
         public NamePoisonProtocol Protocol { get; }
 
+        // The protocol's name as it's usually written: "NetBIOS", "LLMNR" or "mDNS".
+        public string ProtocolName
+        {
+            get
+            {
+                switch (Protocol)
+                {
+                    case NamePoisonProtocol.Netbios:
+                        return "NetBIOS";
+                    case NamePoisonProtocol.Llmnr:
+                        return "LLMNR";
+                    default:
+                        return "mDNS";
+                }
+            }
+        }
+
         // The address the answer came from.
         public IPAddress Source { get; }
 

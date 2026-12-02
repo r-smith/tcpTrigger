@@ -64,6 +64,10 @@ namespace tcpTrigger
         public string NamePoisonLookupName { get; set; }
         public List<NamePoisonAnswer> NamePoisonAnswers { get; set; }
 
+        // For a name poison detection: the TTL of an answer from SourceIP, or null if none of its answers has one.
+        public byte? NamePoisonSourceTtl =>
+            NamePoisonAnswers?.Find(answer => answer.Source.Equals(SourceIP) && answer.Ttl.HasValue)?.Ttl;
+
         // The names of the TCP flags that are set, such as "SYN,ECE".
         public string TcpFlagNames
         {
