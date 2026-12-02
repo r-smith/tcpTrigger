@@ -48,13 +48,23 @@ namespace tcpTrigger
         // and IPv6 answers.
         public byte? Ttl { get; }
 
-        public NamePoisonAnswer(NamePoisonProtocol protocol, IPAddress source, List<IPAddress> addresses, byte? ttl)
+        // The network interface the answer arrived on.
+        public TcpTriggerInterface Interface { get; }
+
+        // The address the answer was sent to: the interface's address that the lookup was sent from.
+        // Stored without a zone ID.
+        public IPAddress Destination { get; }
+
+        public NamePoisonAnswer(NamePoisonProtocol protocol, IPAddress source, List<IPAddress> addresses, byte? ttl,
+            TcpTriggerInterface receivedOn)
         {
             Protocol = protocol;
             Source = source;
             Addresses = addresses;
             Time = DateTime.Now;
             Ttl = ttl;
+            Interface = receivedOn;
+            Destination = new IPAddress(receivedOn.IP.GetAddressBytes());
         }
 
         // Reads a NetBIOS answer to the lookup. Returns the addresses in it, or null if the packet isn't

@@ -56,12 +56,13 @@ namespace tcpTrigger
         }
 
         // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to the lookup
-        // that's running. ttl is the packet's TTL, or null for IPv6. Returns true if it's an answer, and false
-        // between lookups.
-        public bool CheckPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source, byte? ttl)
+        // that's running. ttl is the packet's TTL, or null for IPv6. receivedOn is the listener's network interface.
+        // Returns true if it's an answer, and false between lookups.
+        public bool CheckPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source, byte? ttl,
+            TcpTriggerInterface receivedOn)
         {
             NamePoisonLookup lookup = _currentLookup;
-            return lookup != null && lookup.CheckListenerPacket(sourcePort, buffer, offset, length, source, ttl);
+            return lookup != null && lookup.CheckListenerPacket(sourcePort, buffer, offset, length, source, ttl, receivedOn);
         }
 
         private void RunLookups()

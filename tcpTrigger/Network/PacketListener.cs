@@ -228,7 +228,8 @@ namespace tcpTrigger
             {
                 int dataOffset = (buffer[0] & 0x0F) * 4 + 8;
                 IPAddress source = IPv4Address.ToIPAddress(packetHeader.SourceAddress);
-                if (_namePoisonDetector.CheckPacket(packetHeader.SourcePort, buffer, dataOffset, length - dataOffset, source, packetHeader.Ttl))
+                if (_namePoisonDetector.CheckPacket(packetHeader.SourcePort, buffer, dataOffset, length - dataOffset, source,
+                    packetHeader.Ttl, Interface))
                 {
                     return;
                 }
@@ -285,7 +286,7 @@ namespace tcpTrigger
                 && ((buffer[0] << 8) | buffer[1]) == NamePoisonLookup.MdnsPort
                 && !Interface.IPv6Addresses.Contains(sourceIP)
                 && IPv6Checksum.IsValidUdp(buffer, length, sourceIP.GetAddressBytes(), destination.GetAddressBytes())
-                && _namePoisonDetector.CheckPacket(NamePoisonLookup.MdnsPort, buffer, 8, length - 8, sourceIP, null))
+                && _namePoisonDetector.CheckPacket(NamePoisonLookup.MdnsPort, buffer, 8, length - 8, sourceIP, null, Interface))
             {
                 return;
             }

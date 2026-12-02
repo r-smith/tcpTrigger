@@ -95,8 +95,10 @@ namespace tcpTrigger
         }
 
         // Checks a packet from a packet listener, sent from the NetBIOS or mDNS port, for an answer to this lookup.
-        // ttl is the packet's TTL, or null for IPv6. Returns true if it's an answer.
-        public bool CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source, byte? ttl)
+        // ttl is the packet's TTL, or null for IPv6. receivedOn is the listener's network interface.
+        // Returns true if it's an answer.
+        public bool CheckListenerPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source, byte? ttl,
+            TcpTriggerInterface receivedOn)
         {
             List<IPAddress> addresses;
             NamePoisonProtocol protocol;
@@ -119,7 +121,7 @@ namespace tcpTrigger
             {
                 return false;
             }
-            AddAnswer(new NamePoisonAnswer(protocol, source, addresses, ttl));
+            AddAnswer(new NamePoisonAnswer(protocol, source, addresses, ttl, receivedOn));
             return true;
         }
 
@@ -264,6 +266,8 @@ namespace tcpTrigger
             {
                 DualMode = true
             };
+            socket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.PacketInformation, true);
+            socket.SetSocketOption(SocketOptionLevel.IPv6, SocketOptionName.PacketInformation, true);
             socket.Bind(new IPEndPoint(IPAddress.IPv6Any, 0));
             return socket;
         }
@@ -277,9 +281,11 @@ namespace tcpTrigger
             void OnReceive(IAsyncResult ar)
             {
                 int bytesReceived;
+                IPPacketInformation packetInfo;
                 try
                 {
-                    bytesReceived = socket.EndReceiveFrom(ar, ref source);
+                    SocketFlags flags = SocketFlags.None;
+                    bytesReceived = socket.EndReceiveMessageFrom(ar, ref flags, ref source, out packetInfo);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -293,14 +299,16 @@ namespace tcpTrigger
                 }
 
                 List<IPAddress> addresses = NamePoisonAnswer.ReadLlmnr(buffer, 0, bytesReceived, _name, transactionId);
-                if (addresses != null)
+                TcpTriggerInterface receivedOn = FindInterface(GetPlainAddress(packetInfo.Address));
+                if (addresses != null && receivedOn != null)
                 {
-                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Llmnr, GetSourceAddress((IPEndPoint)source), addresses, null));
+                    IPAddress sourceAddress = GetPlainAddress(((IPEndPoint)source).Address);
+                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Llmnr, sourceAddress, addresses, null, receivedOn));
                 }
 
                 try
                 {
-                    socket.BeginReceiveFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
+                    socket.BeginReceiveMessageFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -312,19 +320,36 @@ namespace tcpTrigger
                 }
             }
 
-            socket.BeginReceiveFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
+            socket.BeginReceiveMessageFrom(buffer, 0, buffer.Length, SocketFlags.None, ref source, OnReceive, null);
         }
 
-        // The address an LLMNR answer came from. The socket reports IPv4 senders as IPv4-mapped IPv6 addresses
-        // (::ffff:192.168.0.20), and IPv6 senders with a zone ID. Both are returned the way the packet listeners
-        // report addresses.
-        private static IPAddress GetSourceAddress(IPEndPoint source)
+        // An address as the packet listeners report it. The LLMNR sockets report IPv4 addresses as IPv4-mapped IPv6
+        // addresses (::ffff:192.168.0.20), and IPv6 addresses with a zone ID.
+        private static IPAddress GetPlainAddress(IPAddress address)
         {
-            if (source.Address.IsIPv4MappedToIPv6)
+            if (address.IsIPv4MappedToIPv6)
             {
-                return source.Address.MapToIPv4();
+                return address.MapToIPv4();
             }
-            return new IPAddress(source.Address.GetAddressBytes());
+            return new IPAddress(address.GetAddressBytes());
+        }
+
+        // The network interface with the local address an LLMNR answer arrived on, or null if none of the lookup's
+        // interfaces has it.
+        private TcpTriggerInterface FindInterface(IPAddress localAddress)
+        {
+            foreach (Adapter adapter in _adapters)
+            {
+                if (adapter.IPv4.IPv4Addresses.Contains(localAddress))
+                {
+                    return adapter.IPv4;
+                }
+                if (adapter.IPv6 != null && adapter.IPv6.IPv6Addresses.Contains(localAddress))
+                {
+                    return adapter.IPv6;
+                }
+            }
+            return null;
         }
 
         private void CloseSockets()
