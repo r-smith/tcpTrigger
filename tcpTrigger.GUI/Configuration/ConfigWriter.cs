@@ -373,6 +373,8 @@ namespace tcpTrigger.GUI.Configuration
                     return ConfigNames.WebhookPlatformGoogleChat;
                 case WebhookPlatform.Ntfy:
                     return ConfigNames.WebhookPlatformNtfy;
+                case WebhookPlatform.Webex:
+                    return ConfigNames.WebhookPlatformWebex;
                 default:
                     return ConfigNames.WebhookPlatformCustom;
             }

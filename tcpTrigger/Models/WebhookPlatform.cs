@@ -8,6 +8,7 @@
         Discord,
         GoogleChat,
         Ntfy,
+        Webex,
         Custom
     }
 }

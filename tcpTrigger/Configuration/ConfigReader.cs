@@ -446,11 +446,13 @@ namespace tcpTrigger
                     return WebhookPlatform.GoogleChat;
                 case ConfigNames.WebhookPlatformNtfy:
                     return WebhookPlatform.Ntfy;
+                case ConfigNames.WebhookPlatformWebex:
+                    return WebhookPlatform.Webex;
                 case ConfigNames.WebhookPlatformCustom:
                     return WebhookPlatform.Custom;
             }
 
-            const string validValues = "'teams', 'slack', 'discord', 'googlechat', 'ntfy', or 'custom'";
+            const string validValues = "'teams', 'slack', 'discord', 'googlechat', 'ntfy', 'webex', or 'custom'";
             throw new FormatException(string.IsNullOrEmpty(text)
                 ? $"A webhook notification needs a platform. Use {validValues}."
                 : $"'{text}' isn't a valid webhook platform. Use {validValues}.");

@@ -40,6 +40,7 @@
         public const string WebhookPlatformDiscord = "discord";
         public const string WebhookPlatformGoogleChat = "googlechat";
         public const string WebhookPlatformNtfy = "ntfy";
+        public const string WebhookPlatformWebex = "webex";
         public const string WebhookPlatformCustom = "custom";
 
         // Values of the <protocol> element in syslog notifications.

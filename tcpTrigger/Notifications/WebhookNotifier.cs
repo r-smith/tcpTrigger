@@ -52,6 +52,8 @@ namespace tcpTrigger
                     return "Google Chat";
                 case WebhookPlatform.Ntfy:
                     return "ntfy";
+                case WebhookPlatform.Webex:
+                    return "Webex";
                 default:
                     return "Custom";
             }
@@ -102,6 +104,9 @@ namespace tcpTrigger
                     break;
                 case WebhookPlatform.Ntfy:
                     WebhookSender.SendNtfy(webhook.Url, title, message);
+                    break;
+                case WebhookPlatform.Webex:
+                    WebhookSender.SendWebex(webhook.Url, title, message);
                     break;
             }
         }

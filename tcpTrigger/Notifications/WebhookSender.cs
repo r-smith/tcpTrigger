@@ -21,6 +21,10 @@ namespace tcpTrigger
         // How error messages name the Custom platform, such as "The webhook returned an error".
         private const string CustomPlatform = "The webhook";
         private const int NtfyMaxLength = 4000;
+
+        // Webex allows 7,439 bytes. This counts characters, so it's set lower to leave room for characters that take
+        // more than one byte.
+        private const int WebexMaxLength = 7000;
         private const int TeamsMaxLength = 20000;
 
         // Returns true if the URL is an absolute http or https URL.
@@ -108,6 +112,18 @@ namespace tcpTrigger
                 headers["Title"] = EncodeHeader(title);
             }
             Post(url, "ntfy", "text/plain; charset=utf-8", Shorten(message, NtfyMaxLength), headers);
+        }
+
+        // Webex, through an Incoming Webhooks URL. The message is posted as Markdown, with the title in bold on its own
+        // line.
+        public static void SendWebex(string url, string title, string message)
+        {
+            string text = message;
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                text = $"**{title.Trim()}**\n\n{text}";
+            }
+            PostJson(url, "Webex", new Dictionary<string, object> { ["markdown"] = Shorten(text, WebexMaxLength) });
         }
 
         // Returns an Adaptive Card block with the text in one run. The title is bold and larger.
@@ -253,6 +269,7 @@ namespace tcpTrigger
         //   Google Chat: {"error": {"code": 404, "message": "...", "status": "NOT_FOUND"}}
         //   ntfy:        {"code": 40301, "http": 403, "error": "forbidden"}
         //   Slack:       plain text, such as "no_service"
+        //   Webex:       {"message": "...", "errors": [{"description": "..."}], "trackingId": "..."}
         private static string GetResponseMessage(string responseText)
         {
             string text = responseText?.Trim();

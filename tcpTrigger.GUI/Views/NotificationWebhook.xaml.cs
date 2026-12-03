@@ -99,6 +99,9 @@ namespace tcpTrigger.GUI.Views
                 case WebhookPlatform.Ntfy:
                     PlatformNtfy.IsSelected = true;
                     break;
+                case WebhookPlatform.Webex:
+                    PlatformWebex.IsSelected = true;
+                    break;
                 case WebhookPlatform.Custom:
                     PlatformCustom.IsSelected = true;
                     break;
@@ -198,6 +201,9 @@ namespace tcpTrigger.GUI.Views
                 case WebhookPlatform.Ntfy:
                     return "Use your topic's URL, such as https://ntfy.sh/your-topic. Choose a topic name that's hard to guess, "
                         + "since anyone who knows it can read the messages.";
+                case WebhookPlatform.Webex:
+                    return "In Webex, connect the Incoming Webhooks app from the Webex App Hub. Name the webhook, choose a space, "
+                        + "and copy its URL.";
                 default:
                     return "tcpTrigger sends a POST request with the body below, as JSON. Use this for services that aren't "
                         + "listed, or for your own scripts.";
@@ -222,6 +228,10 @@ namespace tcpTrigger.GUI.Views
             if (PlatformNtfy.IsSelected)
             {
                 return WebhookPlatform.Ntfy;
+            }
+            if (PlatformWebex.IsSelected)
+            {
+                return WebhookPlatform.Webex;
             }
             if (PlatformCustom.IsSelected)
             {
@@ -306,6 +316,9 @@ namespace tcpTrigger.GUI.Views
                 case WebhookPlatform.Ntfy:
                     WebhookSender.SendNtfy(url, title, message);
                     break;
+                case WebhookPlatform.Webex:
+                    WebhookSender.SendWebex(url, title, message);
+                    break;
                 case WebhookPlatform.Custom:
                     WebhookSender.SendCustom(url, body, headers);
                     break;
@@ -322,6 +335,8 @@ namespace tcpTrigger.GUI.Views
                         + "If it doesn't appear, check the workflow's run history in Power Automate.";
                 case WebhookPlatform.Ntfy:
                     return "ntfy accepted the test message. Check the topic in your ntfy app.";
+                case WebhookPlatform.Webex:
+                    return "Webex accepted the test message. Check the space to see it.";
                 case WebhookPlatform.Custom:
                     return "The webhook accepted the test request.";
                 default:

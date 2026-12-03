@@ -80,6 +80,8 @@
                                       Content="Google Chat"/>
                         <ComboBoxItem x:Name="PlatformNtfy"
                                       Content="ntfy"/>
+                        <ComboBoxItem x:Name="PlatformWebex"
+                                      Content="Webex"/>
                         <ComboBoxItem x:Name="PlatformCustom"
                                       Content="Custom"/>
                     </ComboBox>
