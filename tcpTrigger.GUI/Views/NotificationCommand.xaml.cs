@@ -14,7 +14,8 @@ namespace tcpTrigger.GUI.Views
         {
             "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_PORT}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}",
             "{DESTINATION_IP}", "{DESTINATION_PORT}", "{DESTINATION_HOSTNAME}", "{DESTINATION_MAC}",
-            "{DETECTION_TYPE}", "{PROTOCOL}", "{TCP_FLAGS}", "{ICMP_TYPE}", "{TTL}", "{TIMESTAMP}"
+            "{DETECTION_TYPE}", "{PROTOCOL}", "{TCP_FLAGS}", "{ICMP_TYPE}", "{TTL}", "{TIMESTAMP}",
+            "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}"
         };
 
         public NotificationCommand()
