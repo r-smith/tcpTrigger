@@ -365,6 +365,30 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Link that runs an action, such as opening another app. Uses the same colors as LinkToggleButton. -->
+    <Style x:Key="LinkButton" TargetType="{x:Type Button}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonFocusVisual}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource LinkToggle.Static.Foreground}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border Background="Transparent" Padding="4,3">
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   FontFamily="Segoe UI"
+                                   FontSize="13"
+                                   Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource LinkToggle.MouseOver.Foreground}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Segmented choice: the border around the segment buttons -->
     <Style x:Key="SegmentGroup" TargetType="{x:Type Border}">
         <Setter Property="BorderBrush" Value="{StaticResource SegmentGroup.Border}"/>

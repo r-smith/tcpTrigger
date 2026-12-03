@@ -4,87 +4,205 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:controls="clr-namespace:tcpTrigger.GUI.Views.Controls"
+             xmlns:models="clr-namespace:tcpTrigger.GUI.Models"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
-    <ScrollViewer Style="{StaticResource TabScrollViewer}">
-        <Grid Margin="25,0">
+
+    <UserControl.Resources>
+        <!-- Event icons, drawn on a 24 by 24 canvas. InfoIcon and WarningIcon come from the callout styles. -->
+        <GeometryGroup x:Key="ErrorIcon">
+            <EllipseGeometry Center="12,12" RadiusX="9" RadiusY="9"/>
+            <PathGeometry Figures="M12,7.5 L12,13 M12,16.5 L12,17"/>
+        </GeometryGroup>
+        <PathGeometry x:Key="PowerIcon" Figures="M8,6.5 A8,8 0 1 0 16,6.5 M12,3.5 L12,11.5"/>
+    </UserControl.Resources>
+
+    <Grid Margin="25,0,25,15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Title -->
+        <StackPanel>
+            <TextBlock Text="Service status"
+                       Style="{StaticResource PageHeading}"/>
+            <Separator Background="{StaticResource PageHeading.Separator}"/>
+        </StackPanel>
+
+        <!-- Service status, and the start or stop button -->
+        <Grid Grid.Row="1" Margin="0,25,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-
-            <!-- Title -->
-            <StackPanel>
-                <TextBlock Text="Service status"
-                           Style="{StaticResource PageHeading}"/>
-                <Separator Background="{StaticResource PageHeading.Separator}"/>
+            <Image x:Name="StatusImage"
+                   Source="{StaticResource icon.check-circle}"
+                   Grid.RowSpan="2"
+                   Width="54"
+                   Height="54"
+                   VerticalAlignment="Center"
+                   Margin="0,0,24,0"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                <TextBlock Text="The tcpTrigger service is currently "
+                           Foreground="{StaticResource Text.Primary}"
+                           FontSize="14"/>
+                <TextBlock x:Name="ServiceStatus"
+                           d:Text="running"
+                           Foreground="{StaticResource Text.Primary}"
+                           FontSize="14"
+                           FontWeight="Bold"/>
             </StackPanel>
-
-            <!-- Content -->
-            <DockPanel Grid.Row="1" Margin="0,25,0,0">
-                <Grid DockPanel.Dock="Top">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Image x:Name="StatusImage"
-                           Source="{StaticResource icon.check-circle}"
-                           Grid.RowSpan="2"
-                           Width="54"
-                           Height="54"
-                           VerticalAlignment="Center"
-                           Margin="0,0,24,0"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                        <TextBlock Text="The tcpTrigger service is currently "
-                                   Foreground="{StaticResource Text.Primary}"
-                                   FontSize="14"/>
-                        <TextBlock x:Name="ServiceStatus"
-                                   d:Text="running"
-                                   Foreground="{StaticResource Text.Primary}"
-                                   FontSize="14"
-                                   FontWeight="Bold"/>
+            <StackPanel Grid.Column="1" Grid.Row="1" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0,4,0,0">
+                <Button x:Name="ServiceControl"
+                        Click="ServiceControl_Click"
+                        Width="160">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:Spinner x:Name="Spinner"
+                                          Visibility="Collapsed"
+                                          VerticalAlignment="Center"
+                                          HorizontalAlignment="Center"
+                                          Width="19"
+                                          Height="19"
+                                          Margin="0,0,8,0"/>
+                        <!-- Shield icon -->
+                        <Image x:Name="ShieldIcon"
+                               Source="{StaticResource icon.shield}"
+                               Width="14"
+                               Height="14"
+                               Margin="0,0,6,0"
+                               VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ServiceControlButtonText"
+                                   Text="Start service"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Grid.Row="1" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0,4,0,0">
-                        <Button x:Name="ServiceControl"
-                                Click="ServiceControl_Click"
-                                Width="160">
-                            <StackPanel Orientation="Horizontal">
-                                <controls:Spinner x:Name="Spinner"
-                                                  Visibility="Collapsed"
-                                                  VerticalAlignment="Center"
-                                                  HorizontalAlignment="Center"
-                                                  Width="19"
-                                                  Height="19"
-                                                  Margin="0,0,8,0"/>
-                                <!-- Shield icon -->
-                                <Image x:Name="ShieldIcon"
-                                       Source="{StaticResource icon.shield}"
-                                       Width="14"
-                                       Height="14"
-                                       Margin="0,0,6,0"
-                                       VerticalAlignment="Center"/>
-                                <TextBlock x:Name="ServiceControlButtonText"
-                                           Text="Start service"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Click="OpenServices_Click"
-                                Style="{StaticResource SecondaryButton}"
-                                Margin="12,0,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="{StaticResource icon.external-link}"
-                                       Width="20"
-                                       Height="20"
-                                       Margin="0,0,6,0"/>
-                                <TextBlock Text="Open Windows Services"/>
-                            </StackPanel>
-                        </Button>
+                </Button>
+                <Button Click="OpenServices_Click"
+                        Style="{StaticResource SecondaryButton}"
+                        Margin="12,0,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="{StaticResource icon.external-link}"
+                               Width="20"
+                               Height="20"
+                               Margin="0,0,6,0"/>
+                        <TextBlock Text="Open Windows Services"/>
                     </StackPanel>
-                </Grid>
-            </DockPanel>
+                </Button>
+            </StackPanel>
         </Grid>
-    </ScrollViewer>
+
+        <!-- Events heading, and the Event Viewer link -->
+        <DockPanel Grid.Row="2" Margin="0,28,0,8">
+            <Button DockPanel.Dock="Right"
+                    Content="Open in Event Viewer"
+                    Click="OpenEventViewer_Click"
+                    Style="{StaticResource LinkButton}"/>
+            <TextBlock Text="Recent events"
+                       Style="{StaticResource SectionHeading}"
+                       VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <!-- Event list, newest first -->
+        <Border Grid.Row="3"
+                BorderBrush="{StaticResource StatusList.Row.Border}"
+                BorderThickness="0,1,0,0">
+            <ListBox x:Name="EventList"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Focusable="False"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.ScrollUnit="Pixel">
+                <!-- Each row: a line under it, and no selection highlight -->
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="{x:Type ListBoxItem}">
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                    <Border BorderBrush="{StaticResource StatusList.Row.Border}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="4,8">
+                                        <ContentPresenter/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+
+                <!-- Each row's content: icon, title, and time -->
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:StatusEvent}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Width="16"
+                                     Height="16"
+                                     VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="LevelIcon"
+                                          Data="{StaticResource InfoIcon}"
+                                          Stroke="{StaticResource StatusList.Icon.Information}"
+                                          StrokeThickness="1.8"
+                                          StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Title}"
+                                       Foreground="{StaticResource StatusList.Title.Foreground}"
+                                       FontSize="14"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0"/>
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding ShortTimestamp}"
+                                       Foreground="{StaticResource StatusList.Time.Foreground}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <!-- The icon shows the level. Windows startup and shutdown events use a power icon. -->
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                <Setter TargetName="LevelIcon" Property="Data" Value="{StaticResource WarningIcon}"/>
+                                <Setter TargetName="LevelIcon" Property="Stroke" Value="{StaticResource StatusList.Icon.Warning}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Level}" Value="Error">
+                                <Setter TargetName="LevelIcon" Property="Data" Value="{StaticResource ErrorIcon}"/>
+                                <Setter TargetName="LevelIcon" Property="Stroke" Value="{StaticResource StatusList.Icon.Error}"/>
+                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsWindowsEvent}" Value="True"/>
+                                    <Condition Binding="{Binding Level}" Value="Information"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="LevelIcon" Property="Data" Value="{StaticResource PowerIcon}"/>
+                                <Setter TargetName="LevelIcon" Property="Stroke" Value="{StaticResource StatusList.Icon.Windows}"/>
+                            </MultiDataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- Shown instead of events when there are none, or the event log can't be read. The text is set in code. -->
+        <TextBlock x:Name="EventsMessage"
+                   Grid.Row="3"
+                   Foreground="{StaticResource StatusList.Message.Foreground}"
+                   FontSize="14"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Top"
+                   Margin="4,14,4,0"
+                   Visibility="Collapsed"/>
+    </Grid>
 </UserControl>

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.ServiceProcess;
 using System.Threading.Tasks;
@@ -6,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using tcpTrigger.GUI.Models;
 using tcpTrigger.GUI.Services;
 
 namespace tcpTrigger.GUI.Views
@@ -19,7 +22,14 @@ namespace tcpTrigger.GUI.Views
         private const string ButtonContentStopService = "Stop service";
         private const string ButtonContentStoppingService = "Stopping...";
 
+        // The most events to show.
+        private const int MaxEvents = 500;
+
         private readonly DispatcherTimer _timer;
+        private readonly ObservableCollection<StatusEvent> _events = new ObservableCollection<StatusEvent>();
+
+        // Reads and watches the events while this tab is on screen.
+        private StatusLogWatcher _logWatcher;
 
         // True while a start or stop is in progress.
         private bool _isBusy;
@@ -36,8 +46,9 @@ namespace tcpTrigger.GUI.Views
                 Interval = TimeSpan.FromSeconds(5)
             };
             _timer.Tick += Timer_Tick;
+            EventList.ItemsSource = _events;
 
-            // Only poll the service while this tab is on screen. The control is unloaded
+            // Only poll the service and watch the events while this tab is on screen. The control is unloaded
             // when the user switches to another tab or closes the Settings window.
             Loaded += SettingsStatus_Loaded;
             Unloaded += SettingsStatus_Unloaded;
@@ -47,11 +58,84 @@ namespace tcpTrigger.GUI.Views
         {
             CheckServiceStatus();
             _timer.Start();
+            LoadEvents();
         }
 
         private void SettingsStatus_Unloaded(object sender, RoutedEventArgs e)
         {
             _timer.Stop();
+            _logWatcher?.Dispose();
+            _logWatcher = null;
+        }
+
+        // Reads the recent events, then keeps watching for new ones.
+        private async void LoadEvents()
+        {
+            _events.Clear();
+            EventsMessage.Visibility = Visibility.Collapsed;
+
+            StatusLogWatcher watcher = new StatusLogWatcher();
+            watcher.EventReceived += statusEvent => Dispatcher.BeginInvoke(new Action(() => AddNewEvent(watcher, statusEvent)));
+            _logWatcher = watcher;
+
+            List<StatusEvent> events;
+            try
+            {
+                events = await Task.Run(() => watcher.Start(MaxEvents));
+            }
+            catch (Exception ex)
+            {
+                if (_logWatcher == watcher)
+                {
+                    ShowEventsMessage($"The tcpTrigger event log couldn't be read.{Environment.NewLine}{Environment.NewLine}{ex.Message}");
+                }
+                return;
+            }
+
+            // Skip the events if the tab was left while reading.
+            if (_logWatcher != watcher)
+            {
+                return;
+            }
+
+            // Events that arrived while reading are newer, so they're already at the top.
+            foreach (StatusEvent statusEvent in events)
+            {
+                _events.Add(statusEvent);
+            }
+            TrimEvents();
+            if (_events.Count == 0)
+            {
+                ShowEventsMessage("No events yet.");
+            }
+        }
+
+        // Adds an event written while the tab is open, at the top.
+        private void AddNewEvent(StatusLogWatcher watcher, StatusEvent statusEvent)
+        {
+            // Skip events from a watcher that's been replaced or stopped.
+            if (_logWatcher != watcher)
+            {
+                return;
+            }
+            _events.Insert(0, statusEvent);
+            TrimEvents();
+            EventsMessage.Visibility = Visibility.Collapsed;
+        }
+
+        // Keeps the list at MaxEvents, dropping the oldest.
+        private void TrimEvents()
+        {
+            while (_events.Count > MaxEvents)
+            {
+                _events.RemoveAt(_events.Count - 1);
+            }
+        }
+
+        private void ShowEventsMessage(string text)
+        {
+            EventsMessage.Text = text;
+            EventsMessage.Visibility = Visibility.Visible;
         }
 
         private void Timer_Tick(object sender, EventArgs e)
@@ -167,6 +251,22 @@ namespace tcpTrigger.GUI.Views
                 default:
                     return status.ToString().ToLower();
             }
+        }
+
+        // Opens Event Viewer at the tcpTrigger log.
+        private async void OpenEventViewer_Click(object sender, RoutedEventArgs e)
+        {
+            await Task.Run(() =>
+            {
+                try
+                {
+                    Process.Start(System.IO.Path.Combine(Environment.SystemDirectory, "eventvwr.exe"), "/c:tcpTrigger");
+                }
+                catch
+                {
+                    // Failed to open Event Viewer. Do nothing.
+                }
+            });
         }
 
         private async void OpenServices_Click(object sender, RoutedEventArgs e)

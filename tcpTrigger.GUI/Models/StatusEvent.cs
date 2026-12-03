@@ -14,6 +14,25 @@ namespace tcpTrigger.GUI.Models
 
         public string Message { get; set; }
 
+        // When the event happened, shortened for its row: the time for today's events, the date and time for
+        // events earlier this year, and the date for older events.
+        public string ShortTimestamp
+        {
+            get
+            {
+                DateTime now = DateTime.Now;
+                if (Timestamp.Date == now.Date)
+                {
+                    return Timestamp.ToString("t");
+                }
+                if (Timestamp.Year == now.Year)
+                {
+                    return Timestamp.ToString("MMM d") + ", " + Timestamp.ToString("t");
+                }
+                return Timestamp.ToString("MMM d, yyyy");
+            }
+        }
+
         // The short title shown in the event's row. An event without one uses the first line of its message.
         public string Title
         {

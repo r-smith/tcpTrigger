@@ -256,6 +256,16 @@
     <SolidColorBrush x:Key="SettingsList.More.Foreground" Color="#8A8A8A"/>
     <SolidColorBrush x:Key="SettingsList.Empty.Foreground" Color="#9A9A9A"/>
 
+    <!-- Status tab: the event list, its icons, and the message shown when it's empty -->
+    <SolidColorBrush x:Key="StatusList.Row.Border" Color="#1E1E1E"/>
+    <SolidColorBrush x:Key="StatusList.Title.Foreground" Color="#E8E8E8"/>
+    <SolidColorBrush x:Key="StatusList.Time.Foreground" Color="#8A8A8A"/>
+    <SolidColorBrush x:Key="StatusList.Icon.Information" Color="#8A8A8A"/>
+    <SolidColorBrush x:Key="StatusList.Icon.Warning" Color="#FFD43B"/>
+    <SolidColorBrush x:Key="StatusList.Icon.Error" Color="#FF8A8A"/>
+    <SolidColorBrush x:Key="StatusList.Icon.Windows" Color="#61B8FF"/>
+    <SolidColorBrush x:Key="StatusList.Message.Foreground" Color="#9A9A9A"/>
+
     <!-- Variable picker: the show/hide link and the variable buttons -->
     <SolidColorBrush x:Key="LinkToggle.Static.Foreground" Color="#A59AF1"/>
     <SolidColorBrush x:Key="LinkToggle.MouseOver.Foreground" Color="#C2B5FF"/>

@@ -13,7 +13,7 @@ namespace tcpTrigger.GUI.Services
     {
         // tcpTrigger's events, except detections, which are the 200s.
         private const string TcpTriggerQuery =
-            "*[System[Provider[@Name='tcpTrigger'] and (EventID &lt; 200 or EventID &gt; 299)]]";
+            "*[System[Provider[@Name='tcpTrigger'] and (EventID < 200 or EventID > 299)]]";
 
         // Windows started (12), Windows shut down (13), a restart or shutdown was started by a user or program (1074),
         // and the last shutdown was unexpected (6008).
@@ -67,7 +67,8 @@ namespace tcpTrigger.GUI.Services
             {
                 foreach (WatchedLog log in _logs)
                 {
-                    if (log.IsReadable)
+                    // Don't start watching if this was disposed while reading.
+                    if (log.IsReadable && !_isDisposed)
                     {
                         log.RetryTimer = new Timer(Retry, log, Timeout.Infinite, Timeout.Infinite);
                         TryStartWatcher(log);

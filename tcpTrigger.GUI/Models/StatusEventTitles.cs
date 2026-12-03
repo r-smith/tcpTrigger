@@ -51,7 +51,7 @@ namespace tcpTrigger.GUI.Models
         {
             [12] = "Windows started",
             [13] = "Windows shut down",
-            [1074] = "Windows restart or shutdown started",
+            [1074] = "Windows restart or shutdown requested",
             [6008] = "Windows shut down unexpectedly",
         };
 
