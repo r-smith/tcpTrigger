@@ -44,6 +44,33 @@ namespace tcpTrigger.GUI.Validation
             }
         }
 
+        // Returns true if the request body has a line break or tab inside a quoted string. JSON doesn't allow either
+        // one there, but .NET's parser accepts them, so IsValidBody doesn't catch it. Checks the body as it will be
+        // sent, with sample values in place of the variables.
+        public static bool HasLineBreakInString(string body)
+        {
+            string json = GetSampleBody(body);
+            bool inString = false;
+            for (int index = 0; index < json.Length; index++)
+            {
+                char c = json[index];
+                if (inString && c == '\\')
+                {
+                    // Skip the escaped character, such as the quote in \".
+                    index++;
+                }
+                else if (c == '"')
+                {
+                    inString = !inString;
+                }
+                else if (inString && c < ' ')
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // Headers that .NET normally sets itself, but that are passed through when they're set in the headers box.
         private static readonly string[] s_passThroughHeaders = { "Accept", "Content-Type", "User-Agent" };
 

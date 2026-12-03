@@ -487,6 +487,15 @@ namespace tcpTrigger.GUI.Views
                 {
                     return Invalid(messageFor, s_invalidBodyText, body);
                 }
+
+                if (WebhookInput.HasLineBreakInString(body.Text))
+                {
+                    return Invalid(
+                        messageFor,
+                        $"The request body has a line break or tab inside quotes, which JSON doesn't allow.{Environment.NewLine}{Environment.NewLine}"
+                        + "Write a line break as \\n and a tab as \\t, such as \"Line one\\nLine two\".",
+                        body);
+                }
                 return ValidationOutcome.ValidResult;
             }
 
