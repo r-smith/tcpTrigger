@@ -77,24 +77,66 @@ namespace tcpTrigger.GUI.Validation
         // The characters HTTP allows in a header name.
         private static readonly Regex s_headerNamePattern = new Regex(@"^[!#$%&'*+.^_`|~0-9A-Za-z-]+\z");
 
-        // Reads the headers box: one "Name: value" per line, with blank lines skipped. Returns null if a line isn't
-        // valid, with a message about it in error.
+        // Reads the headers box. Takes one header per line, as Name: value, or with quotes and a trailing comma, as
+        // copied from a JSON object: "Name": "value",. Also takes a whole JSON object, such as
+        // {"Authorization": "Bearer abc123"}, like other tools use. Returns null if a header isn't valid, with a message
+        // about it in error.
         public static List<KeyValuePair<string, string>> ParseHeaders(string text, out string error)
         {
             List<KeyValuePair<string, string>> headers = new List<KeyValuePair<string, string>>();
-            string[] lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+            string trimmed = text.Trim();
 
+            if (trimmed.StartsWith("{", StringComparison.Ordinal) && trimmed.EndsWith("}", StringComparison.Ordinal))
+            {
+                Dictionary<string, object> json;
+                try
+                {
+                    json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(trimmed);
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+                {
+                    error = "The headers look like a JSON object, but it isn't valid JSON. Check that each name and value "
+                        + "is in quotes, with a comma between each header.";
+                    return null;
+                }
+
+                foreach (KeyValuePair<string, object> header in json)
+                {
+                    if (!(header.Value is string value))
+                    {
+                        error = $"The value of the {header.Key} header needs to be text in quotes.";
+                        return null;
+                    }
+
+                    error = CheckHeader(header.Key.Trim(), value.Trim(), headers);
+                    if (error != null)
+                    {
+                        return null;
+                    }
+                    headers.Add(new KeyValuePair<string, string>(header.Key.Trim(), value.Trim()));
+                }
+
+                error = null;
+                return headers;
+            }
+
+            string[] lines = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
             for (int index = 0; index < lines.Length; index++)
             {
-                if (string.IsNullOrWhiteSpace(lines[index]))
+                // A line copied from a JSON object can end with a comma.
+                string line = lines[index].Trim();
+                if (line.EndsWith(",", StringComparison.Ordinal))
+                {
+                    line = line.Substring(0, line.Length - 1).TrimEnd();
+                }
+                if (line.Length == 0)
                 {
                     continue;
                 }
 
-                int colon = lines[index].IndexOf(':');
-                string name = colon > 0 ? lines[index].Substring(0, colon).Trim() : string.Empty;
-                string value = colon > 0 ? lines[index].Substring(colon + 1).Trim() : string.Empty;
-
+                int colon = line.IndexOf(':');
+                string name = colon > 0 ? RemoveQuotes(line.Substring(0, colon).Trim()) : string.Empty;
+                string value = colon > 0 ? RemoveQuotes(line.Substring(colon + 1).Trim()) : string.Empty;
                 if (name.Length == 0 || value.Length == 0)
                 {
                     error = $"Line {index + 1} of the headers needs a name and a value, separated by a colon, "
@@ -102,38 +144,57 @@ namespace tcpTrigger.GUI.Validation
                     return null;
                 }
 
-                if (!s_headerNamePattern.IsMatch(name))
+                error = CheckHeader(name, value, headers);
+                if (error != null)
                 {
-                    error = $"\"{name}\" isn't a valid header name. Header names can't have spaces, and are usually "
-                        + "letters, numbers, and hyphens, such as X-Api-Key.";
                     return null;
                 }
-
-                if (WebHeaderCollection.IsRestricted(name)
-                    && !s_passThroughHeaders.Contains(name, StringComparer.OrdinalIgnoreCase))
-                {
-                    error = $"The {name} header can't be set here. Windows sets it when the request is sent.";
-                    return null;
-                }
-
-                if (value.Any(c => c < ' ' || c > '~'))
-                {
-                    error = $"The value of the {name} header has a character that can't be sent in a header. "
-                        + "Use plain letters, numbers, and symbols.";
-                    return null;
-                }
-
-                if (headers.Any(h => string.Equals(h.Key, name, StringComparison.OrdinalIgnoreCase)))
-                {
-                    error = $"The {name} header is listed more than once.";
-                    return null;
-                }
-
                 headers.Add(new KeyValuePair<string, string>(name, value));
             }
 
             error = null;
             return headers;
+        }
+
+        // Checks one header against the ones before it. Returns a message about what's wrong, or null if it's valid.
+        private static string CheckHeader(string name, string value, List<KeyValuePair<string, string>> headers)
+        {
+            if (!s_headerNamePattern.IsMatch(name))
+            {
+                return $"\"{name}\" isn't a valid header name. Header names can't have spaces, and are usually "
+                    + "letters, numbers, and hyphens, such as X-Api-Key.";
+            }
+
+            if (WebHeaderCollection.IsRestricted(name)
+                && !s_passThroughHeaders.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                return $"The {name} header can't be set here. Windows sets it when the request is sent.";
+            }
+
+            if (value.Length == 0)
+            {
+                return $"The {name} header needs a value.";
+            }
+
+            if (value.Any(c => c < ' ' || c > '~'))
+            {
+                return $"The value of the {name} header has a character that can't be sent in a header. "
+                    + "Use plain letters, numbers, and symbols.";
+            }
+
+            if (headers.Any(h => string.Equals(h.Key, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return $"The {name} header is listed more than once.";
+            }
+            return null;
+        }
+
+        // Removes one pair of double quotes from around the text, if it has them.
+        private static string RemoveQuotes(string text)
+        {
+            return text.Length >= 2 && text[0] == '"' && text[text.Length - 1] == '"'
+                ? text.Substring(1, text.Length - 2)
+                : text;
         }
 
         // Returns the headers as the headers box shows them: one "Name: value" per line.
