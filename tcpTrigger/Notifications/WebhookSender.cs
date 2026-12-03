@@ -29,6 +29,7 @@ namespace tcpTrigger
 
         // Where each platform's bot posts its messages.
         public const string SlackBotUrl = "https://slack.com/api/chat.postMessage";
+        private const string DiscordBotUrl = "https://discord.com/api/v10/channels/{0}/messages";
         public const string WebexBotUrl = "https://webexapis.com/v1/messages";
 
         // Returns true if the URL is an absolute http or https URL.
@@ -134,17 +135,37 @@ namespace tcpTrigger
 
         public static void SendDiscord(string url, string title, string message)
         {
+            PostJson(url, "Discord", GetDiscordRequest(title, message));
+        }
+
+        // Discord, through a bot. The message is posted to the channel with the bot's token, formatted the same as a
+        // webhook. Discord takes the token with "Bot" in front instead of "Bearer".
+        public static void SendDiscordBot(string token, string channelId, string title, string message)
+        {
+            Dictionary<string, string> headers = new Dictionary<string, string> { ["Authorization"] = $"Bot {token?.Trim()}" };
+            PostJson(GetDiscordBotUrl(channelId), "Discord", GetDiscordRequest(title, message), headers, isBot: true);
+        }
+
+        // Returns where a Discord bot posts to the channel.
+        public static string GetDiscordBotUrl(string channelId)
+        {
+            return string.Format(DiscordBotUrl, Uri.EscapeDataString(channelId?.Trim() ?? string.Empty));
+        }
+
+        // Returns a Discord message, with the title in bold on its own line.
+        private static Dictionary<string, object> GetDiscordRequest(string title, string message)
+        {
             string content = EscapeDiscord(message);
             if (!string.IsNullOrWhiteSpace(title))
             {
                 content = $"**{EscapeDiscord(title.Trim())}**\n{content}";
             }
-            PostJson(url, "Discord", new Dictionary<string, object>
+            return new Dictionary<string, object>
             {
                 ["content"] = Shorten(content, DiscordMaxLength),
                 // Don't let text such as @everyone in a hostname ping anyone.
                 ["allowed_mentions"] = new Dictionary<string, object> { ["parse"] = new string[0] }
-            });
+            };
         }
 
         public static void SendGoogleChat(string url, string title, string message)
@@ -391,10 +412,9 @@ namespace tcpTrigger
         // Returns a plain explanation of a common error, or null for any other error.
         private static string GetExplanation(string platform, bool isBot, string message, int statusCode)
         {
-            // Webex calls a channel a space, and its ID a room ID.
             if (isBot)
             {
-                // Errors from Slack's bot API.
+                // Errors from Slack's bot API, which come in the response instead of as an HTTP status.
                 switch (message)
                 {
                     case "invalid_auth":
@@ -416,18 +436,27 @@ namespace tcpTrigger
                         return "The message is too large.";
                 }
 
-
-                bool isWebex = platform == "Webex";
+                // Errors by HTTP status. Webex calls a channel a space, and its ID a room ID. A Discord bot is added
+                // to the server, and needs permission to post in the channel.
                 switch (statusCode)
                 {
                     case 401:
                         return "The bot token was rejected. Check that it's complete and the bot still exists.";
                     case 403:
-                        return isWebex
+                        if (platform == "Discord")
+                        {
+                            return "The bot isn't allowed to post there. Check that it's in the server, and can view the "
+                                + "channel and send messages in it.";
+                        }
+                        return platform == "Webex"
                             ? "The bot isn't allowed to post there. Check that it's been added to the space."
                             : "The bot isn't allowed to post there. Check that it's been added to the channel.";
                     case 404:
-                        return isWebex
+                        if (platform == "Discord")
+                        {
+                            return "The channel wasn't found. Check the channel ID.";
+                        }
+                        return platform == "Webex"
                             ? "The room wasn't found. Check the room ID, and that the bot has been added to the space."
                             : "The channel wasn't found. Check the channel ID, and that the bot has been added to the channel.";
                 }

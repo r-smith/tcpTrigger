@@ -211,6 +211,13 @@ namespace tcpTrigger.GUI.Views
                     + "Copy its Bot User OAuth Token, which starts with xoxb-. Add the app to the channel, and copy the "
                     + "channel ID from the bottom of the channel's details.";
             }
+            if (usesBot && platform == WebhookPlatform.Discord)
+            {
+                return "In the Discord Developer Portal, create an application and copy the token from its Bot page. Under "
+                    + "OAuth2, use the URL Generator with the bot scope and the Send Messages permission to add the bot to "
+                    + "your server. Turn on Developer Mode in Discord, then right-click the channel and choose Copy Channel "
+                    + "ID. Messages longer than 2,000 characters are cut short.";
+            }
             if (usesBot && platform == WebhookPlatform.Webex)
             {
                 return "Create a bot at developer.webex.com and copy its access token. Add the bot to the space, then find the "
@@ -381,6 +388,9 @@ namespace tcpTrigger.GUI.Views
             {
                 case WebhookPlatform.Slack:
                     WebhookSender.SendSlackBot(token, channelId, title, message);
+                    break;
+                case WebhookPlatform.Discord:
+                    WebhookSender.SendDiscordBot(token, channelId, title, message);
                     break;
                 case WebhookPlatform.Webex:
                     WebhookSender.SendWebexBot(token, channelId, title, message);

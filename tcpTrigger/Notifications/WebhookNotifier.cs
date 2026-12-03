@@ -66,7 +66,15 @@ namespace tcpTrigger
             {
                 return webhook.Url;
             }
-            return webhook.Platform == WebhookPlatform.Slack ? WebhookSender.SlackBotUrl : WebhookSender.WebexBotUrl;
+            switch (webhook.Platform)
+            {
+                case WebhookPlatform.Slack:
+                    return WebhookSender.SlackBotUrl;
+                case WebhookPlatform.Discord:
+                    return WebhookSender.GetDiscordBotUrl(webhook.ChannelId);
+                default:
+                    return WebhookSender.WebexBotUrl;
+            }
         }
 
         // Returns the server in the webhook URL, for the event log. The rest of the URL isn't logged, since it
@@ -108,6 +116,9 @@ namespace tcpTrigger
                     break;
                 case WebhookPlatform.Slack:
                     WebhookSender.SendSlack(webhook.Url, title, message);
+                    break;
+                case WebhookPlatform.Discord when webhook.UsesBot:
+                    WebhookSender.SendDiscordBot(webhook.Token, webhook.ChannelId, title, message);
                     break;
                 case WebhookPlatform.Discord:
                     WebhookSender.SendDiscord(webhook.Url, title, message);
