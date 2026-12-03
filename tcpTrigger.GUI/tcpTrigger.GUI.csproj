@@ -123,6 +123,9 @@
     <Compile Include="Validation\ServiceComparer.cs" />
     <Compile Include="Validation\TemplateInput.cs" />
     <Compile Include="Validation\WebhookInput.cs" />
+    <Compile Include="Views\Controls\SecretBox.xaml.cs">
+      <DependentUpon>SecretBox.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\Dialogs\DialogMessage.xaml.cs">
       <DependentUpon>DialogMessage.xaml</DependentUpon>
     </Compile>
@@ -224,6 +227,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Themes\InfoBoxStyle.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Controls\SecretBox.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

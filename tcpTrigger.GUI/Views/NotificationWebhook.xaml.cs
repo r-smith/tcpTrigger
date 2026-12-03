@@ -230,20 +230,6 @@ namespace tcpTrigger.GUI.Views
             return WebhookPlatform.MicrosoftTeams;
         }
 
-        // A password box's built-in scroller takes the mouse wheel even when there's nothing to
-        // scroll, which stops the window from scrolling. Pass the wheel on to the parent instead.
-        private void PasswordBox_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            PasswordBox passwordBox = (PasswordBox)sender;
-            e.Handled = true;
-            MouseWheelEventArgs args = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-            {
-                RoutedEvent = MouseWheelEvent,
-                Source = passwordBox
-            };
-            ((UIElement)passwordBox.Parent).RaiseEvent(args);
-        }
-
         // Sends a test message to the webhook, and shows the result. Custom sends the request body, with sample
         // values in place of the variables.
         private async void Test_Click(object sender, RoutedEventArgs e)

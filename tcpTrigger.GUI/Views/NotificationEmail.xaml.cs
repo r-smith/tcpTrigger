@@ -37,14 +37,10 @@ namespace tcpTrigger.GUI.Views
         // body can be edited and are checked.
         private readonly bool _isNamePoisonEnabled;
 
-        // Placeholder text for the password box, from its Tag in XAML.
-        private readonly string _passwordPlaceholder;
-
         public NotificationEmail(bool isNamePoisonEnabled)
         {
             InitializeComponent();
             _isNamePoisonEnabled = isNamePoisonEnabled;
-            _passwordPlaceholder = (string)Password.Tag;
             SetUpVariables();
             DataContext = new Models.NotificationEmail
             {
@@ -62,7 +58,6 @@ namespace tcpTrigger.GUI.Views
         {
             InitializeComponent();
             _isNamePoisonEnabled = isNamePoisonEnabled;
-            _passwordPlaceholder = (string)Password.Tag;
             SetUpVariables();
             DataContext = notification;
 
@@ -123,26 +118,6 @@ namespace tcpTrigger.GUI.Views
                 _variableTarget = Body;
                 VariableList.Variables = s_variables;
             }
-        }
-
-        // Shows the password placeholder only while the password box is empty.
-        private void Password_PasswordChanged(object sender, RoutedEventArgs e)
-        {
-            Password.Tag = Password.Password.Length == 0 ? _passwordPlaceholder : null;
-        }
-
-        // A password box's built-in scroller takes the mouse wheel even when there's nothing to
-        // scroll, which stops the window from scrolling. Pass the wheel on to the parent instead.
-        private void PasswordBox_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            PasswordBox passwordBox = (PasswordBox)sender;
-            e.Handled = true;
-            MouseWheelEventArgs args = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-            {
-                RoutedEvent = MouseWheelEvent,
-                Source = passwordBox
-            };
-            ((UIElement)passwordBox.Parent).RaiseEvent(args);
         }
 
         // When the security setting changes, fills in its usual port. A port the user typed is kept.

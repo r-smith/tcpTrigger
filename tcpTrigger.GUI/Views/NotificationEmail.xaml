@@ -153,12 +153,10 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Password"/>
-                        <PasswordBox x:Name="Password"
-                                     MaxLength="2048"
-                                     Grid.Column="1"
-                                     Tag="(optional)"
-                                     PasswordChanged="Password_PasswordChanged"
-                                     PreviewMouseWheel="PasswordBox_PreviewMouseWheel"/>
+                        <controls:SecretBox x:Name="Password"
+                                            MaxLength="2048"
+                                            Grid.Column="1"
+                                            Placeholder="(optional)"/>
                     </Grid>
                 </StackPanel>
 
@@ -201,10 +199,9 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Text="Client secret"/>
-                        <PasswordBox x:Name="ClientSecret"
-                                     MaxLength="2048"
-                                     Grid.Column="1"
-                                     PreviewMouseWheel="PasswordBox_PreviewMouseWheel"/>
+                        <controls:SecretBox x:Name="ClientSecret"
+                                            MaxLength="2048"
+                                            Grid.Column="1"/>
                     </Grid>
 
                     <!-- Client secret expiry date -->

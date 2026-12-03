@@ -92,10 +92,9 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Webhook URL"/>
-                    <PasswordBox x:Name="Url"
-                                 MaxLength="2048"
-                                 Grid.Column="1"
-                                 PreviewMouseWheel="PasswordBox_PreviewMouseWheel"/>
+                    <controls:SecretBox x:Name="Url"
+                                        MaxLength="2048"
+                                        Grid.Column="1"/>
                 </Grid>
 
                 <!-- Request headers, for Custom -->
