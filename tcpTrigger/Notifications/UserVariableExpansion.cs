@@ -10,26 +10,27 @@ namespace tcpTrigger
     // Replaces {VARIABLE} placeholders in user-configured text with details of a detection.
     internal static class UserVariableExpansion
     {
-        public const string SensorName = "{SENSOR_NAME}";
-        public const string SourceIp = "{SOURCE_IP}";
-        public const string SourcePort = "{SOURCE_PORT}";
-        public const string SourceHostname = "{SOURCE_HOSTNAME}";
-        public const string SourceOsGuess = "{SOURCE_OS_GUESS}";
-        public const string DestinationIp = "{DESTINATION_IP}";
-        public const string DestinationPort = "{DESTINATION_PORT}";
-        public const string DestinationHostname = "{DESTINATION_HOSTNAME}";
-        public const string DestinationMac = "{DESTINATION_MAC}";
-        public const string Timestamp = "{TIMESTAMP}";
-        public const string DetectionType = "{DETECTION_TYPE}";
-        public const string Protocol = "{PROTOCOL}";
-        public const string TcpFlags = "{TCP_FLAGS}";
-        public const string IcmpType = "{ICMP_TYPE}";
-        public const string Ttl = "{TTL}";
-        public const string DetectionLog = "{DETECTION_LOG}";
-        public const string DetectionCount = "{DETECTION_COUNT}";
-        public const string DestinationServices = "{DESTINATION_SERVICES}";
-        public const string LookupName = "{LOOKUP_NAME}";
-        public const string AnsweredAddress = "{ANSWERED_ADDRESS}";
+        // The variable names. In a template, it's written in braces, like {SOURCE_IP}.
+        private const string SensorName = "SENSOR_NAME";
+        private const string SourceIp = "SOURCE_IP";
+        private const string SourcePort = "SOURCE_PORT";
+        private const string SourceHostname = "SOURCE_HOSTNAME";
+        private const string SourceOsGuess = "SOURCE_OS_GUESS";
+        private const string DestinationIp = "DESTINATION_IP";
+        private const string DestinationPort = "DESTINATION_PORT";
+        private const string DestinationHostname = "DESTINATION_HOSTNAME";
+        private const string DestinationMac = "DESTINATION_MAC";
+        private const string Timestamp = "TIMESTAMP";
+        private const string DetectionType = "DETECTION_TYPE";
+        private const string Protocol = "PROTOCOL";
+        private const string TcpFlags = "TCP_FLAGS";
+        private const string IcmpType = "ICMP_TYPE";
+        private const string Ttl = "TTL";
+        private const string DetectionLog = "DETECTION_LOG";
+        private const string DetectionCount = "DETECTION_COUNT";
+        private const string DestinationServices = "DESTINATION_SERVICES";
+        private const string LookupName = "LOOKUP_NAME";
+        private const string AnsweredAddress = "ANSWERED_ADDRESS";
 
         // The {DETECTION_TYPE} values.
         private const string ConnectionDetectionType = "Connection";
@@ -44,40 +45,13 @@ namespace tcpTrigger
         private static readonly Regex s_hostnamePattern = new Regex(
             @"^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z");
 
-        // Names used by version 1.3.5 and earlier. Still replaced so their configurations keep working.
-        private const string OldConnectionLog = "{CONNECTION_LOG}";
-        private const string OldInterfaceIp = "{INTERFACE_IP}";
-
         // Replaces the variables for a command: the details of one detection.
         public static string GetExpandedString(string message, PacketHeader header)
         {
-            bool isNamePoison = header.MatchType == PacketMatch.NamePoison;
-            message = message.Replace(SensorName, Environment.MachineName);
-            message = message.Replace(SourceIp, header.SourceIP?.ToString());
-            message = message.Replace(SourcePort, isNamePoison ? string.Empty : header.SourcePort.ToString());
-            message = message.Replace(DestinationIp, header.DestinationIP?.ToString());
-            message = message.Replace(DestinationPort, isNamePoison ? string.Empty : header.DestinationPort.ToString());
-            message = message.Replace(DestinationMac, header.DestinationMacAsString);
-            message = message.Replace(TcpFlags, header.TcpFlagNames);
-            message = message.Replace(IcmpType, header.MatchType == PacketMatch.IcmpRequest ? header.IcmpTypeName : string.Empty);
-            message = message.Replace(Ttl, GetTtl(header)?.ToString() ?? string.Empty);
-            message = message.Replace(SourceOsGuess, GetSourceOsGuess(header));
-            message = message.Replace(Timestamp, header.Timestamp.ToString(Settings.TimestampFormat));
-            message = message.Replace(DetectionType, GetDetectionType(header));
-            message = message.Replace(LookupName, header.NamePoisonLookupName ?? string.Empty);
-            message = message.Replace(AnsweredAddress, string.Join(",", GetAnsweredAddresses(new List<PacketHeader> { header })));
-            message = message.Replace(Protocol, isNamePoison ? string.Join(",", header.NamePoisonProtocolNames) : header.MatchTypeName);
-
-            if (message.Contains(SourceHostname))
-            {
-                message = message.Replace(SourceHostname, GetHostname(header.SourceIP));
-            }
-            if (message.Contains(DestinationHostname))
-            {
-                message = message.Replace(DestinationHostname, GetHostname(header.DestinationIP));
-            }
-
-            return message;
+            // Hostnames are only looked up if they're used, since a lookup can be slow.
+            Lazy<string> sourceHostname = new Lazy<string>(() => GetHostname(header.SourceIP));
+            Lazy<string> destinationHostname = new Lazy<string>(() => GetHostname(header.DestinationIP));
+            return TemplateEngine.Expand(message, name => GetCommandValue(name, header, sourceHostname, destinationHostname));
         }
 
         // Replaces the variables for a batch of detections, such as an email. Each batch is for one source IP.
@@ -85,34 +59,89 @@ namespace tcpTrigger
         // If escapeJson is true, each variable's value is escaped so it's safe inside a JSON string.
         public static string GetExpandedString(string message, IPAddress sourceIp, List<PacketHeader> detections, bool escapeJson = false)
         {
-            string destinationIps = Escape(string.Join(", ", detections.Select(d => d.DestinationIP.ToString()).Distinct()), escapeJson);
-            string destinationMacs = Escape(string.Join(", ", detections.Select(d => d.DestinationMacAsString).Distinct()), escapeJson);
-            string detectionLog = Escape(string.Join(Environment.NewLine, detections.Select(GetDetectionLogLine)), escapeJson);
+            Lazy<string> sourceHostname = new Lazy<string>(() => GetHostname(sourceIp));
+            return TemplateEngine.Expand(message, name => Escape(GetBatchValue(name, sourceIp, detections, sourceHostname), escapeJson));
+        }
 
-            message = message.Replace(SensorName, Escape(Environment.MachineName, escapeJson));
-            message = message.Replace(SourceIp, Escape(sourceIp?.ToString(), escapeJson));
-            if (message.Contains(SourceHostname))
+        // Returns a variable's value for a command, or null if it isn't a command variable.
+        private static string GetCommandValue(string name, PacketHeader header, Lazy<string> sourceHostname, Lazy<string> destinationHostname)
+        {
+            bool isNamePoison = header.MatchType == PacketMatch.NamePoison;
+            switch (name)
             {
-                message = message.Replace(SourceHostname, Escape(GetHostname(sourceIp), escapeJson));
+                case SensorName:
+                    return Environment.MachineName;
+                case SourceIp:
+                    return header.SourceIP?.ToString() ?? string.Empty;
+                case SourcePort:
+                    return isNamePoison ? string.Empty : header.SourcePort.ToString();
+                case SourceHostname:
+                    return sourceHostname.Value;
+                case SourceOsGuess:
+                    return GetSourceOsGuess(header);
+                case DestinationIp:
+                    return header.DestinationIP?.ToString() ?? string.Empty;
+                case DestinationPort:
+                    return isNamePoison ? string.Empty : header.DestinationPort.ToString();
+                case DestinationHostname:
+                    return destinationHostname.Value;
+                case DestinationMac:
+                    return header.DestinationMacAsString ?? string.Empty;
+                case Timestamp:
+                    return header.Timestamp.ToString(Settings.TimestampFormat);
+                case DetectionType:
+                    return GetDetectionType(header);
+                case Protocol:
+                    return isNamePoison ? string.Join(",", header.NamePoisonProtocolNames) : header.MatchTypeName ?? string.Empty;
+                case TcpFlags:
+                    return header.TcpFlagNames ?? string.Empty;
+                case IcmpType:
+                    return header.MatchType == PacketMatch.IcmpRequest ? header.IcmpTypeName ?? string.Empty : string.Empty;
+                case Ttl:
+                    return GetTtl(header)?.ToString() ?? string.Empty;
+                case LookupName:
+                    return header.NamePoisonLookupName ?? string.Empty;
+                case AnsweredAddress:
+                    return string.Join(",", GetAnsweredAddresses(new List<PacketHeader> { header }));
+                default:
+                    return null;
             }
-            message = message.Replace(SourceOsGuess, Escape(string.Join(", ", detections.Select(GetSourceOsGuess).Distinct()), escapeJson));
-            message = message.Replace(DestinationIp, destinationIps);
-            message = message.Replace(OldInterfaceIp, destinationIps);
-            message = message.Replace(DestinationMac, destinationMacs);
-            message = message.Replace(DestinationServices, Escape(GetDestinationServices(detections), escapeJson));
-            message = message.Replace(DetectionCount, Escape(detections.Count.ToString(), escapeJson));
+        }
 
-            // A batch only has one kind of detection, so the first detection gives the type.
-            message = message.Replace(DetectionType, Escape(GetDetectionType(detections[0]), escapeJson));
-            message = message.Replace(LookupName, Escape(string.Join(", ", detections
-                .Where(d => d.NamePoisonLookupName != null).Select(d => d.NamePoisonLookupName).Distinct()), escapeJson));
-            message = message.Replace(AnsweredAddress, Escape(string.Join(", ", GetAnsweredAddresses(detections)), escapeJson));
-
-            // The detection log goes in last, so nothing in it is taken for a variable.
-            message = message.Replace(DetectionLog, detectionLog);
-            message = message.Replace(OldConnectionLog, detectionLog);
-
-            return message;
+        // Returns a variable's value for a batch, or null if it isn't a batch variable.
+        private static string GetBatchValue(string name, IPAddress sourceIp, List<PacketHeader> detections, Lazy<string> sourceHostname)
+        {
+            switch (name)
+            {
+                case SensorName:
+                    return Environment.MachineName;
+                case SourceIp:
+                    return sourceIp?.ToString() ?? string.Empty;
+                case SourceHostname:
+                    return sourceHostname.Value;
+                case SourceOsGuess:
+                    return string.Join(", ", detections.Select(GetSourceOsGuess).Distinct());
+                case DestinationIp:
+                    return string.Join(", ", detections.Select(d => d.DestinationIP.ToString()).Distinct());
+                case DestinationMac:
+                    return string.Join(", ", detections.Select(d => d.DestinationMacAsString).Distinct());
+                case DestinationServices:
+                    return GetDestinationServices(detections);
+                case DetectionCount:
+                    return detections.Count.ToString();
+                case DetectionType:
+                    // A batch only has one kind of detection, so the first detection gives the type.
+                    return GetDetectionType(detections[0]);
+                case LookupName:
+                    return string.Join(", ", detections
+                        .Where(d => d.NamePoisonLookupName != null).Select(d => d.NamePoisonLookupName).Distinct());
+                case AnsweredAddress:
+                    return string.Join(", ", GetAnsweredAddresses(detections));
+                case DetectionLog:
+                    return string.Join(Environment.NewLine, detections.Select(GetDetectionLogLine));
+                default:
+                    return null;
+            }
         }
 
         // Escapes the text so it's safe inside a JSON string, if escapeJson is true.
