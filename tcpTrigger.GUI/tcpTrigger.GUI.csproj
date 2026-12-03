@@ -106,6 +106,7 @@
     <Compile Include="Models\PortNames.cs" />
     <Compile Include="Models\SelectableIgnoreRule.cs" />
     <Compile Include="Models\StatusEvent.cs" />
+    <Compile Include="Models\StatusEventTitles.cs" />
     <Compile Include="Models\StatusLevel.cs" />
     <Compile Include="Models\SyslogFacility.cs" />
     <Compile Include="Models\SyslogProtocol.cs" />

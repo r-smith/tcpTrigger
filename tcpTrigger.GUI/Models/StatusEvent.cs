@@ -14,11 +14,16 @@ namespace tcpTrigger.GUI.Models
 
         public string Message { get; set; }
 
-        // The first line of the message, for the event's row.
+        // The short title shown in the event's row. An event without one uses the first line of its message.
         public string Title
         {
             get
             {
+                string title = StatusEventTitles.Get(IsWindowsEvent, EventId);
+                if (title != null)
+                {
+                    return title;
+                }
                 int end = Message.IndexOfAny(new[] { '\r', '\n' });
                 return end < 0 ? Message : Message.Substring(0, end);
             }
