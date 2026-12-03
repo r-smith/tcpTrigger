@@ -7,50 +7,57 @@ namespace tcpTrigger
     // Writes to the tcpTrigger log in the Windows event log.
     internal static class Logger
     {
-        // Event IDs used in the tcpTrigger event log.
-        // 90s: service. 100s: configuration and network. 200s: detections.
-        // 300s: warnings. 400s: errors.
+        // Event IDs used in the tcpTrigger event log. The first digit gives the severity: 1 is information, 2 is a
+        // detection, 3 is a warning, and 4 is an error. Detections are 200 to 203. Other IDs have four digits: the
+        // middle two give the topic, and the last numbers the event within it. A topic uses the same middle digits at
+        // every severity, so webhook events are 1050, 3050, and 4050.
+        // Topics: 00 service, 01 settings, 02 network, 03 log file, 04 email, 05 webhook, 06 syslog, 07 command,
+        // 08 name poison, and 09 any notification.
         public enum EventCode
         {
-            ServiceStarting = 90,
-            ServiceStopped = 91,
-            ServiceStoppedOnError = 92,
-            ConfigurationApplied = 100,
-            NetworkChangeDetected = 101,
-            NetworkInterfaces = 102,
-            ConfigurationReloading = 103,
-            LogRotated = 104,
-            EmailSent = 110,
-            WebhookSent = 111,
+            ServiceStarting = 1000,
+            ServiceStopped = 1001,
+            ConfigurationApplied = 1010,
+            ConfigurationReloading = 1011,
+            NetworkChangeDetected = 1020,
+            NetworkInterfaces = 1021,
+            LogRotated = 1030,
+            EmailSent = 1040,
+            WebhookSent = 1050,
+
             DetectedIcmp = 200,
             DetectedTcp = 201,
             DetectedUdp = 202,
             DetectedNamePoison = 203,
-            LogPathInaccessible = 300,
-            CommandPathMissing = 301,
-            EmailSettingsIncomplete = 302,
-            IgnoreRuleInvalid = 303,
-            EmailRecipientsRejected = 304,
-            ClientSecretExpiring = 305,
-            WebhookSettingsIncomplete = 306,
-            SyslogSettingsIncomplete = 307,
-            SyslogDetectionsMissed = 308,
-            StartFailed = 400,
-            ReloadFailed = 401,
-            QueuedDetectionsDropped = 402,
-            InterfaceBindFailed = 410,
-            InterfaceMonitoringStopped = 411,
-            NoInterfacesMonitored = 412,
-            NetworkCheckFailed = 413,
-            LogWriteFailed = 420,
-            LogRotationFailed = 421,
-            EmailSendFailed = 430,
-            WebhookSendFailed = 431,
-            SyslogSendFailed = 432,
-            CommandFailed = 440,
-            PacketProcessingFailed = 450,
-            NotificationFailed = 451,
-            NamePoisonLookupFailed = 460,
+
+            IgnoreRuleInvalid = 3010,
+            LogPathInaccessible = 3030,
+            EmailSettingsIncomplete = 3040,
+            EmailRecipientsRejected = 3041,
+            ClientSecretExpiring = 3042,
+            WebhookSettingsIncomplete = 3050,
+            SyslogSettingsIncomplete = 3060,
+            SyslogDetectionsMissed = 3061,
+            CommandPathMissing = 3070,
+
+            StartFailed = 4000,
+            ServiceStoppedOnError = 4001,
+            QueuedDetectionsDropped = 4002,
+            ReloadFailed = 4010,
+            InterfaceBindFailed = 4020,
+            InterfaceMonitoringStopped = 4021,
+            NoInterfacesMonitored = 4022,
+            NetworkCheckFailed = 4023,
+            PacketProcessingFailed = 4024,
+            LogWriteFailed = 4030,
+            LogRotationFailed = 4031,
+            EmailSendFailed = 4040,
+            ClientSecretCheckFailed = 4041,
+            WebhookSendFailed = 4050,
+            SyslogSendFailed = 4060,
+            CommandFailed = 4070,
+            NamePoisonLookupFailed = 4080,
+            NotificationFailed = 4090,
         }
 
         // The event log rejects messages longer than 31,839 bytes. Leave room for the message.

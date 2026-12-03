@@ -38,7 +38,7 @@ namespace tcpTrigger
         public static string UdpPortsToInclude { get; internal set; }
         public static string UdpPortsToExclude { get; internal set; }
 
-        // The number of ports in 0-65535. Used to show the legacy port settings in event 100 only when configured.
+        // The number of ports in 0-65535. Used to show the legacy port settings in event 1010 only when configured.
         private const int AllPortsCount = 65536;
 
         public static HashSet<string> ExcludedNetworkInterfaces { get; internal set; } = new HashSet<string>();

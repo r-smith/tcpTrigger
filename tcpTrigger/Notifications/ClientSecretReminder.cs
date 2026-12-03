@@ -84,7 +84,7 @@ namespace tcpTrigger
                 Logger.WriteError(
                     "tcpTrigger failed to check for expiring Microsoft 365 client secrets."
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                    Logger.EventCode.NotificationFailed);
+                    Logger.EventCode.ClientSecretCheckFailed);
             }
 
             lock (_lock)
