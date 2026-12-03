@@ -87,8 +87,30 @@
                     </ComboBox>
                 </Grid>
 
+                <!-- How to send: to a webhook URL, or through a bot. Shown for platforms that have bots. -->
+                <Grid x:Name="SendMethodRow" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Send with"/>
+                    <Border Grid.Column="1" Style="{StaticResource SegmentGroup}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="SendWithWebhook"
+                                         Content="Webhook"
+                                         IsChecked="True"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="SendMethod_Checked"/>
+                            <RadioButton x:Name="SendWithBot"
+                                         Content="Bot"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="SendMethod_Checked"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
                 <!-- Webhook URL -->
-                <Grid>
+                <Grid x:Name="UrlRow">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -97,6 +119,30 @@
                     <controls:SecretBox x:Name="Url"
                                         MaxLength="2048"
                                         Grid.Column="1"/>
+                </Grid>
+
+                <!-- Bot token, for a bot -->
+                <Grid x:Name="TokenRow" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Bot token"/>
+                    <controls:SecretBox x:Name="Token"
+                                        MaxLength="2048"
+                                        Grid.Column="1"/>
+                </Grid>
+
+                <!-- Channel to post in, for a bot. Webex calls it a room. -->
+                <Grid x:Name="ChannelIdRow" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ChannelIdLabel" Text="Channel ID"/>
+                    <TextBox x:Name="ChannelId"
+                             MaxLength="256"
+                             Grid.Column="1"/>
                 </Grid>
 
                 <!-- Request headers, for Custom -->

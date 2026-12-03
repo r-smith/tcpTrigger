@@ -25,6 +25,9 @@ namespace tcpTrigger
         // Webex allows 7,439 bytes. This counts characters, so it's set lower to leave room for characters that take
         // more than one byte.
         private const int WebexMaxLength = 7000;
+
+        // Where a Webex bot posts its messages.
+        public const string WebexBotUrl = "https://webexapis.com/v1/messages";
         private const int TeamsMaxLength = 20000;
 
         // Returns true if the URL is an absolute http or https URL.
@@ -118,12 +121,35 @@ namespace tcpTrigger
         // line.
         public static void SendWebex(string url, string title, string message)
         {
+            PostJson(url, "Webex", new Dictionary<string, object> { ["markdown"] = GetWebexText(title, message) });
+        }
+
+        // Webex, through a bot. The message is posted to the room with the bot's token, formatted the same as a webhook.
+        public static void SendWebexBot(string token, string roomId, string title, string message)
+        {
+            Dictionary<string, object> request = new Dictionary<string, object>
+            {
+                ["roomId"] = roomId,
+                ["markdown"] = GetWebexText(title, message)
+            };
+            PostJson(WebexBotUrl, "Webex", request, GetBearerHeader(token), isBot: true);
+        }
+
+        // Returns a Webex message as Markdown, with the title in bold on its own line.
+        private static string GetWebexText(string title, string message)
+        {
             string text = message;
             if (!string.IsNullOrWhiteSpace(title))
             {
                 text = $"**{title.Trim()}**\n\n{text}";
             }
-            PostJson(url, "Webex", new Dictionary<string, object> { ["markdown"] = Shorten(text, WebexMaxLength) });
+            return Shorten(text, WebexMaxLength);
+        }
+
+        // Returns an Authorization header with the token, as most APIs take it.
+        private static Dictionary<string, string> GetBearerHeader(string token)
+        {
+            return new Dictionary<string, string> { ["Authorization"] = $"Bearer {token?.Trim()}" };
         }
 
         // Returns an Adaptive Card block with the text in one run. The title is bold and larger.
@@ -162,13 +188,16 @@ namespace tcpTrigger
             Post(url, CustomPlatform, "application/json; charset=utf-8", body, headers);
         }
 
-        private static void PostJson(string url, string platform, Dictionary<string, object> request)
+        private static void PostJson(
+            string url, string platform, Dictionary<string, object> request, Dictionary<string, string> headers = null, bool isBot = false)
         {
-            Post(url, platform, "application/json", new JavaScriptSerializer().Serialize(request), null);
+            Post(url, platform, "application/json", new JavaScriptSerializer().Serialize(request), headers, isBot);
         }
 
-        // Posts the body. If the request fails, throws an exception with the platform's error message.
-        private static void Post(string url, string platform, string contentType, string body, IEnumerable<KeyValuePair<string, string>> headers)
+        // Posts the body. If the request fails, throws an exception with the platform's error message. A bot's errors
+        // are explained in terms of its token and channel, not a webhook URL.
+        private static void Post(
+            string url, string platform, string contentType, string body, IEnumerable<KeyValuePair<string, string>> headers, bool isBot = false)
         {
             if (!IsValidUrl(url))
             {
@@ -207,7 +236,7 @@ namespace tcpTrigger
                 {
                     // The original exception isn't kept as the inner exception: its message only repeats the HTTP
                     // status, which the new message already has.
-                    throw new WebException(GetErrorMessage(platform, ReadText(response), (int)response.StatusCode), ex.Status);
+                    throw new WebException(GetErrorMessage(platform, isBot, ReadText(response), (int)response.StatusCode), ex.Status);
                 }
             }
         }
@@ -243,7 +272,7 @@ namespace tcpTrigger
 
         // Returns the platform's error message from an error response, with the HTTP status. Common errors start with
         // a plain explanation, in its own paragraph. If the response has no message, returns just the HTTP status.
-        private static string GetErrorMessage(string platform, string responseText, int statusCode)
+        private static string GetErrorMessage(string platform, bool isBot, string responseText, int statusCode)
         {
             string message = GetResponseMessage(responseText);
 
@@ -251,7 +280,7 @@ namespace tcpTrigger
             // platforms, and could point the wrong way, such as a 404 for a record the API couldn't find.
             string explanation = platform == CustomPlatform && message != null
                 ? null
-                : GetExplanation(platform, message, statusCode);
+                : GetExplanation(platform, isBot, message, statusCode);
             if (message == null)
             {
                 return explanation != null
@@ -308,8 +337,27 @@ namespace tcpTrigger
         }
 
         // Returns a plain explanation of a common error, or null for any other error.
-        private static string GetExplanation(string platform, string message, int statusCode)
+        private static string GetExplanation(string platform, bool isBot, string message, int statusCode)
         {
+            // Webex calls a channel a space, and its ID a room ID.
+            if (isBot)
+            {
+                bool isWebex = platform == "Webex";
+                switch (statusCode)
+                {
+                    case 401:
+                        return "The bot token was rejected. Check that it's complete and the bot still exists.";
+                    case 403:
+                        return isWebex
+                            ? "The bot isn't allowed to post there. Check that it's been added to the space."
+                            : "The bot isn't allowed to post there. Check that it's been added to the channel.";
+                    case 404:
+                        return isWebex
+                            ? "The room wasn't found. Check the room ID, and that the bot has been added to the space."
+                            : "The channel wasn't found. Check the channel ID, and that the bot has been added to the channel.";
+                }
+            }
+
             switch (message)
             {
                 case "no_service":

@@ -62,6 +62,9 @@ namespace tcpTrigger.GUI.Views
             SetUpVariables();
             DataContext = notification;
             Url.Password = notification.Url;
+            Token.Password = notification.Token;
+            ChannelId.Text = notification.ChannelId;
+            SendWithBot.IsChecked = notification.SendMethod == WebhookSendMethod.Bot;
             Headers.Text = WebhookInput.FormatHeaders(notification.Headers);
 
             // Only the chosen platform's text is saved. The other boxes start with the defaults, in case the
@@ -136,6 +139,17 @@ namespace tcpTrigger.GUI.Views
             UpdateForPlatform();
         }
 
+        // Switches between sending to a webhook URL and sending through a bot.
+        private void SendMethod_Checked(object sender, RoutedEventArgs e)
+        {
+            // Skip the check made while the form is created, before the rest of it exists.
+            if (VariableList == null)
+            {
+                return;
+            }
+            UpdateForPlatform();
+        }
+
         // Switches between the connection and name poison messages.
         private void MessageFor_Checked(object sender, RoutedEventArgs e)
         {
@@ -151,7 +165,13 @@ namespace tcpTrigger.GUI.Views
         private void UpdateForPlatform()
         {
             WebhookPlatform platform = GetSelectedPlatform();
-            PlatformHelp.Content = GetPlatformHelp(platform);
+            bool usesBot = GetSelectedSendMethod() == WebhookSendMethod.Bot;
+            SendMethodRow.Visibility = Models.NotificationWebhook.CanUseBot(platform) ? Visibility.Visible : Visibility.Collapsed;
+            UrlRow.Visibility = usesBot ? Visibility.Collapsed : Visibility.Visible;
+            TokenRow.Visibility = usesBot ? Visibility.Visible : Visibility.Collapsed;
+            ChannelIdRow.Visibility = usesBot ? Visibility.Visible : Visibility.Collapsed;
+            ChannelIdLabel.Text = platform == WebhookPlatform.Webex ? "Room ID" : "Channel ID";
+            PlatformHelp.Content = GetPlatformHelp(platform, usesBot);
             VariableList.Hint = platform == WebhookPlatform.Custom
                 ? "Click a variable to insert it into the request body."
                 : "Click a variable to insert it into the title or message, whichever you used last.";
@@ -182,9 +202,15 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // Returns where to get the webhook URL for the platform, and anything else to know about it.
-        private static string GetPlatformHelp(WebhookPlatform platform)
+        // Returns where to get the webhook URL or bot settings for the platform, and anything else to know about it.
+        private static string GetPlatformHelp(WebhookPlatform platform, bool usesBot)
         {
+            if (usesBot && platform == WebhookPlatform.Webex)
+            {
+                return "Create a bot at developer.webex.com and copy its access token. Add the bot to the space, then find the "
+                    + "space's room ID with List Rooms on developer.webex.com.";
+            }
+
             switch (platform)
             {
                 case WebhookPlatform.MicrosoftTeams:
@@ -240,6 +266,14 @@ namespace tcpTrigger.GUI.Views
             return WebhookPlatform.MicrosoftTeams;
         }
 
+        // Returns the selected send method. Platforms without bots always use a webhook.
+        private WebhookSendMethod GetSelectedSendMethod()
+        {
+            return SendWithBot.IsChecked == true && Models.NotificationWebhook.CanUseBot(GetSelectedPlatform())
+                ? WebhookSendMethod.Bot
+                : WebhookSendMethod.Webhook;
+        }
+
         // Sends a test message to the webhook, and shows the result. Custom sends the request body, with sample
         // values in place of the variables.
         private async void Test_Click(object sender, RoutedEventArgs e)
@@ -261,7 +295,10 @@ namespace tcpTrigger.GUI.Views
             // Read the form now. The send runs on a background thread, which can't read it. The message has sample
             // values in place of its variables.
             WebhookPlatform platform = GetSelectedPlatform();
+            bool usesBot = GetSelectedSendMethod() == WebhookSendMethod.Bot;
             string url = Url.Password.Trim();
+            string token = Token.Password.Trim();
+            string channelId = ChannelId.Text.Trim();
             List<KeyValuePair<string, string>> headers = WebhookInput.ParseHeaders(Headers.Text, out _);
             string body = WebhookInput.GetSampleBody((isNamePoison ? NamePoisonBody : Body).Text);
             string title = TemplateInput.GetSampleText((isNamePoison ? NamePoisonTitle : Title).Text);
@@ -282,7 +319,14 @@ namespace tcpTrigger.GUI.Views
             TestButton.IsEnabled = false;
             try
             {
-                await Task.Run(() => SendTest(platform, url, title, message, body, headers));
+                if (usesBot)
+                {
+                    await Task.Run(() => SendBotTest(platform, token, channelId, title, message));
+                }
+                else
+                {
+                    await Task.Run(() => SendTest(platform, url, title, message, body, headers));
+                }
                 window.ShowMessage("Test message sent", GetTestSentText(platform));
             }
             catch (Exception ex)
@@ -321,6 +365,16 @@ namespace tcpTrigger.GUI.Views
                     break;
                 case WebhookPlatform.Custom:
                     WebhookSender.SendCustom(url, body, headers);
+                    break;
+            }
+        }
+
+        private static void SendBotTest(WebhookPlatform platform, string token, string channelId, string title, string message)
+        {
+            switch (platform)
+            {
+                case WebhookPlatform.Webex:
+                    WebhookSender.SendWebexBot(token, channelId, title, message);
                     break;
             }
         }
@@ -364,7 +418,10 @@ namespace tcpTrigger.GUI.Views
             if (DataContext is Models.NotificationWebhook notification)
             {
                 notification.Platform = GetSelectedPlatform();
+                notification.SendMethod = GetSelectedSendMethod();
                 notification.Url = Url.Password.Trim();
+                notification.Token = Token.Password.Trim();
+                notification.ChannelId = ChannelId.Text.Trim();
                 notification.Title = Title.Text;
                 notification.Message = Message.Text;
                 notification.Body = Body.Text;
@@ -436,9 +493,24 @@ namespace tcpTrigger.GUI.Views
             return ValidationOutcome.ValidResult;
         }
 
-        // Checks what's needed to send anything: the URL, and for Custom, the headers.
+        // Checks what's needed to send anything: the bot token and channel ID for a bot, or the URL, and for Custom,
+        // the headers.
         private ValidationOutcome ValidateSendInputs()
         {
+            if (GetSelectedSendMethod() == WebhookSendMethod.Bot)
+            {
+                if (string.IsNullOrWhiteSpace(Token.Password))
+                {
+                    return ValidationOutcome.Invalid("Please enter the bot's access token.", Token);
+                }
+                if (string.IsNullOrWhiteSpace(ChannelId.Text))
+                {
+                    string channelName = GetSelectedPlatform() == WebhookPlatform.Webex ? "room ID" : "channel ID";
+                    return ValidationOutcome.Invalid($"Please enter the {channelName} to send notifications to.", ChannelId);
+                }
+                return ValidationOutcome.ValidResult;
+            }
+
             if (string.IsNullOrWhiteSpace(Url.Password))
             {
                 return ValidationOutcome.Invalid("Please enter the webhook URL to send notifications to.", Url);

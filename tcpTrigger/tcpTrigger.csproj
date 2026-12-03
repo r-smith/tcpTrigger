@@ -78,6 +78,7 @@
     <Compile Include="Models\SyslogFacility.cs" />
     <Compile Include="Models\SyslogProtocol.cs" />
     <Compile Include="Models\WebhookPlatform.cs" />
+    <Compile Include="Models\WebhookSendMethod.cs" />
     <Compile Include="Network\IPv4Address.cs" />
     <Compile Include="Network\IPv6Checksum.cs" />
     <Compile Include="Network\NamePoisonAnswer.cs" />

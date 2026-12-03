@@ -19,7 +19,7 @@ namespace tcpTrigger
                     + $"{Environment.NewLine}{Environment.NewLine}"
                     + $"Notification: {webhook.Name}{Environment.NewLine}"
                     + $"Platform: {GetPlatformName(webhook.Platform)}{Environment.NewLine}"
-                    + $"Server: {GetHost(webhook.Url)}{Environment.NewLine}"
+                    + $"Server: {GetHost(GetUrl(webhook))}{Environment.NewLine}"
                     + $"Source: {sourceIp}{Environment.NewLine}"
                     + $"Detections: {detections.Count}",
                     Logger.EventCode.WebhookSent);
@@ -31,7 +31,7 @@ namespace tcpTrigger
                     + $"{Environment.NewLine}{Environment.NewLine}"
                     + $"Notification: {webhook.Name}{Environment.NewLine}"
                     + $"Platform: {GetPlatformName(webhook.Platform)}{Environment.NewLine}"
-                    + $"Server: {GetHost(webhook.Url)}"
+                    + $"Server: {GetHost(GetUrl(webhook))}"
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     Logger.EventCode.WebhookSendFailed);
             }
@@ -57,6 +57,12 @@ namespace tcpTrigger
                 default:
                     return "Custom";
             }
+        }
+
+        // Returns the URL the notification is sent to. A bot sends to its platform's API.
+        public static string GetUrl(NotificationWebhook webhook)
+        {
+            return webhook.UsesBot ? WebhookSender.WebexBotUrl : webhook.Url;
         }
 
         // Returns the server in the webhook URL, for the event log. The rest of the URL isn't logged, since it
@@ -104,6 +110,9 @@ namespace tcpTrigger
                     break;
                 case WebhookPlatform.Ntfy:
                     WebhookSender.SendNtfy(webhook.Url, title, message);
+                    break;
+                case WebhookPlatform.Webex when webhook.UsesBot:
+                    WebhookSender.SendWebexBot(webhook.Token, webhook.ChannelId, title, message);
                     break;
                 case WebhookPlatform.Webex:
                     WebhookSender.SendWebex(webhook.Url, title, message);

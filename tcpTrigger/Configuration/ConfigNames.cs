@@ -43,6 +43,10 @@
         public const string WebhookPlatformWebex = "webex";
         public const string WebhookPlatformCustom = "custom";
 
+        // Values of the <sendMethod> element in webhook notifications.
+        public const string WebhookSendMethodWebhook = "webhook";
+        public const string WebhookSendMethodBot = "bot";
+
         // Values of the <protocol> element in syslog notifications.
         public const string SyslogProtocolUdp = "udp";
         public const string SyslogProtocolTcp = "tcp";

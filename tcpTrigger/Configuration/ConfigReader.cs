@@ -157,7 +157,10 @@ namespace tcpTrigger
                         {
                             Name = ReadString(node, "name"),
                             Platform = ReadWebhookPlatform(node, "platform"),
+                            SendMethod = ReadWebhookSendMethod(node, "sendMethod"),
                             Url = ReadCredential(node, "url"),
+                            Token = ReadCredential(node, "token"),
+                            ChannelId = ReadString(node, "channelId")?.Trim(),
                             Title = ReadString(node, "title"),
                             Message = ReadString(node, "message"),
                             Body = ReadString(node, "body"),
@@ -389,6 +392,23 @@ namespace tcpTrigger
             }
             throw new FormatException(
                 $"'{text}' isn't a valid way to send email. Use '{ConfigNames.EmailSendMethodSmtp}' or '{ConfigNames.EmailSendMethodMicrosoft365}'.");
+        }
+
+        // Returns the node at path as a webhook send method. A missing value is treated as a webhook URL.
+        // Throws for an unknown value.
+        private static WebhookSendMethod ReadWebhookSendMethod(XmlNode node, string path)
+        {
+            string text = ReadString(node, path)?.Trim();
+            if (string.IsNullOrEmpty(text) || string.Equals(text, ConfigNames.WebhookSendMethodWebhook, StringComparison.OrdinalIgnoreCase))
+            {
+                return WebhookSendMethod.Webhook;
+            }
+            if (string.Equals(text, ConfigNames.WebhookSendMethodBot, StringComparison.OrdinalIgnoreCase))
+            {
+                return WebhookSendMethod.Bot;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid way to send a webhook notification. Use '{ConfigNames.WebhookSendMethodWebhook}' or '{ConfigNames.WebhookSendMethodBot}'.");
         }
 
         // Returns the node at path as a syslog protocol. A missing value means UDP.

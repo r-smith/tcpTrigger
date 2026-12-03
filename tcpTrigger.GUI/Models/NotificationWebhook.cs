@@ -49,6 +49,18 @@ namespace tcpTrigger.GUI.Models
         }
 
         public WebhookPlatform Platform { get; set; }
+
+        // Some platforms can send through a bot instead of a webhook URL. A bot needs its token and the channel ID.
+        public WebhookSendMethod SendMethod { get; set; }
+        public string Token { get; set; }
+        public string ChannelId { get; set; }
+
+        // Whether the platform can send through a bot.
+        public static bool CanUseBot(WebhookPlatform platform)
+        {
+            return platform == WebhookPlatform.Webex;
+        }
+
         public string Url { get; set; }
 
         // Used by every platform except Custom. The title is optional.

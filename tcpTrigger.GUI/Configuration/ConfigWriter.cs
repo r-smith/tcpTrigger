@@ -193,7 +193,24 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("enabled", XmlConvert.ToString(webhook.IsEnabled));
             writer.WriteElementString("name", webhook.Name);
             writer.WriteElementString("platform", GetPlatformValue(webhook.Platform));
-            WriteSecret(writer, "url", webhook.Url);
+
+            // A platform that can use a bot has a send method. A bot has a token and channel ID instead of a URL.
+            bool canUseBot = NotificationWebhook.CanUseBot(webhook.Platform);
+            if (canUseBot)
+            {
+                writer.WriteElementString("sendMethod", webhook.SendMethod == WebhookSendMethod.Bot
+                    ? ConfigNames.WebhookSendMethodBot
+                    : ConfigNames.WebhookSendMethodWebhook);
+            }
+            if (canUseBot && webhook.SendMethod == WebhookSendMethod.Bot)
+            {
+                WriteSecret(writer, "token", webhook.Token);
+                writer.WriteElementString("channelId", webhook.ChannelId);
+            }
+            else
+            {
+                WriteSecret(writer, "url", webhook.Url);
+            }
 
             // Only the chosen platform's settings are written. Custom has a request body, the others a title and message.
             if (webhook.Platform == WebhookPlatform.Custom)

@@ -155,7 +155,11 @@ namespace tcpTrigger
                     case NotificationWebhook webhook:
                         sb.AppendLine("  Type: Webhook");
                         sb.AppendLine($"  Platform: {WebhookNotifier.GetPlatformName(webhook.Platform)}");
-                        sb.AppendLine($"  Server: {WebhookNotifier.GetHost(webhook.Url)}");
+                        if (webhook.UsesBot)
+                        {
+                            sb.AppendLine("  Send with: Bot");
+                        }
+                        sb.AppendLine($"  Server: {WebhookNotifier.GetHost(WebhookNotifier.GetUrl(webhook))}");
                         if (webhook.Platform != WebhookPlatform.Custom)
                         {
                             sb.AppendLine($"  Title: {webhook.Title}");

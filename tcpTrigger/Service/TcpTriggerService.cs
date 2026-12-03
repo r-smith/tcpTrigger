@@ -303,7 +303,20 @@ namespace tcpTrigger
                     }
                     return true;
                 case NotificationWebhook webhook:
-                    if (!WebhookSender.IsValidUrl(webhook.Url))
+                    if (webhook.UsesBot)
+                    {
+                        string botProblem = string.IsNullOrWhiteSpace(webhook.Token)
+                            ? "no bot token is set"
+                            : string.IsNullOrWhiteSpace(webhook.ChannelId) ? "no room ID is set" : null;
+                        if (botProblem != null)
+                        {
+                            Logger.WriteWarning(
+                                $"{name} has been disabled because {botProblem}. Update your tcpTrigger configuration with the bot's settings.",
+                                Logger.EventCode.WebhookSettingsIncomplete);
+                            return false;
+                        }
+                    }
+                    else if (!WebhookSender.IsValidUrl(webhook.Url))
                     {
                         string urlProblem = string.IsNullOrWhiteSpace(webhook.Url)
                             ? "no webhook URL is set"
