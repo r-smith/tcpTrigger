@@ -7,7 +7,7 @@
         public const string DefaultTitle = "tcpTrigger: {SOURCE_IP} probed {SENSOR_NAME}";
         public const string DefaultMessage =
             "tcpTrigger caught {SOURCE_IP} probing {SENSOR_NAME}.\r\n"
-            + "Hostname: {SOURCE_HOSTNAME}\r\n"
+            + "Hostname: {SOURCE_HOSTNAME|Unknown}\r\n"
             + "OS guess: {SOURCE_OS_GUESS}\r\n"
             + "Probed services: {DESTINATION_SERVICES}";
         public const string DefaultBody =
@@ -24,7 +24,7 @@
         public const string DefaultNamePoisonTitle = "tcpTrigger: {SOURCE_IP} answered a fake name lookup";
         public const string DefaultNamePoisonMessage =
             "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist.\r\n"
-            + "Hostname: {SOURCE_HOSTNAME}\r\n"
+            + "Hostname: {SOURCE_HOSTNAME|Unknown}\r\n"
             + "OS guess: {SOURCE_OS_GUESS}\r\n"
             + "Answered with: {ANSWERED_ADDRESS}";
         public const string DefaultNamePoisonBody =

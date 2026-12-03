@@ -18,6 +18,11 @@
                        Style="{StaticResource HintText}"
                        Margin="0,6,0,0"/>
             <WrapPanel x:Name="VariableButtons" Margin="0,6,0,0"/>
+
+            <!-- How to use default text and blocks -->
+            <TextBlock Style="{StaticResource HintText}"
+                       Margin="0,8,0,0"
+                       Text="Use {NAME|text} to show text when a variable is empty, or {?NAME}...{/NAME} to include a section only when the variable has a value."/>
         </StackPanel>
     </StackPanel>
 </UserControl>
