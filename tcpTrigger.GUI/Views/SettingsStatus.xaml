@@ -118,16 +118,15 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True"
                      VirtualizingPanel.ScrollUnit="Pixel">
-                <!-- Each row: a line under it, and no selection highlight -->
+                <!-- Each row: a line under it. The selected row is the open one. -->
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="{x:Type ListBoxItem}">
-                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="{x:Type ListBoxItem}">
                                     <Border BorderBrush="{StaticResource StatusList.Row.Border}"
-                                            BorderThickness="0,0,0,1"
-                                            Padding="4,8">
+                                            BorderThickness="0,0,0,1">
                                         <ContentPresenter/>
                                     </Border>
                                 </ControlTemplate>
@@ -136,43 +135,96 @@
                     </Style>
                 </ListBox.ItemContainerStyle>
 
-                <!-- Each row's content: icon, title, and time -->
+                <!-- Each row's content: icon, title, and time, then the details when it's open -->
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="{x:Type models:StatusEvent}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Viewbox Width="16"
-                                     Height="16"
-                                     VerticalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path x:Name="LevelIcon"
-                                          Data="{StaticResource InfoIcon}"
-                                          Stroke="{StaticResource StatusList.Icon.Information}"
-                                          StrokeThickness="1.8"
-                                          StrokeLineJoin="Round"
-                                          StrokeStartLineCap="Round"
-                                          StrokeEndLineCap="Round"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Grid.Column="1"
-                                       Text="{Binding Title}"
-                                       Foreground="{StaticResource StatusList.Title.Foreground}"
-                                       FontSize="14"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center"
-                                       Margin="12,0"/>
-                            <TextBlock Grid.Column="2"
-                                       Text="{Binding ShortTimestamp}"
-                                       Foreground="{StaticResource StatusList.Time.Foreground}"
-                                       FontSize="12"
-                                       VerticalAlignment="Center"/>
-                        </Grid>
-                        <!-- The icon shows the level. Windows startup and shutdown events use a power icon. -->
+                        <StackPanel>
+                            <!-- Clicking the open row's header closes it -->
+                            <Border x:Name="RowHeader"
+                                    Cursor="Hand"
+                                    Padding="4,8"
+                                    MouseLeftButtonDown="RowHeader_MouseLeftButtonDown">
+                                <Border.Style>
+                                    <Style TargetType="{x:Type Border}">
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource StatusList.Row.MouseOver.Background}"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Viewbox Width="16"
+                                             Height="16"
+                                             VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="LevelIcon"
+                                                  Data="{StaticResource InfoIcon}"
+                                                  Stroke="{StaticResource StatusList.Icon.Information}"
+                                                  StrokeThickness="1.8"
+                                                  StrokeLineJoin="Round"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Title}"
+                                               Foreground="{StaticResource StatusList.Title.Foreground}"
+                                               FontSize="14"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Margin="12,0"/>
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding ShortTimestamp}"
+                                               Foreground="{StaticResource StatusList.Time.Foreground}"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Details, shown when the row is open: the full message, then the event ID, time, and
+                                 Copy link. The left margin lines it up with the title. -->
+                            <Border x:Name="Details"
+                                    Background="{StaticResource StatusList.Details.Background}"
+                                    CornerRadius="4"
+                                    Padding="10,8,6,4"
+                                    Margin="32,0,4,10"
+                                    Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Message}"
+                                               Foreground="{StaticResource StatusList.Message.Text.Foreground}"
+                                               FontFamily="Consolas"
+                                               FontSize="13"
+                                               TextWrapping="Wrap"/>
+                                    <DockPanel Margin="0,8,0,0">
+                                        <Button DockPanel.Dock="Right"
+                                                Content="Copy"
+                                                Click="CopyEvent_Click"
+                                                Style="{StaticResource LinkButton}"/>
+                                        <TextBlock Foreground="{StaticResource StatusList.Time.Foreground}"
+                                                   FontSize="12"
+                                                   TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding EventLabel, Mode=OneWay}"/>
+                                            <Run Text="   "/>
+                                            <Run Text="{Binding LongTimestamp, Mode=OneWay}"/>
+                                        </TextBlock>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- The open row shows its details. The icon shows the level, and Windows startup and shutdown
+                             events use a power icon. -->
                         <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+                                <Setter TargetName="Details" Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding Level}" Value="Warning">
                                 <Setter TargetName="LevelIcon" Property="Data" Value="{StaticResource WarningIcon}"/>
                                 <Setter TargetName="LevelIcon" Property="Stroke" Value="{StaticResource StatusList.Icon.Warning}"/>
@@ -204,5 +256,14 @@
                    VerticalAlignment="Top"
                    Margin="4,14,4,0"
                    Visibility="Collapsed"/>
+
+        <!-- Shown while the events are read -->
+        <controls:Spinner x:Name="EventsSpinner"
+                          Grid.Row="3"
+                          Foreground="{StaticResource StatusList.Spinner.Foreground}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Top"
+                          Margin="0,40,0,0"
+                          Visibility="Collapsed"/>
     </Grid>
 </UserControl>

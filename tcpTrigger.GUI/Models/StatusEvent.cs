@@ -33,6 +33,12 @@ namespace tcpTrigger.GUI.Models
             }
         }
 
+        // The event ID for an open row's details, such as "Event 4050" or "Windows event 1074".
+        public string EventLabel => (IsWindowsEvent ? "Windows event " : "Event ") + EventId;
+
+        // When the event happened, in full, for an open row's details.
+        public string LongTimestamp => Timestamp.ToString("F");
+
         // The short title shown in the event's row. An event without one uses the first line of its message.
         public string Title
         {

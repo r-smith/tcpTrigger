@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using tcpTrigger.GUI.Models;
@@ -77,6 +79,7 @@ namespace tcpTrigger.GUI.Views
             StatusLogWatcher watcher = new StatusLogWatcher();
             watcher.EventReceived += statusEvent => Dispatcher.BeginInvoke(new Action(() => AddNewEvent(watcher, statusEvent)));
             _logWatcher = watcher;
+            EventsSpinner.Visibility = Visibility.Visible;
 
             List<StatusEvent> events;
             try
@@ -87,16 +90,18 @@ namespace tcpTrigger.GUI.Views
             {
                 if (_logWatcher == watcher)
                 {
+                    EventsSpinner.Visibility = Visibility.Collapsed;
                     ShowEventsMessage($"The tcpTrigger event log couldn't be read.{Environment.NewLine}{Environment.NewLine}{ex.Message}");
                 }
                 return;
             }
 
-            // Skip the events if the tab was left while reading.
+            // Skip the events if the tab was left while reading. A new read shows its own spinner.
             if (_logWatcher != watcher)
             {
                 return;
             }
+            EventsSpinner.Visibility = Visibility.Collapsed;
 
             // Events that arrived while reading are newer, so they're already at the top.
             foreach (StatusEvent statusEvent in events)
@@ -130,6 +135,47 @@ namespace tcpTrigger.GUI.Views
             {
                 _events.RemoveAt(_events.Count - 1);
             }
+        }
+
+        // Clicking the open row's header closes it. Clicking another row opens that one instead, through the
+        // list's own selection.
+        private void RowHeader_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            object statusEvent = ((FrameworkElement)sender).DataContext;
+            if (EventList.SelectedItem == statusEvent)
+            {
+                EventList.SelectedItem = null;
+                e.Handled = true;
+            }
+        }
+
+        // Copies the event's title, event ID, time, and message.
+        private async void CopyEvent_Click(object sender, RoutedEventArgs e)
+        {
+            Button button = (Button)sender;
+            StatusEvent statusEvent = (StatusEvent)button.DataContext;
+            string text = statusEvent.Title + Environment.NewLine
+                + statusEvent.EventLabel + Environment.NewLine
+                + statusEvent.LongTimestamp + Environment.NewLine
+                + Environment.NewLine
+                + statusEvent.Message;
+
+            try
+            {
+                Clipboard.SetText(text);
+            }
+            catch (ExternalException)
+            {
+                // Another program has the clipboard open.
+                SettingsWindow settingsWindow = (SettingsWindow)Window.GetWindow(this);
+                await settingsWindow.ShowMessageAsync("Unable to copy", "The clipboard is being used by another program. Try again.");
+                return;
+            }
+
+            // Show that it worked, then put the link back.
+            button.Content = "Copied";
+            await Task.Delay(1500);
+            button.Content = "Copy";
         }
 
         private void ShowEventsMessage(string text)
