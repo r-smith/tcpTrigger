@@ -152,6 +152,7 @@ namespace tcpTrigger.GUI.Configuration
                             Title = ReadString(node, "title"),
                             Message = ReadString(node, "message"),
                             Body = ReadString(node, "body"),
+                            Headers = ReadHeaders(node, "headers/header"),
                             NamePoisonTitle = ReadString(node, "namePoison/title"),
                             NamePoisonMessage = ReadString(node, "namePoison/message"),
                             NamePoisonBody = ReadString(node, "namePoison/body"),
@@ -494,6 +495,26 @@ namespace tcpTrigger.GUI.Configuration
             return credentialNode.Attributes["encrypted"]?.InnerText == "true"
                 ? StringCipher.Decrypt(credentialNode.InnerText)
                 : credentialNode.InnerText;
+        }
+
+        // Reads a Custom webhook's headers. Values are decrypted if they're encrypted. Headers without a name are skipped.
+        private static List<KeyValuePair<string, string>> ReadHeaders(XmlNode node, string path)
+        {
+            List<KeyValuePair<string, string>> headers = new List<KeyValuePair<string, string>>();
+            foreach (XmlNode header in SelectNodes(node, path))
+            {
+                string name = header.Attributes["name"]?.InnerText;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                string value = header.Attributes["encrypted"]?.InnerText == "true"
+                    ? StringCipher.Decrypt(header.InnerText)
+                    : header.InnerText;
+                headers.Add(new KeyValuePair<string, string>(name.Trim(), value));
+            }
+            return headers;
         }
 
         // Returns the text of every XML node at path, skipping empty ones.

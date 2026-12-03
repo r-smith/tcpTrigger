@@ -76,7 +76,7 @@ namespace tcpTrigger
 
                 // The values are escaped, so they're always valid inside the body's JSON strings.
                 string body = UserVariableExpansion.GetExpandedString(template ?? string.Empty, sourceIp, detections, escapeJson: true);
-                WebhookSender.SendCustom(webhook.Url, body);
+                WebhookSender.SendCustom(webhook.Url, body, webhook.Headers);
                 return;
             }
 

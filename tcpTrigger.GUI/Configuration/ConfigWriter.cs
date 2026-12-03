@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 using tcpTrigger.GUI.Models;
@@ -197,6 +198,18 @@ namespace tcpTrigger.GUI.Configuration
             // Only the chosen platform's settings are written. Custom has a request body, the others a title and message.
             if (webhook.Platform == WebhookPlatform.Custom)
             {
+                // Header values are encrypted, since they often hold API keys or tokens.
+                writer.WriteStartElement("headers");
+                foreach (KeyValuePair<string, string> header in webhook.Headers)
+                {
+                    writer.WriteStartElement("header");
+                    writer.WriteAttributeString("name", header.Key);
+                    writer.WriteAttributeString("encrypted", "true");
+                    writer.WriteString(StringCipher.Encrypt(header.Value));
+                    writer.WriteEndElement();
+                }
+                writer.WriteEndElement(); // End: headers
+
                 writer.WriteElementString("body", webhook.Body);
                 writer.WriteStartElement("namePoison");
                 writer.WriteElementString("body", webhook.NamePoisonBody);

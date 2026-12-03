@@ -127,8 +127,8 @@ namespace tcpTrigger
             };
         }
 
-        // Any other service: the body is sent as it is. Throws FormatException if the body isn't valid JSON.
-        public static void SendCustom(string url, string body)
+        // Custom: sends the body as it is, with the headers. Throws FormatException if the body isn't valid JSON.
+        public static void SendCustom(string url, string body, IEnumerable<KeyValuePair<string, string>> headers)
         {
             try
             {
@@ -140,7 +140,7 @@ namespace tcpTrigger
                     "The request body isn't valid JSON. Check that each variable that holds text is inside quotes, "
                     + "such as \"{SOURCE_HOSTNAME}\".");
             }
-            Post(url, "The webhook", "application/json; charset=utf-8", body, null);
+            Post(url, "The webhook", "application/json; charset=utf-8", body, headers);
         }
 
         private static void PostJson(string url, string platform, Dictionary<string, object> request)
@@ -149,7 +149,7 @@ namespace tcpTrigger
         }
 
         // Posts the body. If the request fails, throws an exception with the platform's error message.
-        private static void Post(string url, string platform, string contentType, string body, Dictionary<string, string> headers)
+        private static void Post(string url, string platform, string contentType, string body, IEnumerable<KeyValuePair<string, string>> headers)
         {
             if (!IsValidUrl(url))
             {
@@ -165,7 +165,7 @@ namespace tcpTrigger
             {
                 foreach (KeyValuePair<string, string> header in headers)
                 {
-                    request.Headers[header.Key] = header.Value;
+                    SetHeader(request, header.Key, header.Value);
                 }
             }
 
@@ -190,6 +190,27 @@ namespace tcpTrigger
                     // status, which the new message already has.
                     throw new WebException(GetErrorMessage(platform, ReadText(response), (int)response.StatusCode), ex.Status);
                 }
+            }
+        }
+
+        // Sets a header on the request. HttpWebRequest won't set Accept, Content-Type, or User-Agent directly, so
+        // those go through its properties.
+        private static void SetHeader(HttpWebRequest request, string name, string value)
+        {
+            switch (name.ToLowerInvariant())
+            {
+                case "accept":
+                    request.Accept = value;
+                    break;
+                case "content-type":
+                    request.ContentType = value;
+                    break;
+                case "user-agent":
+                    request.UserAgent = value;
+                    break;
+                default:
+                    request.Headers[name] = value;
+                    break;
             }
         }
 

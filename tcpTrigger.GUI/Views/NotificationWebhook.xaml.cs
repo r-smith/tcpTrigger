@@ -62,6 +62,7 @@ namespace tcpTrigger.GUI.Views
             SetUpVariables();
             DataContext = notification;
             Url.Password = notification.Url;
+            Headers.Text = WebhookInput.FormatHeaders(notification.Headers);
 
             // Only the chosen platform's text is saved. The other boxes start with the defaults, in case the
             // platform is changed.
@@ -259,6 +260,7 @@ namespace tcpTrigger.GUI.Views
             WebhookPlatform platform = GetSelectedPlatform();
             string url = Url.Password.Trim();
             string body = WebhookInput.GetSampleBody(Body.Text);
+            List<KeyValuePair<string, string>> headers = WebhookInput.ParseHeaders(Headers.Text, out _);
             string title = "tcpTrigger test message";
             string message = $"This is a test message from tcpTrigger on {Environment.MachineName}.";
 
@@ -270,7 +272,7 @@ namespace tcpTrigger.GUI.Views
             TestButton.IsEnabled = false;
             try
             {
-                await Task.Run(() => SendTest(platform, url, title, message, body));
+                await Task.Run(() => SendTest(platform, url, title, message, body, headers));
                 window.ShowMessage("Test message sent", GetTestSentText(platform));
             }
             catch (Exception ex)
@@ -285,7 +287,7 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        private static void SendTest(WebhookPlatform platform, string url, string title, string message, string body)
+        private static void SendTest(WebhookPlatform platform, string url, string title, string message, string body, List<KeyValuePair<string, string>> headers)
         {
             switch (platform)
             {
@@ -305,7 +307,7 @@ namespace tcpTrigger.GUI.Views
                     WebhookSender.SendNtfy(url, title, message);
                     break;
                 case WebhookPlatform.Custom:
-                    WebhookSender.SendCustom(url, body);
+                    WebhookSender.SendCustom(url, body, headers);
                     break;
             }
         }
@@ -351,6 +353,7 @@ namespace tcpTrigger.GUI.Views
                 notification.Title = Title.Text;
                 notification.Message = Message.Text;
                 notification.Body = Body.Text;
+                notification.Headers = WebhookInput.ParseHeaders(Headers.Text, out _) ?? new List<KeyValuePair<string, string>>();
                 notification.NamePoisonTitle = NamePoisonTitle.Text;
                 notification.NamePoisonMessage = NamePoisonMessage.Text;
                 notification.NamePoisonBody = NamePoisonBody.Text;
@@ -500,6 +503,12 @@ namespace tcpTrigger.GUI.Views
 
             if (GetSelectedPlatform() == WebhookPlatform.Custom)
             {
+                WebhookInput.ParseHeaders(Headers.Text, out string headersError);
+                if (headersError != null)
+                {
+                    return ValidationOutcome.Invalid(headersError, Headers);
+                }
+
                 if (string.IsNullOrWhiteSpace(Body.Text))
                 {
                     MessageForConnections.IsChecked = true;

@@ -1,4 +1,6 @@
-﻿namespace tcpTrigger.GUI.Models
+﻿using System.Collections.Generic;
+
+namespace tcpTrigger.GUI.Models
 {
     public class NotificationWebhook : Notification
     {
@@ -53,8 +55,9 @@
         public string Title { get; set; }
         public string Message { get; set; }
 
-        // Used by the Custom platform: the JSON request body.
+        // Used by the Custom platform: the JSON request body, and any headers to send with it.
         public string Body { get; set; }
+        public List<KeyValuePair<string, string>> Headers { get; set; } = new List<KeyValuePair<string, string>>();
 
         // Used for name poison detections, which are sent in their own messages.
         public string NamePoisonTitle { get; set; }
