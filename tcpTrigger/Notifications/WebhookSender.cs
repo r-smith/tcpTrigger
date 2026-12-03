@@ -17,6 +17,9 @@ namespace tcpTrigger
         // The longest messages each platform accepts. Longer messages are cut short to fit.
         private const int DiscordMaxLength = 2000;
         private const int GoogleChatMaxLength = 4000;
+
+        // How error messages name the Custom platform, such as "The webhook returned an error".
+        private const string CustomPlatform = "The webhook";
         private const int NtfyMaxLength = 4000;
         private const int TeamsMaxLength = 20000;
 
@@ -140,7 +143,7 @@ namespace tcpTrigger
                     "The request body isn't valid JSON. Check that each variable that holds text is inside quotes, "
                     + "such as \"{SOURCE_HOSTNAME}\".");
             }
-            Post(url, "The webhook", "application/json; charset=utf-8", body, headers);
+            Post(url, CustomPlatform, "application/json; charset=utf-8", body, headers);
         }
 
         private static void PostJson(string url, string platform, Dictionary<string, object> request)
@@ -227,7 +230,12 @@ namespace tcpTrigger
         private static string GetErrorMessage(string platform, string responseText, int statusCode)
         {
             string message = GetResponseMessage(responseText);
-            string explanation = GetExplanation(platform, message, statusCode);
+
+            // A custom service's own message is shown as it is. tcpTrigger's explanations are written for the built-in
+            // platforms, and could point the wrong way, such as a 404 for a record the API couldn't find.
+            string explanation = platform == CustomPlatform && message != null
+                ? null
+                : GetExplanation(platform, message, statusCode);
             if (message == null)
             {
                 return explanation != null
@@ -302,6 +310,18 @@ namespace tcpTrigger
             {
                 return "The workflow only accepts requests from signed-in people. Create it from the "
                     + "\"Send webhook alerts to a channel\" template, which accepts any request sent to its URL.";
+            }
+
+            if (platform == CustomPlatform)
+            {
+                switch (statusCode)
+                {
+                    case 401:
+                    case 403:
+                        return "Access was denied. Check the URL, and any headers the service needs, such as Authorization.";
+                    case 404:
+                        return "Nothing was found at the URL. Check that it's correct.";
+                }
             }
 
             switch (statusCode)
