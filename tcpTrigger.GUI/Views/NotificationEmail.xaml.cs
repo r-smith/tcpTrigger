@@ -466,7 +466,7 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter an SMTP server address for sending notifications.", Server);
             }
 
-            if (!PortList.IsValidPort(Port.Text))
+            if (!PortList.IsValidServerPort(Port.Text))
             {
                 return ValidationOutcome.Invalid(
                     $"Please enter a valid port number.{Environment.NewLine}{Environment.NewLine}"

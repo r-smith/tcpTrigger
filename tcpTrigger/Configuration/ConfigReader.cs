@@ -9,7 +9,10 @@ namespace tcpTrigger
     // Reads the current format, then the legacy format.
     internal static class ConfigReader
     {
-        private const string AllPorts = "1-65535";
+        private const string AllPorts = "0-65535";
+
+        // How earlier versions wrote "all ports". A config with this list now watches every port, including 0.
+        private const string LegacyAllPorts = "1-65535";
 
         // The XML node path currently being read from the configuration file.
         // Used to say which node caused an error when the file can't be parsed.
@@ -227,7 +230,7 @@ namespace tcpTrigger
             if (Settings.IsDetectTcpEnabled)
             {
                 Settings.TcpPortsToInclude = ReadString(xd, ConfigNames.MonitoredPortsTcpInclude);
-                if (string.IsNullOrWhiteSpace(Settings.TcpPortsToInclude))
+                if (IsAllPorts(Settings.TcpPortsToInclude))
                 {
                     Settings.TcpPortsToInclude = AllPorts;
                 }
@@ -243,7 +246,7 @@ namespace tcpTrigger
             if (Settings.IsDetectUdpEnabled)
             {
                 Settings.UdpPortsToInclude = ReadString(xd, ConfigNames.MonitoredPortsUdpInclude);
-                if (string.IsNullOrWhiteSpace(Settings.UdpPortsToInclude))
+                if (IsAllPorts(Settings.UdpPortsToInclude))
                 {
                     Settings.UdpPortsToInclude = AllPorts;
                 }
@@ -566,6 +569,12 @@ namespace tcpTrigger
                 elementPath = "/" + n.Name + elementPath;
             }
             return elementPath + "/" + path;
+        }
+
+        // Returns true if a legacy include list means all ports: empty, or the "all ports" that earlier versions wrote.
+        private static bool IsAllPorts(string portList)
+        {
+            return string.IsNullOrWhiteSpace(portList) || portList.Trim() == LegacyAllPorts;
         }
 
         // Parses a comma-separated list of ports and port ranges, such as "22,80,8000-8100".

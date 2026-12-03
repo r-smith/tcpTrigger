@@ -14,12 +14,17 @@ namespace tcpTrigger.GUI.Configuration
         // such as "22, 3389, 8080".
         private const int MaxPortsLengthInName = 40;
 
+        // How earlier versions wrote "all ports". A config with this list now watches every port, including 0.
+        private const string LegacyAllPorts = "1-65535";
+
         // `protocol` is "tcp" or "udp". An empty include list means all ports.
         // Returns null if the lists didn't leave out any ports.
         // Throws FormatException if a list isn't valid.
         public static IgnoreRule ToIgnoreRule(string protocol, string include, string exclude)
         {
-            bool isAllPorts = string.IsNullOrWhiteSpace(include) || PortList.Format(include) == PortList.AllPorts;
+            bool isAllPorts = string.IsNullOrWhiteSpace(include)
+                || PortList.Format(include) == PortList.AllPorts
+                || PortList.Format(include) == LegacyAllPorts;
             bool[] watched = PortList.GetIncludedPorts(isAllPorts ? PortList.AllPorts : include);
             bool[] excluded = PortList.GetIncludedPorts(exclude);
 

@@ -292,6 +292,7 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
+                                            <!-- The port. ICMP and name poison have no ports. -->
                                             <TextBlock Text="{Binding DestinationPort}"
                                                        Foreground="{StaticResource Monitor.Port.Foreground}"
                                                        FontFamily="Consolas"
@@ -300,7 +301,10 @@
                                                 <TextBlock.Style>
                                                     <Style TargetType="{x:Type TextBlock}">
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding DestinationPort}" Value="0">
+                                                            <DataTrigger Binding="{Binding Type}" Value="ICMP">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoison">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>

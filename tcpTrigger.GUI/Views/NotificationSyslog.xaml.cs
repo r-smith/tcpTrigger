@@ -185,7 +185,7 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter the address of the syslog server to send detections to.", Server);
             }
 
-            if (!PortList.IsValidPort(Port.Text))
+            if (!PortList.IsValidServerPort(Port.Text))
             {
                 return ValidationOutcome.Invalid(
                     $"Please enter a valid port number.{Environment.NewLine}{Environment.NewLine}"

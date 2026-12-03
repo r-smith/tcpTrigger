@@ -7,9 +7,12 @@ namespace tcpTrigger.GUI.Validation
     // Used for both TCP and UDP.
     internal static class PortList
     {
-        public const string AllPorts = "1-65535";
-        public const int MinPort = 1;
+        public const string AllPorts = "0-65535";
+        public const int MinPort = 0;
         public const int MaxPort = 65535;
+
+        // The lowest port a server can listen on, such as a mail server.
+        private const int MinServerPort = 1;
 
         // Returns the port list in a consistent format: sorted, duplicates removed,
         // and consecutive ports collapsed into ranges. Throws FormatException if the list is invalid.
@@ -85,6 +88,12 @@ namespace tcpTrigger.GUI.Validation
         public static bool IsValidPort(string port)
         {
             return TryParsePort(port, out _);
+        }
+
+        // A server's port, such as a mail server's, can't be 0.
+        public static bool IsValidServerPort(string port)
+        {
+            return TryParsePort(port, out int number) && number >= MinServerPort;
         }
 
         // A port range is two ports separated by a hyphen, with the second port higher.
