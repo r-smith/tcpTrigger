@@ -248,21 +248,35 @@ namespace tcpTrigger.GUI.Views
         // values in place of the variables.
         private async void Test_Click(object sender, RoutedEventArgs e)
         {
+            // The test sends the message the switch shows: for connections or for name poison.
             EditorWindow window = (EditorWindow)Window.GetWindow(this);
+            bool isNamePoison = MessageForNamePoison.IsChecked == true;
             ValidationOutcome validation = ValidateSendInputs();
+            if (validation.IsValid)
+            {
+                validation = ValidateMessage(isNamePoison);
+            }
             if (!validation.IsValid)
             {
                 window.ShowErrorDialog(validation);
                 return;
             }
 
-            // Read the form now. The send runs on a background thread, which can't read it.
+            // Read the form now. The send runs on a background thread, which can't read it. The message has sample
+            // values in place of its variables.
             WebhookPlatform platform = GetSelectedPlatform();
             string url = Url.Password.Trim();
-            string body = WebhookInput.GetSampleBody(Body.Text);
             List<KeyValuePair<string, string>> headers = WebhookInput.ParseHeaders(Headers.Text, out _);
-            string title = "tcpTrigger test message";
-            string message = $"This is a test message from tcpTrigger on {Environment.MachineName}.";
+            string body = WebhookInput.GetSampleBody((isNamePoison ? NamePoisonBody : Body).Text);
+            string title = WebhookInput.GetSampleText((isNamePoison ? NamePoisonTitle : Title).Text);
+            string message = WebhookInput.GetSampleText((isNamePoison ? NamePoisonMessage : Message).Text);
+
+            // Mark it as a test, so it isn't mistaken for a real detection.
+            message = "[Test] " + message;
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                title = "[Test] " + title;
+            }
 
             // Keep the button's width while it shows the shorter "Sending..." text.
             object buttonContent = TestButton.Content;
@@ -381,42 +395,25 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter a notification name.", FriendlyName);
             }
 
-            ValidationOutcome sendValidation = ValidateSendInputs();
-            if (!sendValidation.IsValid)
+            ValidationOutcome validation = ValidateSendInputs();
+            if (!validation.IsValid)
             {
-                return sendValidation;
+                return validation;
             }
 
-            // A box that fails is shown first, so it can get the focus.
-            bool isCustom = GetSelectedPlatform() == WebhookPlatform.Custom;
-            if (!isCustom && string.IsNullOrWhiteSpace(Message.Text))
+            validation = ValidateMessage(isNamePoison: false);
+            if (!validation.IsValid)
             {
-                MessageForConnections.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter a message to send for notifications.", Message);
+                return validation;
             }
 
-            if (_isNamePoisonEnabled && !isCustom && string.IsNullOrWhiteSpace(NamePoisonMessage.Text))
+            if (_isNamePoisonEnabled)
             {
-                MessageForNamePoison.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter a message to send for name poison detections.", NamePoisonMessage);
-            }
-
-            if (_isNamePoisonEnabled && isCustom && string.IsNullOrWhiteSpace(NamePoisonBody.Text))
-            {
-                MessageForNamePoison.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter a request body to send for name poison detections.", NamePoisonBody);
-            }
-
-            ValidationOutcome templateValidation = ValidateTemplates(isCustom);
-            if (!templateValidation.IsValid)
-            {
-                return templateValidation;
-            }
-
-            if (_isNamePoisonEnabled && isCustom && !WebhookInput.IsValidBody(NamePoisonBody.Text))
-            {
-                MessageForNamePoison.IsChecked = true;
-                return ValidationOutcome.Invalid(s_invalidBodyText, NamePoisonBody);
+                validation = ValidateMessage(isNamePoison: true);
+                if (!validation.IsValid)
+                {
+                    return validation;
+                }
             }
 
             if (!EmailInput.IsValidRateLimit(RateLimitSeconds.Text))
@@ -438,57 +435,7 @@ namespace tcpTrigger.GUI.Views
             return ValidationOutcome.ValidResult;
         }
 
-        // Checks the inputs needed to send: the URL, and for Custom, the request body.
-        // Checks the boxes the platform uses for mistakes, such as an unknown variable or a block with no end:
-        // the title and message, or for Custom the request body. The name poison ones are only checked when name
-        // poisoning is checked.
-        private ValidationOutcome ValidateTemplates(bool isCustom)
-        {
-            List<(TextBox Box, string Field, RadioButton Message)> templates = new List<(TextBox, string, RadioButton)>();
-            if (isCustom)
-            {
-                templates.Add((Body, "request body", MessageForConnections));
-            }
-            else
-            {
-                templates.Add((Title, "title", MessageForConnections));
-                templates.Add((Message, "message", MessageForConnections));
-            }
-
-            if (_isNamePoisonEnabled && isCustom)
-            {
-                templates.Add((NamePoisonBody, "name poison request body", MessageForNamePoison));
-            }
-            else if (_isNamePoisonEnabled)
-            {
-                templates.Add((NamePoisonTitle, "name poison title", MessageForNamePoison));
-                templates.Add((NamePoisonMessage, "name poison message", MessageForNamePoison));
-            }
-
-            foreach ((TextBox box, string field, RadioButton message) in templates)
-            {
-                ValidationOutcome outcome = ValidateTemplate(box, field, message);
-                if (!outcome.IsValid)
-                {
-                    return outcome;
-                }
-            }
-            return ValidationOutcome.ValidResult;
-        }
-
-        // Checks one box for mistakes. If it has one, its message is shown first, so the box can get the focus.
-        private static ValidationOutcome ValidateTemplate(TextBox box, string field, RadioButton message)
-        {
-            string mistake = TemplateInput.FindBatchMistake(box.Text, field);
-            if (mistake == null)
-            {
-                return ValidationOutcome.ValidResult;
-            }
-
-            message.IsChecked = true;
-            return ValidationOutcome.Invalid(mistake, box);
-        }
-
+        // Checks what's needed to send anything: the URL, and for Custom, the headers.
         private ValidationOutcome ValidateSendInputs()
         {
             if (string.IsNullOrWhiteSpace(Url.Password))
@@ -508,27 +455,67 @@ namespace tcpTrigger.GUI.Views
                 {
                     return ValidationOutcome.Invalid(headersError, Headers);
                 }
-
-                if (string.IsNullOrWhiteSpace(Body.Text))
-                {
-                    MessageForConnections.IsChecked = true;
-                    return ValidationOutcome.Invalid("Please enter a request body to send for notifications.", Body);
-                }
-
-                ValidationOutcome templateValidation = ValidateTemplate(Body, "request body", MessageForConnections);
-                if (!templateValidation.IsValid)
-                {
-                    return templateValidation;
-                }
-
-                if (!WebhookInput.IsValidBody(Body.Text))
-                {
-                    MessageForConnections.IsChecked = true;
-                    return ValidationOutcome.Invalid(s_invalidBodyText, Body);
-                }
             }
 
             return ValidationOutcome.ValidResult;
+        }
+
+        // Checks one message: for connections or for name poison. For Custom, that's the request body, which must be
+        // valid JSON. For other platforms, it's the title, which is optional, and the message. Both are checked for
+        // mistakes, such as an unknown variable or a block with no end.
+        private ValidationOutcome ValidateMessage(bool isNamePoison)
+        {
+            RadioButton messageFor = isNamePoison ? MessageForNamePoison : MessageForConnections;
+            string fieldPrefix = isNamePoison ? "name poison " : string.Empty;
+            string sentFor = isNamePoison ? "name poison detections" : "notifications";
+
+            if (GetSelectedPlatform() == WebhookPlatform.Custom)
+            {
+                TextBox body = isNamePoison ? NamePoisonBody : Body;
+                if (string.IsNullOrWhiteSpace(body.Text))
+                {
+                    return Invalid(messageFor, $"Please enter a request body to send for {sentFor}.", body);
+                }
+
+                string bodyMistake = TemplateInput.FindBatchMistake(body.Text, fieldPrefix + "request body");
+                if (bodyMistake != null)
+                {
+                    return Invalid(messageFor, bodyMistake, body);
+                }
+
+                if (!WebhookInput.IsValidBody(body.Text))
+                {
+                    return Invalid(messageFor, s_invalidBodyText, body);
+                }
+                return ValidationOutcome.ValidResult;
+            }
+
+            TextBox title = isNamePoison ? NamePoisonTitle : Title;
+            TextBox message = isNamePoison ? NamePoisonMessage : Message;
+            if (string.IsNullOrWhiteSpace(message.Text))
+            {
+                return Invalid(messageFor, $"Please enter a message to send for {sentFor}.", message);
+            }
+
+            string titleMistake = TemplateInput.FindBatchMistake(title.Text, fieldPrefix + "title");
+            if (titleMistake != null)
+            {
+                return Invalid(messageFor, titleMistake, title);
+            }
+
+            string messageMistake = TemplateInput.FindBatchMistake(message.Text, fieldPrefix + "message");
+            if (messageMistake != null)
+            {
+                return Invalid(messageFor, messageMistake, message);
+            }
+            return ValidationOutcome.ValidResult;
+        }
+
+        // Shows the message the box belongs to, so the box can get the focus, and returns the problem.
+        private static ValidationOutcome Invalid(RadioButton messageFor, string text, TextBox box)
+        {
+            messageFor.IsChecked = true;
+            return ValidationOutcome.Invalid(text, box);
         }
     }
 }

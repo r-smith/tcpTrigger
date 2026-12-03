@@ -143,19 +143,6 @@
                                     Margin="0,7,0,0"/>
                 </Grid>
 
-                <!-- Test message -->
-                <Grid Margin="0,14,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Button x:Name="TestButton"
-                            Grid.Column="1"
-                            Content="Send test message"
-                            Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Left"
-                            Click="Test_Click"/>
-                </Grid>
             </StackPanel>
 
             <!-- Message content -->
@@ -360,6 +347,20 @@
                     <controls:VariablePicker x:Name="VariableList"
                                              Grid.Column="1"
                                              Margin="0,8,0,0"/>
+                </Grid>
+
+                <!-- Test message: sends the message that's shown, with sample values -->
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="TestButton"
+                            Grid.Column="1"
+                            Content="Send test message"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalAlignment="Left"
+                            Click="Test_Click"/>
                 </Grid>
             </StackPanel>
 

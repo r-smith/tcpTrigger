@@ -34,6 +34,12 @@ namespace tcpTrigger.GUI.Validation
             return TemplateEngine.Expand(body, name => s_sampleValues.TryGetValue(name, out string value) ? EscapeJson(value) : null);
         }
 
+        // Returns the text with sample values in place of the variables, for a test message.
+        public static string GetSampleText(string text)
+        {
+            return TemplateEngine.Expand(text, name => s_sampleValues.TryGetValue(name, out string value) ? value : null);
+        }
+
         // Escapes the text so it's safe inside a JSON string.
         private static string EscapeJson(string text)
         {
