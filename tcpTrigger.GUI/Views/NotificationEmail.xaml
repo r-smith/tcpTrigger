@@ -285,19 +285,6 @@
                              Grid.Column="1"/>
                 </Grid>
 
-                <!-- Test email -->
-                <Grid Margin="0,14,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Button x:Name="TestButton"
-                            Grid.Column="1"
-                            Content="Send test email"
-                            Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Left"
-                            Click="Test_Click"/>
-                </Grid>
             </StackPanel>
 
             <!-- Message content -->
@@ -427,6 +414,20 @@
                                              Grid.Column="1"
                                              Margin="0,8,0,0"
                                              Hint="Click a variable to insert it into the subject or body, whichever you used last."/>
+                </Grid>
+
+                <!-- Test email: sends the message that's shown, with sample values -->
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="TestButton"
+                            Grid.Column="1"
+                            Content="Send test email"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalAlignment="Left"
+                            Click="Test_Click"/>
                 </Grid>
             </StackPanel>
 

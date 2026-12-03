@@ -1,10 +1,29 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace tcpTrigger.GUI.Validation
 {
-    // Checks notification templates for mistakes, with the same rules the service uses to fill them in.
+    // Helpers for notification templates, using the service's template engine:
+    //   - Checks a template for mistakes, such as an unknown variable or a block with no end.
+    //   - Fills in a template with sample values, for test messages.
     internal static class TemplateInput
     {
+        // Sample values for the variables, used for test messages and to check a webhook's request body.
+        private static readonly Dictionary<string, string> s_sampleValues = new Dictionary<string, string>
+        {
+            ["SENSOR_NAME"] = Environment.MachineName,
+            ["SOURCE_IP"] = "192.0.2.219",
+            ["SOURCE_HOSTNAME"] = "test-host",
+            ["SOURCE_OS_GUESS"] = "Windows",
+            ["DESTINATION_IP"] = "192.0.2.10",
+            ["DESTINATION_MAC"] = "00-00-5E-00-53-01",
+            ["DESTINATION_SERVICES"] = "tcp:445",
+            ["DETECTION_TYPE"] = "Connection",
+            ["DETECTION_COUNT"] = "1",
+            ["LOOKUP_NAME"] = "fs-backup02",
+            ["ANSWERED_ADDRESS"] = "192.0.2.219"
+        };
+
         // Variables the service fills in for an email or a webhook.
         private static readonly string[] s_batchVariables =
         {
@@ -31,6 +50,23 @@ namespace tcpTrigger.GUI.Validation
         public static string FindCommandMistake(string template, string field)
         {
             return Describe(TemplateEngine.FindMistake(template, name => Array.IndexOf(s_commandVariables, name) >= 0), field);
+        }
+
+        // Returns the text with sample values in place of the variables, for a test message.
+        public static string GetSampleText(string text)
+        {
+            return TemplateEngine.Expand(text, GetSampleValue);
+        }
+
+        // Returns a variable's sample value, or null if there's no variable by that name.
+        public static string GetSampleValue(string name)
+        {
+            // A log line like the service writes, with the current time.
+            if (name == "DETECTION_LOG")
+            {
+                return $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  Tried connecting to TCP port 445 on 192.0.2.10";
+            }
+            return s_sampleValues.TryGetValue(name, out string value) ? value : null;
         }
 
         private static string Describe(string mistake, string field)

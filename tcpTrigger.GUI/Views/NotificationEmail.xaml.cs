@@ -195,11 +195,17 @@ namespace tcpTrigger.GUI.Views
             return EmailSecurity.None;
         }
 
-        // Sends a test email with the connection and address settings on the form, and shows the result.
+        // Sends a test email with the settings on the form, and shows the result. The test sends the message the
+        // switch shows: for connections or for name poison.
         private async void Test_Click(object sender, RoutedEventArgs e)
         {
             EditorWindow window = (EditorWindow)Window.GetWindow(this);
+            bool isNamePoison = MessageForNamePoison.IsChecked == true;
             ValidationOutcome validation = ValidateSendInputs();
+            if (validation.IsValid)
+            {
+                validation = ValidateMessage(isNamePoison);
+            }
             if (!validation.IsValid)
             {
                 window.ShowErrorDialog(validation);
@@ -225,7 +231,7 @@ namespace tcpTrigger.GUI.Views
             TestButton.IsEnabled = false;
             try
             {
-                using (MailMessage message = CreateTestMessage())
+                using (MailMessage message = CreateTestMessage(isNamePoison))
                 {
                     // Microsoft 365 doesn't report rejected recipients when sending.
                     List<string> rejected;
@@ -269,8 +275,9 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // The test email. Its subject and body are fixed, because the variables need a detection.
-        private MailMessage CreateTestMessage()
+        // The test email: the subject and body with sample values in place of the variables. Both are marked as a
+        // test, so it isn't mistaken for a real detection.
+        private MailMessage CreateTestMessage(bool isNamePoison)
         {
             string fromAddress = FromAddress.Text.Trim();
             MailMessage message = new MailMessage
@@ -278,8 +285,8 @@ namespace tcpTrigger.GUI.Views
                 From = string.IsNullOrWhiteSpace(FromDisplayName.Text)
                     ? new MailAddress(fromAddress)
                     : new MailAddress(fromAddress, FromDisplayName.Text.Trim()),
-                Subject = "tcpTrigger test email",
-                Body = $"This is a test email from tcpTrigger on {Environment.MachineName}."
+                Subject = "[Test] " + TemplateInput.GetSampleText((isNamePoison ? NamePoisonSubject : Subject).Text),
+                Body = "[Test] " + TemplateInput.GetSampleText((isNamePoison ? NamePoisonBody : Body).Text)
             };
             foreach (string recipient in EmailInput.ParseRecipients(Recipients.Text))
             {
@@ -369,41 +376,25 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter a notification name.", FriendlyName);
             }
 
-            ValidationOutcome sendValidation = ValidateSendInputs();
-            if (!sendValidation.IsValid)
+            ValidationOutcome validation = ValidateSendInputs();
+            if (!validation.IsValid)
             {
-                return sendValidation;
+                return validation;
             }
 
-            // A box that fails is shown first, so it can get the focus.
-            if (string.IsNullOrWhiteSpace(Subject.Text))
+            validation = ValidateMessage(isNamePoison: false);
+            if (!validation.IsValid)
             {
-                MessageForConnections.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter an email subject to use for sent notifications.", Subject);
+                return validation;
             }
 
-            if (string.IsNullOrWhiteSpace(Body.Text))
+            if (_isNamePoisonEnabled)
             {
-                MessageForConnections.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter an email body to use for sent notifications.", Body);
-            }
-
-            if (_isNamePoisonEnabled && string.IsNullOrWhiteSpace(NamePoisonSubject.Text))
-            {
-                MessageForNamePoison.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter an email subject to use for name poison detections.", NamePoisonSubject);
-            }
-
-            if (_isNamePoisonEnabled && string.IsNullOrWhiteSpace(NamePoisonBody.Text))
-            {
-                MessageForNamePoison.IsChecked = true;
-                return ValidationOutcome.Invalid("Please enter an email body to use for name poison detections.", NamePoisonBody);
-            }
-
-            ValidationOutcome templateValidation = ValidateTemplates();
-            if (!templateValidation.IsValid)
-            {
-                return templateValidation;
+                validation = ValidateMessage(isNamePoison: true);
+                if (!validation.IsValid)
+                {
+                    return validation;
+                }
             }
 
             if (!EmailInput.IsValidRateLimit(RateLimitSeconds.Text))
@@ -425,32 +416,45 @@ namespace tcpTrigger.GUI.Views
             return ValidationOutcome.ValidResult;
         }
 
-        // Checks the subjects and bodies for mistakes, such as an unknown variable or a block with no end. The
-        // name poison ones are only checked when name poisoning is checked.
-        private ValidationOutcome ValidateTemplates()
+        // Checks one message: for connections or for name poison. The subject and body are required, and both are
+        // checked for mistakes, such as an unknown variable or a block with no end.
+        private ValidationOutcome ValidateMessage(bool isNamePoison)
         {
-            List<(TextBox Box, string Field, RadioButton Message)> templates = new List<(TextBox, string, RadioButton)>
+            RadioButton messageFor = isNamePoison ? MessageForNamePoison : MessageForConnections;
+            TextBox subject = isNamePoison ? NamePoisonSubject : Subject;
+            TextBox body = isNamePoison ? NamePoisonBody : Body;
+            string fieldPrefix = isNamePoison ? "name poison " : string.Empty;
+            string usedFor = isNamePoison ? "name poison detections" : "sent notifications";
+
+            if (string.IsNullOrWhiteSpace(subject.Text))
             {
-                (Subject, "email subject", MessageForConnections),
-                (Body, "email body", MessageForConnections)
-            };
-            if (_isNamePoisonEnabled)
-            {
-                templates.Add((NamePoisonSubject, "name poison email subject", MessageForNamePoison));
-                templates.Add((NamePoisonBody, "name poison email body", MessageForNamePoison));
+                return Invalid(messageFor, $"Please enter an email subject to use for {usedFor}.", subject);
             }
 
-            foreach ((TextBox box, string field, RadioButton message) in templates)
+            if (string.IsNullOrWhiteSpace(body.Text))
             {
-                string mistake = TemplateInput.FindBatchMistake(box.Text, field);
-                if (mistake != null)
-                {
-                    // Show the box's message first, so the box can get the focus.
-                    message.IsChecked = true;
-                    return ValidationOutcome.Invalid(mistake, box);
-                }
+                return Invalid(messageFor, $"Please enter an email body to use for {usedFor}.", body);
+            }
+
+            string subjectMistake = TemplateInput.FindBatchMistake(subject.Text, fieldPrefix + "email subject");
+            if (subjectMistake != null)
+            {
+                return Invalid(messageFor, subjectMistake, subject);
+            }
+
+            string bodyMistake = TemplateInput.FindBatchMistake(body.Text, fieldPrefix + "email body");
+            if (bodyMistake != null)
+            {
+                return Invalid(messageFor, bodyMistake, body);
             }
             return ValidationOutcome.ValidResult;
+        }
+
+        // Shows the message the box belongs to, so the box can get the focus, and returns the problem.
+        private static ValidationOutcome Invalid(RadioButton messageFor, string text, TextBox box)
+        {
+            messageFor.IsChecked = true;
+            return ValidationOutcome.Invalid(text, box);
         }
 
         // Checks the inputs needed to send an email: the connection settings, recipients, and from address.

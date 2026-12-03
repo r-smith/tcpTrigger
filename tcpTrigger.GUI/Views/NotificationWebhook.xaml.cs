@@ -268,8 +268,8 @@ namespace tcpTrigger.GUI.Views
             string url = Url.Password.Trim();
             List<KeyValuePair<string, string>> headers = WebhookInput.ParseHeaders(Headers.Text, out _);
             string body = WebhookInput.GetSampleBody((isNamePoison ? NamePoisonBody : Body).Text);
-            string title = WebhookInput.GetSampleText((isNamePoison ? NamePoisonTitle : Title).Text);
-            string message = WebhookInput.GetSampleText((isNamePoison ? NamePoisonMessage : Message).Text);
+            string title = TemplateInput.GetSampleText((isNamePoison ? NamePoisonTitle : Title).Text);
+            string message = TemplateInput.GetSampleText((isNamePoison ? NamePoisonMessage : Message).Text);
 
             // Mark it as a test, so it isn't mistaken for a real detection.
             message = "[Test] " + message;
