@@ -58,7 +58,7 @@ namespace tcpTrigger.GUI.Models
         // Whether the platform can send through a bot.
         public static bool CanUseBot(WebhookPlatform platform)
         {
-            return platform == WebhookPlatform.Webex;
+            return platform == WebhookPlatform.Slack || platform == WebhookPlatform.Webex;
         }
 
         public string Url { get; set; }

@@ -17,18 +17,19 @@ namespace tcpTrigger
         // The longest messages each platform accepts. Longer messages are cut short to fit.
         private const int DiscordMaxLength = 2000;
         private const int GoogleChatMaxLength = 4000;
-
-        // How error messages name the Custom platform, such as "The webhook returned an error".
-        private const string CustomPlatform = "The webhook";
         private const int NtfyMaxLength = 4000;
+        private const int TeamsMaxLength = 20000;
 
         // Webex allows 7,439 bytes. This counts characters, so it's set lower to leave room for characters that take
         // more than one byte.
         private const int WebexMaxLength = 7000;
 
-        // Where a Webex bot posts its messages.
+        // How error messages name the Custom platform, such as "The webhook returned an error".
+        private const string CustomPlatform = "The webhook";
+
+        // Where each platform's bot posts its messages.
+        public const string SlackBotUrl = "https://slack.com/api/chat.postMessage";
         public const string WebexBotUrl = "https://webexapis.com/v1/messages";
-        private const int TeamsMaxLength = 20000;
 
         // Returns true if the URL is an absolute http or https URL.
         public static bool IsValidUrl(string url)
@@ -73,12 +74,62 @@ namespace tcpTrigger
         // Slack, and Slack-compatible webhooks such as Mattermost and Rocket.Chat.
         public static void SendSlack(string url, string title, string message)
         {
+            PostJson(url, "Slack", new Dictionary<string, object> { ["text"] = GetSlackText(title, message) });
+        }
+
+        // Slack, through a bot. The message is posted to the channel with the bot's token, formatted the same as a
+        // webhook. Slack answers errors with HTTP 200 and "ok": false, so the response is checked.
+        public static void SendSlackBot(string token, string channelId, string title, string message)
+        {
+            Dictionary<string, object> request = new Dictionary<string, object>
+            {
+                ["channel"] = channelId,
+                ["text"] = GetSlackText(title, message)
+            };
+            string response = PostJson(SlackBotUrl, "Slack", request, GetBearerHeader(token), isBot: true);
+
+            string error = GetSlackError(response);
+            if (error != null)
+            {
+                string explanation = GetExplanation("Slack", true, error, 200);
+                throw new WebException(explanation != null
+                    ? $"Slack returned an error: {explanation}{Environment.NewLine}{Environment.NewLine}{error}"
+                    : $"Slack returned an error: {error}");
+            }
+        }
+
+        // Returns a Slack message, with the title in bold on its own line.
+        private static string GetSlackText(string title, string message)
+        {
             string text = EscapeSlack(message);
             if (!string.IsNullOrWhiteSpace(title))
             {
                 text = $"*{EscapeSlack(title.Trim())}*\n{text}";
             }
-            PostJson(url, "Slack", new Dictionary<string, object> { ["text"] = text });
+            return text;
+        }
+
+        // Returns the error in a Slack API response, such as "channel_not_found", or null if it succeeded:
+        //   {"ok": false, "error": "channel_not_found"}
+        private static string GetSlackError(string responseText)
+        {
+            Dictionary<string, object> json;
+            try
+            {
+                json = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(responseText);
+            }
+            catch (Exception)
+            {
+                return "The response from Slack wasn't valid JSON.";
+            }
+
+            if (json != null && json.TryGetValue("ok", out object ok) && ok is bool isOk && isOk)
+            {
+                return null;
+            }
+            return json != null && json.TryGetValue("error", out object error) && error is string errorText
+                ? errorText
+                : "Slack didn't say what went wrong.";
         }
 
         public static void SendDiscord(string url, string title, string message)
@@ -188,15 +239,15 @@ namespace tcpTrigger
             Post(url, CustomPlatform, "application/json; charset=utf-8", body, headers);
         }
 
-        private static void PostJson(
+        private static string PostJson(
             string url, string platform, Dictionary<string, object> request, Dictionary<string, string> headers = null, bool isBot = false)
         {
-            Post(url, platform, "application/json", new JavaScriptSerializer().Serialize(request), headers, isBot);
+            return Post(url, platform, "application/json", new JavaScriptSerializer().Serialize(request), headers, isBot);
         }
 
-        // Posts the body. If the request fails, throws an exception with the platform's error message. A bot's errors
-        // are explained in terms of its token and channel, not a webhook URL.
-        private static void Post(
+        // Posts the body and returns the response. If the request fails, throws an exception with the platform's error
+        // message. A bot's errors are explained in terms of its token and channel, not a webhook URL.
+        private static string Post(
             string url, string platform, string contentType, string body, IEnumerable<KeyValuePair<string, string>> headers, bool isBot = false)
         {
             if (!IsValidUrl(url))
@@ -225,9 +276,10 @@ namespace tcpTrigger
 
             try
             {
-                using (request.GetResponse())
+                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
                 {
-                    // The response isn't needed. A success status means the message was accepted.
+                    // Most platforms only need the success status. Slack's bot API puts its errors in the response.
+                    return ReadText(response);
                 }
             }
             catch (WebException ex) when (ex.Response is HttpWebResponse response)
@@ -342,6 +394,29 @@ namespace tcpTrigger
             // Webex calls a channel a space, and its ID a room ID.
             if (isBot)
             {
+                // Errors from Slack's bot API.
+                switch (message)
+                {
+                    case "invalid_auth":
+                    case "not_authed":
+                    case "account_inactive":
+                    case "token_revoked":
+                    case "token_expired":
+                        return "The bot token was rejected. Check that it's complete and the app is still installed.";
+                    case "missing_scope":
+                        return "The bot needs the chat:write scope. Add it in the app's OAuth & Permissions settings, "
+                            + "then reinstall the app.";
+                    case "channel_not_found":
+                        return "The channel wasn't found. Check the channel ID, and that the bot has been added to the channel.";
+                    case "not_in_channel":
+                        return "The bot isn't in the channel. Add it to the channel.";
+                    case "is_archived":
+                        return "The channel is archived.";
+                    case "msg_too_long":
+                        return "The message is too large.";
+                }
+
+
                 bool isWebex = platform == "Webex";
                 switch (statusCode)
                 {

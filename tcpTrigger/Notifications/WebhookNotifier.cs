@@ -62,7 +62,11 @@ namespace tcpTrigger
         // Returns the URL the notification is sent to. A bot sends to its platform's API.
         public static string GetUrl(NotificationWebhook webhook)
         {
-            return webhook.UsesBot ? WebhookSender.WebexBotUrl : webhook.Url;
+            if (!webhook.UsesBot)
+            {
+                return webhook.Url;
+            }
+            return webhook.Platform == WebhookPlatform.Slack ? WebhookSender.SlackBotUrl : WebhookSender.WebexBotUrl;
         }
 
         // Returns the server in the webhook URL, for the event log. The rest of the URL isn't logged, since it
@@ -98,6 +102,9 @@ namespace tcpTrigger
             {
                 case WebhookPlatform.MicrosoftTeams:
                     WebhookSender.SendTeams(webhook.Url, title, message);
+                    break;
+                case WebhookPlatform.Slack when webhook.UsesBot:
+                    WebhookSender.SendSlackBot(webhook.Token, webhook.ChannelId, title, message);
                     break;
                 case WebhookPlatform.Slack:
                     WebhookSender.SendSlack(webhook.Url, title, message);

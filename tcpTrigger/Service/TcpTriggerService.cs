@@ -305,9 +305,10 @@ namespace tcpTrigger
                 case NotificationWebhook webhook:
                     if (webhook.UsesBot)
                     {
+                        string channelName = webhook.Platform == WebhookPlatform.Webex ? "room ID" : "channel ID";
                         string botProblem = string.IsNullOrWhiteSpace(webhook.Token)
                             ? "no bot token is set"
-                            : string.IsNullOrWhiteSpace(webhook.ChannelId) ? "no room ID is set" : null;
+                            : string.IsNullOrWhiteSpace(webhook.ChannelId) ? $"no {channelName} is set" : null;
                         if (botProblem != null)
                         {
                             Logger.WriteWarning(

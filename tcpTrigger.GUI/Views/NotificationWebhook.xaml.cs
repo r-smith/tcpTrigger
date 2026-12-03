@@ -205,6 +205,12 @@ namespace tcpTrigger.GUI.Views
         // Returns where to get the webhook URL or bot settings for the platform, and anything else to know about it.
         private static string GetPlatformHelp(WebhookPlatform platform, bool usesBot)
         {
+            if (usesBot && platform == WebhookPlatform.Slack)
+            {
+                return "In Slack, create an app, add the chat:write scope under OAuth & Permissions, and install the app. "
+                    + "Copy its Bot User OAuth Token, which starts with xoxb-. Add the app to the channel, and copy the "
+                    + "channel ID from the bottom of the channel's details.";
+            }
             if (usesBot && platform == WebhookPlatform.Webex)
             {
                 return "Create a bot at developer.webex.com and copy its access token. Add the bot to the space, then find the "
@@ -373,6 +379,9 @@ namespace tcpTrigger.GUI.Views
         {
             switch (platform)
             {
+                case WebhookPlatform.Slack:
+                    WebhookSender.SendSlackBot(token, channelId, title, message);
+                    break;
                 case WebhookPlatform.Webex:
                     WebhookSender.SendWebexBot(token, channelId, title, message);
                     break;
