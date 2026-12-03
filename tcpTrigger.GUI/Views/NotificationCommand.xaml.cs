@@ -85,6 +85,12 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter a valid path name.", Path);
             }
 
+            string mistake = TemplateInput.FindCommandMistake(Arguments.Text, "arguments");
+            if (mistake != null)
+            {
+                return ValidationOutcome.Invalid(mistake, Arguments);
+            }
+
             return ValidationOutcome.ValidResult;
         }
     }

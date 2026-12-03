@@ -74,6 +74,9 @@
     <Compile Include="..\tcpTrigger\Notifications\SyslogSender.cs">
       <Link>Services\SyslogSender.cs</Link>
     </Compile>
+    <Compile Include="..\tcpTrigger\Notifications\TemplateEngine.cs">
+      <Link>Validation\TemplateEngine.cs</Link>
+    </Compile>
     <Compile Include="..\tcpTrigger\Notifications\WebhookSender.cs">
       <Link>Services\WebhookSender.cs</Link>
     </Compile>
@@ -118,6 +121,7 @@
     <Compile Include="Validation\PathInput.cs" />
     <Compile Include="Validation\PortList.cs" />
     <Compile Include="Validation\ServiceComparer.cs" />
+    <Compile Include="Validation\TemplateInput.cs" />
     <Compile Include="Validation\WebhookInput.cs" />
     <Compile Include="Views\Dialogs\DialogMessage.xaml.cs">
       <DependentUpon>DialogMessage.xaml</DependentUpon>

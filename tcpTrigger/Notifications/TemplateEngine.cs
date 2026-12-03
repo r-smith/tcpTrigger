@@ -13,6 +13,7 @@ namespace tcpTrigger
     // A block tag on a line of its own is removed along with that line. When a block's variable is empty and the
     // block takes up whole lines, those lines are removed too. Anything else, such as an unknown name or a block
     // with no end, is left as typed.
+    // The GUI links this file, to check templates before they're saved and to fill in sample values.
     internal static class TemplateEngine
     {
         private enum TagKind
@@ -67,6 +68,75 @@ namespace tcpTrigger
 
             result.Append(template, position, template.Length - position);
             return result.ToString();
+        }
+
+        // Checks the template for mistakes, for the GUI to show before saving. isVariable returns true for a
+        // variable name the template can use. Returns a description of the first mistake, or null if there's none.
+        public static string FindMistake(string template, Func<string, bool> isVariable)
+        {
+            string openBlock = null;
+            int brace = template.IndexOf('{');
+
+            while (brace >= 0)
+            {
+                // The same shapes Expand reads: {NAME}, {NAME|text}, {?NAME}, and {/NAME}. Anything else is
+                // plain text.
+                int index = brace + 1;
+                char marker = index < template.Length && (template[index] == '?' || template[index] == '/') ? template[index] : '\0';
+                if (marker != '\0')
+                {
+                    index++;
+                }
+
+                int nameEnd = ReadName(template, index);
+                if (nameEnd > index && nameEnd < template.Length && (template[nameEnd] == '}' || template[nameEnd] == '|'))
+                {
+                    string name = template.Substring(index, nameEnd - index);
+                    string tag = marker == '\0' ? $"{{{name}}}" : $"{{{marker}{name}}}";
+
+                    if (!isVariable(name))
+                    {
+                        return $"{tag} isn't a variable that can be used here.";
+                    }
+
+                    if (template[nameEnd] == '|')
+                    {
+                        if (marker != '\0')
+                        {
+                            return $"{tag} can't have default text. Only a variable can, such as {{{name}|text}}.";
+                        }
+                        int close = template.IndexOfAny(s_defaultTextEnd, nameEnd + 1);
+                        if (close < 0 || template[close] != '}')
+                        {
+                            return $"The default text for {{{name}|...}} needs a closing }} on the same line.";
+                        }
+                    }
+                    else if (marker == '?')
+                    {
+                        if (openBlock != null)
+                        {
+                            return $"{tag} is inside the {{?{openBlock}}} block. A block can't go inside another block.";
+                        }
+                        openBlock = name;
+                    }
+                    else if (marker == '/')
+                    {
+                        if (openBlock == null)
+                        {
+                            return $"{tag} has no {{?{name}}} before it.";
+                        }
+                        if (openBlock != name)
+                        {
+                            return $"{tag} doesn't match {{?{openBlock}}}. End that block with {{/{openBlock}}} first.";
+                        }
+                        openBlock = null;
+                    }
+                }
+
+                brace = template.IndexOf('{', brace + 1);
+            }
+
+            return openBlock == null ? null : $"{{?{openBlock}}} has no {{/{openBlock}}} after it.";
         }
 
         // Reads the tag that starts at the brace: {NAME}, {NAME|text}, {?NAME}, or {/NAME}. Returns false if
@@ -143,7 +213,7 @@ namespace tcpTrigger
                 brace = template.IndexOf('{', brace + 1);
             }
 
-            end = default(Tag);
+            end = default;
             return false;
         }
 

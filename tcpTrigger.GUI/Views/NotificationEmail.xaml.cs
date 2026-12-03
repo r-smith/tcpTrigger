@@ -400,6 +400,12 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter an email body to use for name poison detections.", NamePoisonBody);
             }
 
+            ValidationOutcome templateValidation = ValidateTemplates();
+            if (!templateValidation.IsValid)
+            {
+                return templateValidation;
+            }
+
             if (!EmailInput.IsValidRateLimit(RateLimitSeconds.Text))
             {
                 return ValidationOutcome.Invalid(
@@ -416,6 +422,34 @@ namespace tcpTrigger.GUI.Views
                     WaitSeconds);
             }
 
+            return ValidationOutcome.ValidResult;
+        }
+
+        // Checks the subjects and bodies for mistakes, such as an unknown variable or a block with no end. The
+        // name poison ones are only checked when name poisoning is checked.
+        private ValidationOutcome ValidateTemplates()
+        {
+            List<(TextBox Box, string Field, RadioButton Message)> templates = new List<(TextBox, string, RadioButton)>
+            {
+                (Subject, "email subject", MessageForConnections),
+                (Body, "email body", MessageForConnections)
+            };
+            if (_isNamePoisonEnabled)
+            {
+                templates.Add((NamePoisonSubject, "name poison email subject", MessageForNamePoison));
+                templates.Add((NamePoisonBody, "name poison email body", MessageForNamePoison));
+            }
+
+            foreach ((TextBox box, string field, RadioButton message) in templates)
+            {
+                string mistake = TemplateInput.FindBatchMistake(box.Text, field);
+                if (mistake != null)
+                {
+                    // Show the box's message first, so the box can get the focus.
+                    message.IsChecked = true;
+                    return ValidationOutcome.Invalid(mistake, box);
+                }
+            }
             return ValidationOutcome.ValidResult;
         }
 
