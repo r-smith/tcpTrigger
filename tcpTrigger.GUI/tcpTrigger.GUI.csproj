@@ -105,6 +105,8 @@
     <Compile Include="Models\NotificationWebhook.cs" />
     <Compile Include="Models\PortNames.cs" />
     <Compile Include="Models\SelectableIgnoreRule.cs" />
+    <Compile Include="Models\StatusEvent.cs" />
+    <Compile Include="Models\StatusLevel.cs" />
     <Compile Include="Models\SyslogFacility.cs" />
     <Compile Include="Models\SyslogProtocol.cs" />
     <Compile Include="Models\WebhookPlatform.cs" />
@@ -114,6 +116,7 @@
     <Compile Include="Services\ElevatedServiceControl.cs" />
     <Compile Include="Services\LocalAddresses.cs" />
     <Compile Include="Services\StartupEntry.cs" />
+    <Compile Include="Services\StatusLogWatcher.cs" />
     <Compile Include="Services\TcpTriggerService.cs" />
     <Compile Include="Services\UserPreferences.cs" />
     <Compile Include="Validation\EmailInput.cs" />
