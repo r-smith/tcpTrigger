@@ -178,10 +178,13 @@ namespace tcpTrigger
             PostJson(url, "Google Chat", new Dictionary<string, object> { ["text"] = Shorten(text, GoogleChatMaxLength) });
         }
 
-        // ntfy takes the message as plain text, and the title in a header.
-        public static void SendNtfy(string url, string title, string message)
+        // ntfy takes the message as plain text, and the title in a header. The access token is optional, for topics
+        // that need sign-in.
+        public static void SendNtfy(string url, string token, string title, string message)
         {
-            Dictionary<string, string> headers = new Dictionary<string, string>();
+            Dictionary<string, string> headers = string.IsNullOrWhiteSpace(token)
+                ? new Dictionary<string, string>()
+                : GetBearerHeader(token);
             if (!string.IsNullOrWhiteSpace(title))
             {
                 headers["Title"] = EncodeHeader(title);
@@ -473,6 +476,12 @@ namespace tcpTrigger
                     return "The channel is archived.";
                 case "action_prohibited":
                     return "A Slack admin has restricted this webhook.";
+            }
+
+            if (platform == "ntfy" && (statusCode == 401 || statusCode == 403))
+            {
+                return "Access was denied. If the topic needs sign-in, check that the access token is set and can publish to "
+                    + "the topic.";
             }
 
             if (platform == "Microsoft Teams" && (statusCode == 401 || statusCode == 403))

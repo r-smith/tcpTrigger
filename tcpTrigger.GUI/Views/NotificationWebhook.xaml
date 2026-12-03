@@ -121,13 +121,13 @@
                                         Grid.Column="1"/>
                 </Grid>
 
-                <!-- Bot token, for a bot -->
+                <!-- Token: a bot's token, or ntfy's optional access token -->
                 <Grid x:Name="TokenRow" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="Bot token"/>
+                    <TextBlock x:Name="TokenLabel" Text="Bot token"/>
                     <controls:SecretBox x:Name="Token"
                                         MaxLength="2048"
                                         Grid.Column="1"/>

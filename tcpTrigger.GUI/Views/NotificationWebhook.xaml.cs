@@ -168,7 +168,10 @@ namespace tcpTrigger.GUI.Views
             bool usesBot = GetSelectedSendMethod() == WebhookSendMethod.Bot;
             SendMethodRow.Visibility = Models.NotificationWebhook.CanUseBot(platform) ? Visibility.Visible : Visibility.Collapsed;
             UrlRow.Visibility = usesBot ? Visibility.Collapsed : Visibility.Visible;
-            TokenRow.Visibility = usesBot ? Visibility.Visible : Visibility.Collapsed;
+            bool isNtfy = platform == WebhookPlatform.Ntfy;
+            TokenRow.Visibility = usesBot || isNtfy ? Visibility.Visible : Visibility.Collapsed;
+            TokenLabel.Text = isNtfy ? "Access token" : "Bot token";
+            Token.Placeholder = isNtfy ? "(optional)" : null;
             ChannelIdRow.Visibility = usesBot ? Visibility.Visible : Visibility.Collapsed;
             ChannelIdLabel.Text = platform == WebhookPlatform.Webex ? "Room ID" : "Channel ID";
             PlatformHelp.Content = GetPlatformHelp(platform, usesBot);
@@ -239,7 +242,8 @@ namespace tcpTrigger.GUI.Views
                     return "In the Google Chat space, choose Apps & integrations, then Webhooks, and add a webhook. Copy its URL.";
                 case WebhookPlatform.Ntfy:
                     return "Use your topic's URL, such as https://ntfy.sh/your-topic. Choose a topic name that's hard to guess, "
-                        + "since anyone who knows it can read the messages.";
+                        + "since anyone who knows it can read the messages. If the topic needs sign-in, add an access token "
+                        + "from the Account page of the ntfy web app.";
                 case WebhookPlatform.Webex:
                     return "In Webex, connect the Incoming Webhooks app from the Webex App Hub. Name the webhook, choose a space, "
                         + "and copy its URL.";
@@ -338,7 +342,7 @@ namespace tcpTrigger.GUI.Views
                 }
                 else
                 {
-                    await Task.Run(() => SendTest(platform, url, title, message, body, headers));
+                    await Task.Run(() => SendTest(platform, url, token, title, message, body, headers));
                 }
                 window.ShowMessage("Test message sent", GetTestSentText(platform));
             }
@@ -354,7 +358,8 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        private static void SendTest(WebhookPlatform platform, string url, string title, string message, string body, List<KeyValuePair<string, string>> headers)
+        private static void SendTest(
+            WebhookPlatform platform, string url, string token, string title, string message, string body, List<KeyValuePair<string, string>> headers)
         {
             switch (platform)
             {
@@ -371,7 +376,7 @@ namespace tcpTrigger.GUI.Views
                     WebhookSender.SendGoogleChat(url, title, message);
                     break;
                 case WebhookPlatform.Ntfy:
-                    WebhookSender.SendNtfy(url, title, message);
+                    WebhookSender.SendNtfy(url, token, title, message);
                     break;
                 case WebhookPlatform.Webex:
                     WebhookSender.SendWebex(url, title, message);

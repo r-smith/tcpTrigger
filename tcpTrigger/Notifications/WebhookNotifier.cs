@@ -127,7 +127,7 @@ namespace tcpTrigger
                     WebhookSender.SendGoogleChat(webhook.Url, title, message);
                     break;
                 case WebhookPlatform.Ntfy:
-                    WebhookSender.SendNtfy(webhook.Url, title, message);
+                    WebhookSender.SendNtfy(webhook.Url, webhook.Token, title, message);
                     break;
                 case WebhookPlatform.Webex when webhook.UsesBot:
                     WebhookSender.SendWebexBot(webhook.Token, webhook.ChannelId, title, message);

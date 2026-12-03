@@ -210,6 +210,12 @@ namespace tcpTrigger.GUI.Configuration
             else
             {
                 WriteSecret(writer, "url", webhook.Url);
+
+                // ntfy can have an access token, for topics that need sign-in.
+                if (webhook.Platform == WebhookPlatform.Ntfy && !string.IsNullOrWhiteSpace(webhook.Token))
+                {
+                    WriteSecret(writer, "token", webhook.Token);
+                }
             }
 
             // Only the chosen platform's settings are written. Custom has a request body, the others a title and message.
