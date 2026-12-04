@@ -20,7 +20,7 @@ namespace tcpTrigger.GUI.Views
     public partial class SettingsStatus : UserControl
     {
         private const string IconRunning = "icon.check-circle";
-        private const string IconStopped = "icon.exclamation-circle";
+        private const string IconStopped = "ServiceStoppedIcon";
         private const string ButtonContentStartService = "Start";
         private const string ButtonContentStartingService = "Starting...";
         private const string ButtonContentStopService = "Stop";
@@ -404,17 +404,17 @@ namespace tcpTrigger.GUI.Views
                     case ServiceControllerStatus.Running:
                         ServiceControlButtonText.Text = ButtonContentStopService;
                         ServiceControl.IsEnabled = true;
-                        StatusImage.Source = (DrawingImage)Application.Current.Resources[IconRunning];
+                        StatusImage.Source = (DrawingImage)FindResource(IconRunning);
                         break;
                     case ServiceControllerStatus.Stopped:
                         ServiceControlButtonText.Text = ButtonContentStartService;
                         ServiceControl.IsEnabled = true;
-                        StatusImage.Source = (DrawingImage)Application.Current.Resources[IconStopped];
+                        StatusImage.Source = (DrawingImage)FindResource(IconStopped);
                         break;
                     default:
                         ServiceControlButtonText.Text = ButtonContentStartService;
                         ServiceControl.IsEnabled = false;
-                        StatusImage.Source = (DrawingImage)Application.Current.Resources[IconStopped];
+                        StatusImage.Source = (DrawingImage)FindResource(IconStopped);
                         break;
                 }
             }
@@ -426,7 +426,7 @@ namespace tcpTrigger.GUI.Views
                 ServiceStatus.Text = "not installed";
                 ServiceControlButtonText.Text = ButtonContentStartService;
                 ServiceControl.IsEnabled = false;
-                StatusImage.Source = (DrawingImage)Application.Current.Resources[IconStopped];
+                StatusImage.Source = (DrawingImage)FindResource(IconStopped);
             }
             catch
             {
@@ -436,7 +436,7 @@ namespace tcpTrigger.GUI.Views
                 ServiceStatus.Text = "unavailable";
                 ServiceControlButtonText.Text = ButtonContentStartService;
                 ServiceControl.IsEnabled = false;
-                StatusImage.Source = (DrawingImage)Application.Current.Resources[IconStopped];
+                StatusImage.Source = (DrawingImage)FindResource(IconStopped);
             }
 
             // The secondary status depends on whether the service is running.

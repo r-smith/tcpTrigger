@@ -15,6 +15,21 @@
             <PathGeometry Figures="M12,7.5 L12,13 M12,16.5 L12,17"/>
         </GeometryGroup>
         <PathGeometry x:Key="PowerIcon" Figures="M8,6.5 A8,8 0 1 0 16,6.5 M12,3.5 L12,11.5"/>
+
+        <!-- Service status icon when it isn't running -->
+        <DrawingImage x:Key="ServiceStoppedIcon">
+            <DrawingImage.Drawing>
+                <GeometryDrawing Geometry="{StaticResource ErrorIcon}">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="{StaticResource StatusList.Icon.Error}"
+                             Thickness="1.8"
+                             StartLineCap="Round"
+                             EndLineCap="Round"
+                             LineJoin="Round"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingImage.Drawing>
+        </DrawingImage>
     </UserControl.Resources>
 
     <Grid Margin="25,0,25,15">
@@ -73,7 +88,7 @@
                 <Button x:Name="ServiceControl"
                         Style="{StaticResource CompactButton}"
                         Click="ServiceControl_Click"
-                        Width="110"
+                        MinWidth="80"
                         HorizontalAlignment="Right">
                     <StackPanel Orientation="Horizontal">
                         <controls:Spinner x:Name="Spinner"
@@ -137,6 +152,7 @@
                 BorderBrush="{StaticResource StatusList.Row.Border}"
                 BorderThickness="0,1,0,0">
             <ListBox x:Name="EventList"
+                     UseLayoutRounding="True"
                      Background="Transparent"
                      BorderThickness="0"
                      Focusable="False"

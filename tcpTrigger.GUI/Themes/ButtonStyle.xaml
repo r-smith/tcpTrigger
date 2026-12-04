@@ -169,7 +169,6 @@
 
     <!-- Compact button -->
     <Style x:Key="CompactButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource SmallButtonFocusVisual}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Padding" Value="12,3"/>
         <Setter Property="MinWidth" Value="0"/>
@@ -375,7 +374,7 @@
 
     <!-- Link that runs an action, such as opening another app. Uses the same colors as LinkToggleButton. -->
     <Style x:Key="LinkButton" TargetType="{x:Type Button}">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonFocusVisual}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SmallButtonFocusVisual}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Foreground" Value="{StaticResource LinkToggle.Static.Foreground}"/>
         <Setter Property="Template">
