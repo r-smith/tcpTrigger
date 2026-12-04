@@ -40,10 +40,32 @@ namespace tcpTrigger.GUI.Validation
         };
 
         // Returns a message about the first mistake in an email or webhook template, or null if there's none.
-        // field names the box for the message, such as "email body".
+        // field is the box's name to use in the message, such as "email body".
         public static string FindBatchMistake(string template, string field)
         {
             return Describe(TemplateEngine.FindMistake(template, name => Array.IndexOf(s_batchVariables, name) >= 0), field);
+        }
+
+        // Returns a message about the first mistake in a one-line email or webhook field, such as an email subject or a
+        // webhook title, or null if there's none. {DETECTION_LOG} isn't allowed, since it adds a line for each detection.
+        public static string FindSingleLineMistake(string template, string field)
+        {
+            bool usesDetectionLog = false;
+            string mistake = TemplateEngine.FindMistake(template, name =>
+            {
+                if (name == "DETECTION_LOG")
+                {
+                    usesDetectionLog = true;
+                    return false;
+                }
+                return Array.IndexOf(s_batchVariables, name) >= 0;
+            });
+
+            if (usesDetectionLog)
+            {
+                mistake = "{DETECTION_LOG} can't be used here, since it adds a line for each detection.";
+            }
+            return Describe(mistake, field);
         }
 
         // Returns a message about the first mistake in a command's arguments, or null if there's none.

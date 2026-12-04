@@ -411,7 +411,7 @@ namespace tcpTrigger.GUI.Views
                 return Invalid(messageFor, $"Please enter an email body to use for {usedFor}.", body);
             }
 
-            string subjectMistake = TemplateInput.FindBatchMistake(subject.Text, fieldPrefix + "email subject");
+            string subjectMistake = TemplateInput.FindSingleLineMistake(subject.Text, fieldPrefix + "email subject");
             if (subjectMistake != null)
             {
                 return Invalid(messageFor, subjectMistake, subject);

@@ -603,7 +603,7 @@ namespace tcpTrigger.GUI.Views
                 return Invalid(messageFor, $"Please enter a message to send for {sentFor}.", message);
             }
 
-            string titleMistake = TemplateInput.FindBatchMistake(title.Text, fieldPrefix + "title");
+            string titleMistake = TemplateInput.FindSingleLineMistake(title.Text, fieldPrefix + "title");
             if (titleMistake != null)
             {
                 return Invalid(messageFor, titleMistake, title);
