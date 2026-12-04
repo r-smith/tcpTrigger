@@ -102,7 +102,7 @@ namespace tcpTrigger.GUI.Views
             _loadError = null;
             _isLoading = true;
             UpdateEventsMessage();
-            UpdateSummary();
+            UpdateSecondaryStatus();
 
             StatusLogWatcher watcher = new StatusLogWatcher();
             watcher.EventReceived += statusEvent => Dispatcher.BeginInvoke(new Action(() => AddNewEvent(watcher, statusEvent)));
@@ -135,7 +135,7 @@ namespace tcpTrigger.GUI.Views
             }
             _isLoading = false;
             UpdateEventsMessage();
-            UpdateSummary();
+            UpdateSecondaryStatus();
         }
 
         // Adds an event written while the tab is open, at the top.
@@ -149,7 +149,7 @@ namespace tcpTrigger.GUI.Views
             _events.Insert(0, statusEvent);
             TrimEvents();
             UpdateEventsMessage();
-            UpdateSummary();
+            UpdateSecondaryStatus();
         }
 
         // Keeps the list at MaxEvents, dropping the oldest.
@@ -249,15 +249,14 @@ namespace tcpTrigger.GUI.Views
             return true;
         }
 
-        // Sets the line under the service status.
-        private void UpdateSummary()
+        private void UpdateSecondaryStatus()
         {
-            ServiceSummary.Text = GetSummaryText();
+            SecondaryStatus.Text = GetSecondaryStatusText();
         }
 
         // Returns the secondary status: when the service started and its errors and warnings since, when and why it
         // stopped, or why neither is known.
-        private string GetSummaryText()
+        private string GetSecondaryStatusText()
         {
             if (_isNotInstalled)
             {
@@ -440,8 +439,8 @@ namespace tcpTrigger.GUI.Views
                 StatusImage.Source = (DrawingImage)Application.Current.Resources[IconStopped];
             }
 
-            // The line under the status depends on whether the service is running.
-            UpdateSummary();
+            // The secondary status depends on whether the service is running.
+            UpdateSecondaryStatus();
         }
 
         private async void ServiceControl_Click(object sender, RoutedEventArgs e)

@@ -60,9 +60,9 @@
                                FontSize="14"
                                FontWeight="Bold"/>
                 </StackPanel>
-                <!-- When the service started or stopped, and its errors and warnings since it started. The text is
-                     set in code, and there's always something to show, so the section keeps its shape. -->
-                <TextBlock x:Name="ServiceSummary"
+                <!-- Secondary status: when the service started or stopped, and its errors and warnings since. The
+                     text is set in code. -->
+                <TextBlock x:Name="SecondaryStatus"
                            Style="{StaticResource HintText}"
                            TextWrapping="Wrap"
                            Margin="0,2,0,0"/>
