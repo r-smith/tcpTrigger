@@ -42,6 +42,13 @@ namespace tcpTrigger
         // {DETECTION_LOG} lists this many detections at most. Any more are counted on a last line instead.
         private const int MaxLoggedDetections = 100;
 
+        // A message that covers several sources lists this many in {SOURCE_IP}, then counts the rest.
+        private const int MaxListedSources = 3;
+
+        // {SOURCE_HOSTNAME} in a message that covers several sources. Their hostnames aren't looked up, since
+        // that could take a long time.
+        private const string MultipleSources = "Multiple sources";
+
         // A valid hostname: labels of letters, numbers, hyphens, and underscores, separated by dots. Each label
         // is 1 to 63 characters and doesn't start or end with a hyphen. \z rather than $, so a trailing line
         // break doesn't match.
@@ -59,6 +66,7 @@ namespace tcpTrigger
 
         // Replaces the variables for a batch of detections, such as an email. Each batch is for one source IP.
         // If that source IP hit more than one interface, {DESTINATION_IP} and {DESTINATION_MAC} list each, separated by commas.
+        // sourceIp is null for a message that covers several sources, which lists them in the source variables.
         // If escapeJson is true, each variable's value is escaped so it's safe inside a JSON string.
         public static string GetExpandedString(string message, IPAddress sourceIp, List<PacketHeader> detections, bool escapeJson = false)
         {
@@ -119,9 +127,9 @@ namespace tcpTrigger
                 case SensorName:
                     return Environment.MachineName;
                 case SourceIp:
-                    return sourceIp?.ToString() ?? string.Empty;
+                    return sourceIp?.ToString() ?? GetSourceList(detections);
                 case SourceHostname:
-                    return sourceHostname.Value;
+                    return sourceIp == null ? MultipleSources : sourceHostname.Value;
                 case SourceOsGuess:
                     return string.Join(", ", detections.Select(GetSourceOsGuess).Distinct());
                 case DestinationIp:
@@ -141,7 +149,7 @@ namespace tcpTrigger
                 case AnsweredAddress:
                     return string.Join(", ", GetAnsweredAddresses(detections));
                 case DetectionLog:
-                    return GetDetectionLog(detections);
+                    return GetDetectionLog(detections, includeSource: sourceIp == null);
                 default:
                     return null;
             }
@@ -161,10 +169,13 @@ namespace tcpTrigger
         }
 
         // Returns a line for each detection, up to MaxLoggedDetections, then a line counting any more, such as
-        // "...and 2,400 more detections".
-        private static string GetDetectionLog(List<PacketHeader> detections)
+        // "...and 2,400 more detections". includeSource starts each line with its source IP, for a message that
+        // covers several sources.
+        private static string GetDetectionLog(List<PacketHeader> detections, bool includeSource)
         {
-            string log = string.Join(Environment.NewLine, detections.Take(MaxLoggedDetections).Select(GetDetectionLogLine));
+            string log = string.Join(
+                Environment.NewLine,
+                detections.Take(MaxLoggedDetections).Select(detection => GetDetectionLogLine(detection, includeSource)));
             int more = detections.Count - MaxLoggedDetections;
             if (more > 0)
             {
@@ -173,8 +184,22 @@ namespace tcpTrigger
             return log;
         }
 
-        // Returns a one-line description of a detection, for {DETECTION_LOG}.
-        private static string GetDetectionLogLine(PacketHeader packetHeader)
+        // Returns the sources in the detections, in the order they were first seen, such as
+        // "10.0.0.5, 10.0.0.6, 10.0.0.7 and 20 more".
+        private static string GetSourceList(List<PacketHeader> detections)
+        {
+            List<string> sources = detections.Select(d => d.SourceIP.ToString()).Distinct().ToList();
+            if (sources.Count <= MaxListedSources)
+            {
+                return JoinWithAnd(sources);
+            }
+            int more = sources.Count - MaxListedSources;
+            return string.Join(", ", sources.Take(MaxListedSources)) + $" and {more:N0} more";
+        }
+
+        // Returns a one-line description of a detection, for {DETECTION_LOG}. includeSource starts the line's
+        // description with the source IP, such as "10.0.0.6 tried connecting to TCP port 445 on 192.0.2.10".
+        private static string GetDetectionLogLine(PacketHeader packetHeader, bool includeSource)
         {
             string logText;
             switch (packetHeader.MatchType)
@@ -195,6 +220,10 @@ namespace tcpTrigger
                 default:
                     logText = string.Empty;
                     break;
+            }
+            if (includeSource && logText.Length > 0)
+            {
+                logText = $"{packetHeader.SourceIP} {char.ToLowerInvariant(logText[0])}{logText.Substring(1)}";
             }
             return $"{packetHeader.Timestamp.ToString(Settings.TimestampFormat)}  {logText}";
         }

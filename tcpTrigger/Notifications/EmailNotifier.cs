@@ -35,7 +35,7 @@ namespace tcpTrigger
                         $"An email notification was sent through {route}."
                         + $"{Environment.NewLine}{Environment.NewLine}"
                         + $"Notification: {email.Name}{Environment.NewLine}"
-                        + $"Source: {sourceIp}{Environment.NewLine}"
+                        + $"Source: {sourceIp?.ToString() ?? "Multiple sources"}{Environment.NewLine}"
                         + $"Recipients: {string.Join(", ", message.To)}{Environment.NewLine}"
                         + $"Detections: {detections.Count}",
                         Logger.EventCode.EmailSent);

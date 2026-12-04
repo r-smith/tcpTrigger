@@ -18,6 +18,11 @@ namespace tcpTrigger
         // The longest gap between messages for a source that keeps going.
         private static readonly TimeSpan s_maxBackoff = TimeSpan.FromHours(2);
 
+        // Each email or webhook notification sends at most this many connection messages an hour, however many
+        // sources there are. Name poison messages aren't counted or held back.
+        private const int MaxMessagesPerHour = 10;
+        private static readonly TimeSpan s_capWindow = TimeSpan.FromHours(1);
+
         // Ensures only one thread at a time rotates or writes to the log file.
         private static readonly object s_logFileLock = new object();
 
@@ -271,12 +276,16 @@ namespace tcpTrigger
         // Sends the batches that are due, and removes the ones whose source has gone quiet.
         // A batch is due once two things have passed: the wait time since its first detection, and its gap since
         // it was last sent. If the gap passes with nothing new, the source has gone quiet, so the batch is removed.
-        // The source's next detection starts a new batch at the normal rate limit.
+        // The source's next detection starts a new batch at the normal rate limit. Due connection batches are then
+        // sent within the hourly cap.
         public static void SendDueBatches()
         {
             DateTime now = DateTime.UtcNow;
             foreach (BatchedNotification notification in Settings.Notifications.OfType<BatchedNotification>())
             {
+                List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> dueConnections =
+                    new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>>();
+
                 foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches.ToList())
                 {
                     DetectionBatch batch = pair.Value;
@@ -285,29 +294,108 @@ namespace tcpTrigger
 
                     if (batch.Detections.Count > 0 && isWaitOver && isGapOver)
                     {
-                        SendBatch(notification, pair.Key.SourceIP, batch);
+                        // Name poison batches skip the hourly cap.
+                        if (pair.Key.IsNamePoison)
+                        {
+                            SendBatch(notification, pair.Key.SourceIP, batch);
+                        }
+                        else
+                        {
+                            dueConnections.Add(pair);
+                        }
                     }
                     else if (batch.Detections.Count == 0 && isGapOver)
                     {
                         notification.Batches.Remove(pair.Key);
                     }
                 }
+
+                SendConnections(notification, dueConnections, now);
             }
         }
 
-        // Sends every batch that's waiting, due or not, so stopping or reloading doesn't lose them.
-        // Returns the sends, so the caller can wait for them.
+        // Sends the due connection batches within the hourly cap. Each is sent on its own while there are enough
+        // messages left this hour. If there are more batches than that, they're all sent together in one message.
+        // With none left, they wait, still collecting detections, until the oldest message of the hour expires.
+        private static void SendConnections(
+            BatchedNotification notification, List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> due,
+            DateTime now)
+        {
+            if (due.Count == 0)
+            {
+                return;
+            }
+
+            // Forget messages sent more than an hour ago.
+            while (notification.RecentSends.Count > 0 && notification.RecentSends.Peek() <= now - s_capWindow)
+            {
+                notification.RecentSends.Dequeue();
+            }
+
+            int messagesLeft = MaxMessagesPerHour - notification.RecentSends.Count;
+            if (messagesLeft <= 0)
+            {
+                return;
+            }
+
+            if (due.Count <= messagesLeft)
+            {
+                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in due)
+                {
+                    SendBatch(notification, pair.Key.SourceIP, pair.Value);
+                    notification.RecentSends.Enqueue(now);
+                }
+            }
+            else
+            {
+                SendCombined(notification, due.ConvertAll(item => item.Value));
+                notification.RecentSends.Enqueue(now);
+            }
+        }
+
+        // Sends every batch that's waiting, due or not, so stopping or reloading doesn't lose them. Connection batches
+        // are sent separately if the hourly cap has room for all of them. If not, they're sent together in one
+        // message, even when the cap has already been reached. Returns the sends, so the caller can wait for them.
         public static Task[] SendAllBatches()
         {
+            DateTime now = DateTime.UtcNow;
             List<Task> sends = new List<Task>();
             foreach (BatchedNotification notification in Settings.Notifications.OfType<BatchedNotification>())
             {
+                List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> connections =
+                    new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>>();
+
                 foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches)
                 {
-                    if (pair.Value.Detections.Count > 0)
+                    if (pair.Value.Detections.Count == 0)
+                    {
+                        continue;
+                    }
+                    if (pair.Key.IsNamePoison)
                     {
                         sends.Add(SendBatch(notification, pair.Key.SourceIP, pair.Value));
                     }
+                    else
+                    {
+                        connections.Add(pair);
+                    }
+                }
+
+                if (connections.Count == 0)
+                {
+                    continue;
+                }
+                int messagesLeft = MaxMessagesPerHour - notification.RecentSends.Count(sent => sent > now - s_capWindow);
+                if (connections.Count <= messagesLeft)
+                {
+                    foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in connections)
+                    {
+                        sends.Add(SendBatch(notification, pair.Key.SourceIP, pair.Value));
+                    }
+                }
+                else
+                {
+                    sends.Add(SendCombined(notification, connections.ConvertAll(item => item.Value)));
                 }
             }
             return sends.ToArray();
@@ -318,26 +406,45 @@ namespace tcpTrigger
         {
             // Copy the detections first, since the batch is emptied below while it's still being sent.
             List<PacketHeader> detections = batch.Detections.ToList();
+            Task send = StartSend(notification, sourceIp, detections);
+            MarkSent(batch);
+            return send;
+        }
 
-            // Send on a thread-pool thread, so a slow DNS lookup or server doesn't hold up the detection queue.
-            Task send;
+        // Starts sending several sources' batches together in one message, then empties them. The template's source
+        // variables list the sources, and the detections are in time order.
+        private static Task SendCombined(BatchedNotification notification, List<DetectionBatch> batches)
+        {
+            List<PacketHeader> detections = batches.SelectMany(batch => batch.Detections).OrderBy(d => d.Timestamp).ToList();
+            Task send = StartSend(notification, null, detections);
+            foreach (DetectionBatch batch in batches)
+            {
+                MarkSent(batch);
+            }
+            return send;
+        }
+
+        // Starts sending the detections on a thread-pool thread, so a slow DNS lookup or server doesn't hold up the
+        // detection queue. sourceIp is null for a message that covers several sources.
+        private static Task StartSend(BatchedNotification notification, IPAddress sourceIp, List<PacketHeader> detections)
+        {
             switch (notification)
             {
                 case NotificationEmail email:
-                    send = Task.Run(() => EmailNotifier.Send(email, sourceIp, detections));
-                    break;
+                    return Task.Run(() => EmailNotifier.Send(email, sourceIp, detections));
                 case NotificationWebhook webhook:
-                    send = Task.Run(() => WebhookNotifier.Send(webhook, sourceIp, detections));
-                    break;
+                    return Task.Run(() => WebhookNotifier.Send(webhook, sourceIp, detections));
                 default:
-                    send = Task.CompletedTask;
-                    break;
+                    return Task.CompletedTask;
             }
+        }
 
+        // Empties a batch that was just sent, and counts the send for its backoff.
+        private static void MarkSent(DetectionBatch batch)
+        {
             batch.Detections.Clear();
             batch.LastSent = DateTime.UtcNow;
             batch.SendCount++;
-            return send;
         }
 
         // Returns how long a batch waits after it's sent. It starts at the rate limit and doubles with each send after

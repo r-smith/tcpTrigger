@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Net;
 
 namespace tcpTrigger
@@ -14,5 +15,9 @@ namespace tcpTrigger
         // batched apart from its other detections, so they're sent separately. Only used on the detection queue thread.
         public Dictionary<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> Batches { get; }
             = new Dictionary<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>();
+
+        // When each connection message was sent in the last hour, oldest first, in UTC. The hourly cap counts these.
+        // Only used on the detection queue thread.
+        public Queue<DateTime> RecentSends { get; } = new Queue<DateTime>();
     }
 }

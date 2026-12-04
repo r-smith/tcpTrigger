@@ -442,7 +442,7 @@
                 <!-- How the wait time and rate limit work together -->
                 <ContentControl Style="{StaticResource InfoBox}"
                                 Margin="0,16,0,0"
-                                Content="Detections from the same source IP address are collected for the wait time, then sent in one message. The rate limit applies to each source separately: if the same source keeps setting off detections, the time between its messages doubles each time, up to 2 hours."/>
+                                Content="Detections from the same source IP address are collected for the wait time, then sent in one message. The rate limit applies to each source separately: if the same source keeps setting off detections, the time between its messages doubles each time, up to 2 hours.&#10;&#10;Each notification sends at most 10 messages an hour. Past that, sources are grouped into one message. Name poisoning isn't counted toward this limit."/>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

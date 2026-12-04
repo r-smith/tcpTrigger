@@ -20,7 +20,7 @@ namespace tcpTrigger
                     + $"Notification: {webhook.Name}{Environment.NewLine}"
                     + $"Platform: {GetPlatformName(webhook.Platform)}{Environment.NewLine}"
                     + $"Server: {GetHost(GetUrl(webhook))}{Environment.NewLine}"
-                    + $"Source: {sourceIp}{Environment.NewLine}"
+                    + $"Source: {sourceIp?.ToString() ?? "Multiple sources"}{Environment.NewLine}"
                     + $"Detections: {detections.Count}",
                     Logger.EventCode.WebhookSent);
             }
