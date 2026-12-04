@@ -26,8 +26,8 @@ namespace tcpTrigger.GUI.Configuration
         public int NamePoisonMaxIntervalMinutes { get; set; } = DefaultNamePoisonMaxIntervalMinutes;
 
         // Used when the config has no interval.
-        public const int DefaultNamePoisonMinIntervalMinutes = 6;
-        public const int DefaultNamePoisonMaxIntervalMinutes = 27;
+        public const int DefaultNamePoisonMinIntervalMinutes = 5;
+        public const int DefaultNamePoisonMaxIntervalMinutes = 25;
 
         // Notify
         public ObservableCollection<Notification> Notifications { get; } = new ObservableCollection<Notification>();
