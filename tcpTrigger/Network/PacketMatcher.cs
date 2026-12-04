@@ -22,7 +22,7 @@
         }
 
         // Returns the type of match for an IPv6 packet, or PacketMatch.None if the packet doesn't match any rule.
-        // Only ICMP pings and TCP connection attempts are detected over IPv6, not UDP.
+        // Only TCP connection attempts and ICMP pings are detected over IPv6, not UDP.
         public static PacketMatch GetMatchTypeIPv6(PacketHeader header)
         {
             if (Settings.IsDetectIcmpEnabled

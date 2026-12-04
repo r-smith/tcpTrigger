@@ -52,7 +52,7 @@ namespace tcpTrigger.GUI.Models
             get { return Type == MatchType.NamePoison ? "Name poison" : PortName; }
         }
 
-        // For the detailed view's Protocol column: ICMP, TCP, or UDP. Blank for name poison detections.
+        // For the detailed view's Protocol column: TCP, ICMP, or UDP. Blank for name poison detections.
         public string Protocol
         {
             get { return Type == MatchType.NamePoison ? null : Type.ToString(); }

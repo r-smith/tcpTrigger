@@ -97,9 +97,9 @@ namespace tcpTrigger
         {
             List<TcpTriggerInterface> networkInterfaces = new List<TcpTriggerInterface>();
 
-            // IPv6 is only monitored for ICMP, TCP and name poison detection.
+            // IPv6 is only monitored for TCP, ICMP and name poison detection.
             bool isIPv6Monitored = Settings.IsDetectIPv6Enabled
-                && (Settings.IsDetectIcmpEnabled || Settings.IsDetectTcpEnabled || Settings.IsDetectNamePoisonEnabled);
+                && (Settings.IsDetectTcpEnabled || Settings.IsDetectIcmpEnabled || Settings.IsDetectNamePoisonEnabled);
 
             // Enumerate network interfaces. Determine and record which interfaces to listen on.
             foreach (NetworkInterface networkInterface in NetworkInterface.GetAllNetworkInterfaces())

@@ -219,7 +219,7 @@ namespace tcpTrigger.GUI.Views
 
         private static readonly string s_serviceFormatHelp =
             "Enter one per line, as:" + Environment.NewLine
-            + "- A protocol: icmp, tcp, or udp" + Environment.NewLine
+            + "- A protocol: tcp, icmp, or udp" + Environment.NewLine
             + "- A TCP port, such as 443" + Environment.NewLine
             + "- A TCP port range, such as 8000-9000" + Environment.NewLine
             + "- A UDP port or port range, such as udp:53 or udp:5000-6000";

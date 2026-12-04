@@ -16,7 +16,7 @@ namespace tcpTrigger
         public static bool IsDetectUdpEnabled { get; internal set; }
         public static bool IsDetectIcmpEnabled { get; internal set; }
 
-        // Applies ICMP, TCP and name poison detection to IPv6 too. UDP detection is IPv4 only. Enabled if missing from the config.
+        // Applies TCP, ICMP and name poison detection to IPv6 too. UDP detection is IPv4 only. Enabled if missing from the config.
         public static bool IsDetectIPv6Enabled { get; internal set; }
 
         // Name poisoning: looks up a name that doesn't exist, and detects anything that answers.
@@ -74,7 +74,6 @@ namespace tcpTrigger
             // Append monitoring configuration.
             sb.AppendLine();
             sb.AppendLine("# Detect");
-            sb.AppendLine("Detect incoming ICMP: " + (IsDetectIcmpEnabled ? "Enabled" : "Disabled"));
             sb.AppendLine("Detect incoming TCP: " + (IsDetectTcpEnabled ? "Enabled" : "Disabled"));
             // The legacy port settings are only shown when configured.
             if (IsDetectTcpEnabled && TcpPortsToMonitor.Count < AllPortsCount)
@@ -82,15 +81,16 @@ namespace tcpTrigger
                 sb.AppendLine($"Including TCP port(s): {TcpPortsToInclude}");
                 sb.AppendLine($"Excluding TCP port(s): {TcpPortsToExclude}");
             }
+            sb.AppendLine("Detect incoming ICMP: " + (IsDetectIcmpEnabled ? "Enabled" : "Disabled"));
             sb.AppendLine("Detect incoming UDP: " + (IsDetectUdpEnabled ? "Enabled" : "Disabled"));
             if (IsDetectUdpEnabled && UdpPortsToMonitor.Count < AllPortsCount)
             {
                 sb.AppendLine($"Including UDP port(s): {UdpPortsToInclude}");
                 sb.AppendLine($"Excluding UDP port(s): {UdpPortsToExclude}");
             }
-            if (IsDetectIcmpEnabled || IsDetectTcpEnabled || IsDetectNamePoisonEnabled)
+            if (IsDetectTcpEnabled || IsDetectIcmpEnabled || IsDetectNamePoisonEnabled)
             {
-                sb.AppendLine("Detect over IPv6 (ICMP, TCP and name poisoning): " + (IsDetectIPv6Enabled ? "Enabled" : "Disabled"));
+                sb.AppendLine("Detect over IPv6 (TCP, ICMP and name poisoning): " + (IsDetectIPv6Enabled ? "Enabled" : "Disabled"));
             }
             sb.AppendLine("Detect name poisoning: " + (IsDetectNamePoisonEnabled ? "Enabled" : "Disabled"));
             if (IsDetectNamePoisonEnabled)

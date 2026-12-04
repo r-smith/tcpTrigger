@@ -28,7 +28,7 @@ namespace tcpTrigger.GUI.Views
         // Whether name poisoning is checked, including before it's saved.
         public bool IsNamePoisonChecked => DetectNamePoison.IsChecked == true;
 
-        // Shared by the ICMP, TCP and name poison inputs. UDP has its own handler, DetectUdp_Click.
+        // Shared by the TCP, ICMP and name poison inputs. UDP has its own handler, DetectUdp_Click.
         private void Input_Changed(object sender, RoutedEventArgs e)
         {
             Changed?.Invoke(this, EventArgs.Empty);

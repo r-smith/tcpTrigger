@@ -2,7 +2,7 @@
 
 namespace tcpTrigger.GUI.Validation
 {
-    // Sorts an ignore rule's services: whole protocols (icmp, tcp, udp), then TCP ports, then UDP ports.
+    // Sorts an ignore rule's services: whole protocols (tcp, icmp, udp), then TCP ports, then UDP ports.
     internal class ServiceComparer : IComparer<string>
     {
         public int Compare(string x, string y)
@@ -33,9 +33,9 @@ namespace tcpTrigger.GUI.Validation
         {
             switch (service)
             {
-                case "icmp":
-                    return 0;
                 case "tcp":
+                    return 0;
+                case "icmp":
                     return 1;
                 case "udp":
                     return 2;

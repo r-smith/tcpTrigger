@@ -58,13 +58,13 @@ namespace tcpTrigger.GUI.Configuration
         {
             writer.WriteStartElement("detection");
 
-            writer.WriteStartElement("icmp");
-            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectIcmpEnabled));
-            writer.WriteEndElement(); // End: icmp
-
             writer.WriteStartElement("tcp");
             writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectTcpEnabled));
             writer.WriteEndElement(); // End: tcp
+
+            writer.WriteStartElement("icmp");
+            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectIcmpEnabled));
+            writer.WriteEndElement(); // End: icmp
 
             writer.WriteStartElement("udp");
             writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectUdpEnabled));
