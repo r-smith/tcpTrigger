@@ -7,7 +7,7 @@ namespace tcpTrigger
     // the wait time and sent together, at most once per rate limit.
     internal abstract class BatchedNotification : Notification
     {
-        public int RateLimitSeconds { get; set; }
+        public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }
 
         // Detections waiting to be sent, one batch per source IP and kind. A source's name poison detections are

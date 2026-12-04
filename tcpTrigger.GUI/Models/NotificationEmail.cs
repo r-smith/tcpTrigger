@@ -5,7 +5,7 @@ namespace tcpTrigger.GUI.Models
 {
     public class NotificationEmail : Notification
     {
-        public const int DefaultRateLimitSeconds = 300;
+        public const int DefaultRateLimitMinutes = 5;
         public const int DefaultWaitSeconds = 30;
 
         // Filled in for each new email notification.
@@ -41,7 +41,7 @@ namespace tcpTrigger.GUI.Models
         {
             Type = NotificationType.Email;
             Name = "Send email";
-            RateLimitSeconds = DefaultRateLimitSeconds;
+            RateLimitMinutes = DefaultRateLimitMinutes;
             WaitSeconds = DefaultWaitSeconds;
         }
 
@@ -91,7 +91,7 @@ namespace tcpTrigger.GUI.Models
         public string NamePoisonSubject { get; set; }
         public string NamePoisonBody { get; set; }
 
-        public int RateLimitSeconds { get; set; }
+        public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }
 
         public override string WarningBadge

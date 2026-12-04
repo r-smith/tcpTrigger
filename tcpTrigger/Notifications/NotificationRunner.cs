@@ -277,7 +277,7 @@ namespace tcpTrigger
                 {
                     DetectionBatch batch = pair.Value;
                     bool isWaitOver = now >= batch.FirstDetection.AddSeconds(notification.WaitSeconds);
-                    bool isRateLimitOver = now >= batch.LastSent.AddSeconds(notification.RateLimitSeconds);
+                    bool isRateLimitOver = now >= batch.LastSent.AddMinutes(notification.RateLimitMinutes);
 
                     if (batch.Detections.Count > 0 && isWaitOver && isRateLimitOver)
                     {

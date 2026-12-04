@@ -318,9 +318,9 @@ namespace tcpTrigger.GUI.Views
                 notification.Security = GetSelectedSecurity();
 
                 // ValidateInputs has already checked that these are valid numbers.
-                if (int.TryParse(RateLimitSeconds.Text, out int rateLimit))
+                if (int.TryParse(RateLimitMinutes.Text, out int rateLimit))
                 {
-                    notification.RateLimitSeconds = rateLimit;
+                    notification.RateLimitMinutes = rateLimit;
                 }
                 if (int.TryParse(WaitSeconds.Text, out int seconds))
                 {
@@ -372,12 +372,12 @@ namespace tcpTrigger.GUI.Views
                 }
             }
 
-            if (!EmailInput.IsValidRateLimit(RateLimitSeconds.Text))
+            if (!EmailInput.IsValidRateLimit(RateLimitMinutes.Text))
             {
                 return ValidationOutcome.Invalid(
-                    $"Please enter how often an email can be sent, between {EmailInput.MinRateLimitSeconds} and {EmailInput.MaxRateLimitSeconds} seconds.{Environment.NewLine}{Environment.NewLine}"
-                    + $"The default is one email every {Models.NotificationEmail.DefaultRateLimitSeconds} seconds.",
-                    RateLimitSeconds);
+                    $"Please enter how often an email can be sent, between {EmailInput.MinRateLimitMinutes} and {EmailInput.MaxRateLimitMinutes} minutes.{Environment.NewLine}{Environment.NewLine}"
+                    + $"The default is one email every {Models.NotificationEmail.DefaultRateLimitMinutes} minutes.",
+                    RateLimitMinutes);
             }
 
             if (!EmailInput.IsValidWaitSeconds(WaitSeconds.Text))

@@ -6,13 +6,13 @@ namespace tcpTrigger
     // Sends an email for each batch of detections.
     internal class NotificationEmail : BatchedNotification
     {
-        public const int DefaultRateLimitSeconds = 300;
+        public const int DefaultRateLimitMinutes = 5;
         public const int DefaultWaitSeconds = 30;
 
         public NotificationEmail()
         {
             Name = "Send email";
-            RateLimitSeconds = DefaultRateLimitSeconds;
+            RateLimitMinutes = DefaultRateLimitMinutes;
             WaitSeconds = DefaultWaitSeconds;
         }
 

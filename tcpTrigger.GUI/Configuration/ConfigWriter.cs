@@ -181,7 +181,7 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("subject", email.NamePoisonSubject);
             writer.WriteElementString("body", email.NamePoisonBody);
             writer.WriteEndElement(); // End: namePoison
-            writer.WriteElementString("rateLimitSeconds", XmlConvert.ToString(email.RateLimitSeconds));
+            writer.WriteElementString("rateLimitMinutes", XmlConvert.ToString(email.RateLimitMinutes));
             writer.WriteElementString("waitSeconds", XmlConvert.ToString(email.WaitSeconds));
             writer.WriteEndElement(); // End: notification
         }
@@ -248,7 +248,7 @@ namespace tcpTrigger.GUI.Configuration
                 writer.WriteEndElement(); // End: namePoison
             }
 
-            writer.WriteElementString("rateLimitSeconds", XmlConvert.ToString(webhook.RateLimitSeconds));
+            writer.WriteElementString("rateLimitMinutes", XmlConvert.ToString(webhook.RateLimitMinutes));
             writer.WriteElementString("waitSeconds", XmlConvert.ToString(webhook.WaitSeconds));
             writer.WriteEndElement(); // End: notification
         }

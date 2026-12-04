@@ -126,8 +126,8 @@ namespace tcpTrigger.GUI.Configuration
                             Body = ReadString(node, "body"),
                             NamePoisonSubject = ReadString(node, "namePoison/subject"),
                             NamePoisonBody = ReadString(node, "namePoison/body"),
-                            // A value of 0 or less is treated as 1 second.
-                            RateLimitSeconds = Math.Max(1, ReadInt(node, "rateLimitSeconds", NotificationEmail.DefaultRateLimitSeconds)),
+                            // A value of 0 or less is treated as 1.
+                            RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationEmail.DefaultRateLimitMinutes)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationEmail.DefaultWaitSeconds)),
                         });
                         break;
@@ -159,8 +159,8 @@ namespace tcpTrigger.GUI.Configuration
                             NamePoisonTitle = ReadString(node, "namePoison/title"),
                             NamePoisonMessage = ReadString(node, "namePoison/message"),
                             NamePoisonBody = ReadString(node, "namePoison/body"),
-                            // A value of 0 or less is treated as 1 second.
-                            RateLimitSeconds = Math.Max(1, ReadInt(node, "rateLimitSeconds", NotificationWebhook.DefaultRateLimitSeconds)),
+                            // A value of 0 or less is treated as 1.
+                            RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationWebhook.DefaultRateLimitMinutes)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationWebhook.DefaultWaitSeconds)),
                         });
                         break;
@@ -318,6 +318,14 @@ namespace tcpTrigger.GUI.Configuration
             });
         }
 
+        // Version 1.3.5 and earlier stored the email rate limit in seconds.
+        // It's rounded up to whole minutes, with at least 1.
+        private static int ReadLegacyRateLimitMinutes(XmlDocument xd)
+        {
+            int seconds = ReadInt(xd, ConfigNames.EmailOptionsRateLimitSeconds, NotificationEmail.DefaultRateLimitMinutes * 60);
+            return Math.Max(1, (seconds + 59) / 60);
+        }
+
         // tcpTrigger/enabledActions/emailNotification + tcpTrigger/email
         // Only added if the legacy <emailNotification> element exists.
         private static void ReadLegacyEmailAction(XmlDocument xd, ServiceConfig config)
@@ -340,8 +348,8 @@ namespace tcpTrigger.GUI.Configuration
                 FromDisplayName = ReadString(xd, ConfigNames.EmailSenderDisplayName),
                 Subject = RenameLegacyVariables(ReadString(xd, ConfigNames.EmailMessageSubject)),
                 Body = RenameLegacyVariables(ReadString(xd, ConfigNames.EmailMessageBody)),
-                // A value of 0 or less is treated as 1 second.
-                RateLimitSeconds = Math.Max(1, ReadInt(xd, ConfigNames.EmailOptionsRateLimitSeconds, NotificationEmail.DefaultRateLimitSeconds)),
+                // A value of 0 or less is treated as 1.
+                RateLimitMinutes = ReadLegacyRateLimitMinutes(xd),
                 WaitSeconds = Math.Max(1, ReadInt(xd, ConfigNames.EmailOptionsBufferSeconds, NotificationEmail.DefaultWaitSeconds)),
             });
         }

@@ -4,7 +4,7 @@ namespace tcpTrigger.GUI.Models
 {
     public class NotificationWebhook : Notification
     {
-        public const int DefaultRateLimitSeconds = 300;
+        public const int DefaultRateLimitMinutes = 5;
         public const int DefaultWaitSeconds = 30;
         public const string DefaultTitle = "tcpTrigger: {SOURCE_IP} probed {SENSOR_NAME}";
         public const string DefaultMessage =
@@ -44,7 +44,7 @@ namespace tcpTrigger.GUI.Models
         {
             Type = NotificationType.Webhook;
             Name = "Send webhook";
-            RateLimitSeconds = DefaultRateLimitSeconds;
+            RateLimitMinutes = DefaultRateLimitMinutes;
             WaitSeconds = DefaultWaitSeconds;
         }
 
@@ -78,7 +78,7 @@ namespace tcpTrigger.GUI.Models
         public string NamePoisonMessage { get; set; }
         public string NamePoisonBody { get; set; }
 
-        public int RateLimitSeconds { get; set; }
+        public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }
     }
 }

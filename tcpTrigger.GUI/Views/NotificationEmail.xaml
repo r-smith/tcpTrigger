@@ -428,7 +428,7 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Sending: rate limit and wait seconds -->
+            <!-- Sending: rate limit and wait time -->
             <TextBlock Text="Sending"
                        Style="{StaticResource SectionHeading}"
                        Margin="0,40,0,1"/>
@@ -437,11 +437,11 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Send at most one email every"/>
                     <TextBox Width="65"
-                             x:Name="RateLimitSeconds"
-                             Text="{Binding RateLimitSeconds, Mode=OneWay}"
+                             x:Name="RateLimitMinutes"
+                             Text="{Binding RateLimitMinutes, Mode=OneWay}"
                              Padding="5,7"
-                             MaxLength="5"/>
-                    <TextBlock Text="seconds"
+                             MaxLength="4"/>
+                    <TextBlock Text="minutes"
                                Padding="11,0,0,0"/>
                 </StackPanel>
                 <!-- Wait -->

@@ -52,6 +52,12 @@ namespace tcpTrigger
             ConfigReader.Load();
         }
 
+        // Such as "1 minute" or "5 minutes".
+        private static string GetMinutesText(int minutes)
+        {
+            return minutes == 1 ? "1 minute" : $"{minutes} minutes";
+        }
+
         // Returns the settings as readable text for the event log.
         public static string DumpToString()
         {
@@ -162,7 +168,7 @@ namespace tcpTrigger
                         sb.AppendLine($"  From: {email.FromAddress}");
                         sb.AppendLine($"  From display name: {email.FromDisplayName}");
                         sb.AppendLine($"  Subject: {email.Subject}");
-                        sb.AppendLine($"  Rate limit: {email.RateLimitSeconds} seconds");
+                        sb.AppendLine($"  Rate limit: {GetMinutesText(email.RateLimitMinutes)}");
                         sb.AppendLine($"  Wait: {email.WaitSeconds} seconds");
                         break;
                     case NotificationSyslog syslog:
@@ -183,7 +189,7 @@ namespace tcpTrigger
                         {
                             sb.AppendLine($"  Title: {webhook.Title}");
                         }
-                        sb.AppendLine($"  Rate limit: {webhook.RateLimitSeconds} seconds");
+                        sb.AppendLine($"  Rate limit: {GetMinutesText(webhook.RateLimitMinutes)}");
                         sb.AppendLine($"  Wait: {webhook.WaitSeconds} seconds");
                         break;
                 }

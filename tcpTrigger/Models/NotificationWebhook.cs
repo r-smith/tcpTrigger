@@ -5,13 +5,13 @@ namespace tcpTrigger
     // Posts a message to a webhook for each batch of detections.
     internal class NotificationWebhook : BatchedNotification
     {
-        public const int DefaultRateLimitSeconds = 300;
+        public const int DefaultRateLimitMinutes = 5;
         public const int DefaultWaitSeconds = 30;
 
         public NotificationWebhook()
         {
             Name = "Send webhook";
-            RateLimitSeconds = DefaultRateLimitSeconds;
+            RateLimitMinutes = DefaultRateLimitMinutes;
             WaitSeconds = DefaultWaitSeconds;
         }
 

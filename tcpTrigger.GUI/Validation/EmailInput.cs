@@ -11,8 +11,8 @@ namespace tcpTrigger.GUI.Validation
     internal static class EmailInput
     {
         // Rate limiting and waiting can't be turned off, so the minimum is 1 second.
-        public const int MinRateLimitSeconds = 1;
-        public const int MaxRateLimitSeconds = 86400; // 24 hours
+        public const int MinRateLimitMinutes = 1;
+        public const int MaxRateLimitMinutes = 1440; // 24 hours
         public const int MinWaitSeconds = 1;
         public const int MaxWaitSeconds = 600; // 10 minutes
 
@@ -68,7 +68,7 @@ namespace tcpTrigger.GUI.Validation
 
         public static bool IsValidRateLimit(string rateLimit)
         {
-            return int.TryParse(rateLimit, out int seconds) && seconds >= MinRateLimitSeconds && seconds <= MaxRateLimitSeconds;
+            return int.TryParse(rateLimit, out int minutes) && minutes >= MinRateLimitMinutes && minutes <= MaxRateLimitMinutes;
         }
 
         public static bool IsValidWaitSeconds(string value)
