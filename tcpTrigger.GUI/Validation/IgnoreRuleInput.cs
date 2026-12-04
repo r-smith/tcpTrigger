@@ -171,12 +171,13 @@ namespace tcpTrigger.GUI.Validation
         {
             // Valid service formats include:
             // - Protocol name (tcp, udp, icmp).
+            // - Name poisoning (namepoison).
             // - Single port number (443). A port without a protocol is a TCP port.
             // - Port range (8000-9000).
             // - Protocol and single port (udp:53).
             // - Protocol and port range (tcp:8000-9000).
 
-            const string ProtocolPattern = @"^(tcp|udp|icmp)$";
+            const string ProtocolPattern = @"^(tcp|udp|icmp|namepoison)$";
             const string PortPattern = @"^([0-9]{1,5})$";
             const string PortRangePattern = @"^([0-9]{1,5})-([0-9]{1,5})$";
             const string ProtocolPortPattern = @"^(tcp|udp):([0-9]{1,5})$";

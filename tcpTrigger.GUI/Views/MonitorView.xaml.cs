@@ -297,11 +297,6 @@ namespace tcpTrigger.GUI.Views
 
             LookupHostnameItem.IsEnabled = _menuEvent.SourceIP != null;
             IgnoreSourceItem.IsEnabled = _menuEvent.SourceIP != null;
-
-            // Ignore rules don't apply to name poison detections.
-            Visibility ignoreVisibility = _menuEvent.Type == MatchType.NamePoison ? Visibility.Collapsed : Visibility.Visible;
-            IgnoreSourceSeparator.Visibility = ignoreVisibility;
-            IgnoreSourceItem.Visibility = ignoreVisibility;
         }
 
         // Clicking a row opens its details, and closes any other row's details. Clicking a row
@@ -451,6 +446,8 @@ namespace tcpTrigger.GUI.Views
                     return $"udp:{detection.DestinationPort}";
                 case MatchType.ICMP:
                     return "icmp";
+                case MatchType.NamePoison:
+                    return "namepoison";
                 default:
                     return "any";
             }

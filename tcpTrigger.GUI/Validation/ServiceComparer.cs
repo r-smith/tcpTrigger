@@ -2,7 +2,7 @@
 
 namespace tcpTrigger.GUI.Validation
 {
-    // Sorts an ignore rule's services: whole protocols (tcp, icmp, udp), then TCP ports, then UDP ports.
+    // Sorts an ignore rule's services: whole protocols (tcp, icmp, udp), then namepoison, then TCP ports, then UDP ports.
     internal class ServiceComparer : IComparer<string>
     {
         public int Compare(string x, string y)
@@ -27,7 +27,7 @@ namespace tcpTrigger.GUI.Validation
             return string.CompareOrdinal(x, y);
         }
 
-        // The whole protocols in order, then TCP ports, then UDP ports.
+        // The whole protocols in order, then namepoison, then TCP ports, then UDP ports.
         // A port without a protocol is a TCP port.
         private static int GetGroup(string service)
         {
@@ -39,8 +39,10 @@ namespace tcpTrigger.GUI.Validation
                     return 1;
                 case "udp":
                     return 2;
+                case "namepoison":
+                    return 3;
             }
-            return service.StartsWith("udp:") ? 4 : 3;
+            return service.StartsWith("udp:") ? 5 : 4;
         }
 
         // The first and last port of a port (443) or port range (8000-9000), after the protocol if there is one.

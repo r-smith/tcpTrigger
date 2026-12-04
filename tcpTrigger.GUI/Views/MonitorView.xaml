@@ -195,7 +195,7 @@
                     <MenuItem Header="Copy source IP" Click="CopySourceIP_Click"/>
                     <MenuItem Header="Copy event details" Click="CopyEventDetails_Click"/>
                     <MenuItem x:Name="LookupHostnameItem" Header="Look up hostname" Click="LookupHostname_Click"/>
-                    <Separator x:Name="IgnoreSourceSeparator"/>
+                    <Separator/>
                     <MenuItem x:Name="IgnoreSourceItem" Header="Ignore this source..." Click="IgnoreSource_Click"/>
                 </ContextMenu>
             </DataGrid.ContextMenu>

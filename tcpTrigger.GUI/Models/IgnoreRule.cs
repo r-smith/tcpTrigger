@@ -67,7 +67,7 @@ namespace tcpTrigger.GUI.Models
             }
         }
 
-        // Ports and protocols, such as "443", "tcp:8000-9000", "udp:53", or "icmp". Or just "any".
+        // Ports and protocols, such as "443", "tcp:8000-9000", "udp:53", "icmp", or "namepoison". Or just "any".
         private List<string> _services;
         public List<string> Services
         {
