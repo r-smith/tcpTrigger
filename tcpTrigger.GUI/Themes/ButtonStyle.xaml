@@ -167,6 +167,14 @@
         </Setter>
     </Style>
 
+    <!-- Compact button -->
+    <Style x:Key="CompactButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SmallButtonFocusVisual}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Padding" Value="12,3"/>
+        <Setter Property="MinWidth" Value="0"/>
+    </Style>
+
     <!-- List item focus visual -->
     <Style x:Key="ListFocusVisual">
         <Setter Property="Control.Template">

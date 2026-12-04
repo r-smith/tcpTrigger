@@ -1,12 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -19,25 +21,46 @@ namespace tcpTrigger.GUI.Views
     {
         private const string IconRunning = "icon.check-circle";
         private const string IconStopped = "icon.exclamation-circle";
-        private const string ButtonContentStartService = "Start service";
+        private const string ButtonContentStartService = "Start";
         private const string ButtonContentStartingService = "Starting...";
-        private const string ButtonContentStopService = "Stop service";
+        private const string ButtonContentStopService = "Stop";
         private const string ButtonContentStoppingService = "Stopping...";
 
         // The most events to show.
         private const int MaxEvents = 500;
 
+        // Events the service writes when it starts, stops, stops because of an error, or fails to start.
+        private const int ServiceStartingEventId = 1000;
+        private const int ServiceStoppedEventId = 1001;
+        private const int StartFailedEventId = 4000;
+        private const int ServiceStoppedOnErrorEventId = 4001;
+
         private readonly DispatcherTimer _timer;
         private readonly ObservableCollection<StatusEvent> _events = new ObservableCollection<StatusEvent>();
 
+        // The events the filter lets through. The list shows this view.
+        private readonly ICollectionView _eventsView;
+
         // Reads and watches the events while this tab is on screen.
         private StatusLogWatcher _logWatcher;
+
+        // True while the events are read.
+        private bool _isLoading;
+
+        // Why the events couldn't be read, or null.
+        private string _loadError;
 
         // True while a start or stop is in progress.
         private bool _isBusy;
 
         // Whether the last check found the service running.
         private bool _isRunning;
+
+        // The service's status from the last check, or null if it isn't installed or couldn't be checked.
+        private ServiceControllerStatus? _serviceStatus;
+
+        // Whether the last check found that the service isn't installed.
+        private bool _isNotInstalled;
 
         public SettingsStatus()
         {
@@ -48,7 +71,9 @@ namespace tcpTrigger.GUI.Views
                 Interval = TimeSpan.FromSeconds(5)
             };
             _timer.Tick += Timer_Tick;
-            EventList.ItemsSource = _events;
+            _eventsView = CollectionViewSource.GetDefaultView(_events);
+            _eventsView.Filter = IsShownByFilter;
+            EventList.ItemsSource = _eventsView;
 
             // Only poll the service and watch the events while this tab is on screen. The control is unloaded
             // when the user switches to another tab or closes the Settings window.
@@ -74,45 +99,43 @@ namespace tcpTrigger.GUI.Views
         private async void LoadEvents()
         {
             _events.Clear();
-            EventsMessage.Visibility = Visibility.Collapsed;
+            _loadError = null;
+            _isLoading = true;
+            UpdateEventsMessage();
+            UpdateSummary();
 
             StatusLogWatcher watcher = new StatusLogWatcher();
             watcher.EventReceived += statusEvent => Dispatcher.BeginInvoke(new Action(() => AddNewEvent(watcher, statusEvent)));
             _logWatcher = watcher;
-            EventsSpinner.Visibility = Visibility.Visible;
 
-            List<StatusEvent> events;
+            List<StatusEvent> events = null;
             try
             {
                 events = await Task.Run(() => watcher.Start(MaxEvents));
             }
             catch (Exception ex)
             {
-                if (_logWatcher == watcher)
-                {
-                    EventsSpinner.Visibility = Visibility.Collapsed;
-                    ShowEventsMessage($"The tcpTrigger event log couldn't be read.{Environment.NewLine}{Environment.NewLine}{ex.Message}");
-                }
-                return;
+                _loadError = $"The tcpTrigger event log couldn't be read.{Environment.NewLine}{Environment.NewLine}{ex.Message}";
             }
 
-            // Skip the events if the tab was left while reading. A new read shows its own spinner.
+            // Skip the result if the tab was left while reading. A new read updates the tab itself.
             if (_logWatcher != watcher)
             {
                 return;
             }
-            EventsSpinner.Visibility = Visibility.Collapsed;
 
             // Events that arrived while reading are newer, so they're already at the top.
-            foreach (StatusEvent statusEvent in events)
+            if (events != null)
             {
-                _events.Add(statusEvent);
+                foreach (StatusEvent statusEvent in events)
+                {
+                    _events.Add(statusEvent);
+                }
+                TrimEvents();
             }
-            TrimEvents();
-            if (_events.Count == 0)
-            {
-                ShowEventsMessage("No events yet.");
-            }
+            _isLoading = false;
+            UpdateEventsMessage();
+            UpdateSummary();
         }
 
         // Adds an event written while the tab is open, at the top.
@@ -125,7 +148,8 @@ namespace tcpTrigger.GUI.Views
             }
             _events.Insert(0, statusEvent);
             TrimEvents();
-            EventsMessage.Visibility = Visibility.Collapsed;
+            UpdateEventsMessage();
+            UpdateSummary();
         }
 
         // Keeps the list at MaxEvents, dropping the oldest.
@@ -178,10 +202,182 @@ namespace tcpTrigger.GUI.Views
             button.Content = "Copy";
         }
 
-        private void ShowEventsMessage(string text)
+        // Shows the spinner while the events load, then a message if they couldn't be read or none are shown.
+        private void UpdateEventsMessage()
         {
+            EventsSpinner.Visibility = _isLoading ? Visibility.Visible : Visibility.Collapsed;
+
+            string text = null;
+            if (_loadError != null)
+            {
+                text = _loadError;
+            }
+            else if (!_isLoading && _eventsView.IsEmpty)
+            {
+                text = FilterWarnings.IsChecked == true ? "No warnings."
+                    : FilterErrors.IsChecked == true ? "No errors."
+                    : "No events yet.";
+            }
+
             EventsMessage.Text = text;
-            EventsMessage.Visibility = Visibility.Visible;
+            EventsMessage.Visibility = text != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // Shows the chosen events: all of them, only warnings, or only errors.
+        private void Filter_Checked(object sender, RoutedEventArgs e)
+        {
+            // Skip the check made while the form is created, before the list exists.
+            if (_eventsView == null)
+            {
+                return;
+            }
+            _eventsView.Refresh();
+            UpdateEventsMessage();
+        }
+
+        private bool IsShownByFilter(object item)
+        {
+            StatusEvent statusEvent = (StatusEvent)item;
+            if (FilterWarnings.IsChecked == true)
+            {
+                return statusEvent.Level == StatusLevel.Warning;
+            }
+            if (FilterErrors.IsChecked == true)
+            {
+                return statusEvent.Level == StatusLevel.Error;
+            }
+            return true;
+        }
+
+        // Sets the line under the service status.
+        private void UpdateSummary()
+        {
+            ServiceSummary.Text = GetSummaryText();
+        }
+
+        // Returns the secondary status: when the service started and its errors and warnings since, when and why it
+        // stopped, or why neither is known.
+        private string GetSummaryText()
+        {
+            if (_isNotInstalled)
+            {
+                return "Install tcpTrigger to start monitoring.";
+            }
+            if (_serviceStatus == null)
+            {
+                return "The service's status couldn't be checked.";
+            }
+            if (_serviceStatus != ServiceControllerStatus.Running && _serviceStatus != ServiceControllerStatus.Stopped)
+            {
+                return "Waiting for the service...";
+            }
+            if (_isLoading)
+            {
+                return "Reading recent events...";
+            }
+            if (_loadError != null)
+            {
+                return "Recent events couldn't be read.";
+            }
+            return _serviceStatus == ServiceControllerStatus.Running ? GetRunningText() : GetStoppedText();
+        }
+
+        // Such as "Started today at 1:01 PM. 1 error and 2 warnings since then."
+        private string GetRunningText()
+        {
+            // The events are newest first, so count until the newest start.
+            int errors = 0;
+            int warnings = 0;
+            foreach (StatusEvent statusEvent in _events)
+            {
+                if (statusEvent.IsWindowsEvent)
+                {
+                    continue;
+                }
+                if (statusEvent.EventId == ServiceStartingEventId)
+                {
+                    return $"Started {GetSinceText(statusEvent.Timestamp)}. {GetCountText(errors, warnings)} since then.";
+                }
+                if (statusEvent.Level == StatusLevel.Error)
+                {
+                    errors++;
+                }
+                else if (statusEvent.Level == StatusLevel.Warning)
+                {
+                    warnings++;
+                }
+            }
+            return "Started before the oldest event shown.";
+        }
+
+        // Such as "Stopped today at 3:10 PM." or "Stopped because of an error today at 3:10 PM."
+        private string GetStoppedText()
+        {
+            // The events are newest first, so the first start or stop event is the latest.
+            foreach (StatusEvent statusEvent in _events)
+            {
+                if (statusEvent.IsWindowsEvent)
+                {
+                    continue;
+                }
+                string since = GetSinceText(statusEvent.Timestamp);
+                switch (statusEvent.EventId)
+                {
+                    case ServiceStoppedEventId:
+                        return $"Stopped {since}.";
+                    case ServiceStoppedOnErrorEventId:
+                        return $"Stopped because of an error {since}.";
+                    case StartFailedEventId:
+                        return $"Failed to start {since}.";
+                    case ServiceStartingEventId:
+                        // It started after its last stop event, so it stopped without writing one.
+                        return "Stopped without logging why.";
+                }
+            }
+            return "No recent start or stop events.";
+        }
+
+        // Such as "today at 1:01 PM", "yesterday at 1:01 PM", "Dec 1 at 1:01 PM", or "Dec 1, 2025".
+        private static string GetSinceText(DateTime time)
+        {
+            DateTime today = DateTime.Today;
+            if (time.Date == today)
+            {
+                return "today at " + time.ToString("t");
+            }
+            if (time.Date == today.AddDays(-1))
+            {
+                return "yesterday at " + time.ToString("t");
+            }
+            if (time.Year == today.Year)
+            {
+                return time.ToString("MMM d") + " at " + time.ToString("t");
+            }
+            return time.ToString("MMM d, yyyy");
+        }
+
+        // Such as "No errors or warnings", "1 error and 2 warnings", or "3 warnings".
+        private static string GetCountText(int errors, int warnings)
+        {
+            if (errors == 0 && warnings == 0)
+            {
+                return "No errors or warnings";
+            }
+            if (warnings == 0)
+            {
+                return GetCount(errors, "error");
+            }
+            if (errors == 0)
+            {
+                return GetCount(warnings, "warning");
+            }
+            return GetCount(errors, "error") + " and " + GetCount(warnings, "warning");
+        }
+
+        // Such as "1 error" or "2 errors".
+        private static string GetCount(int count, string word)
+        {
+            return count == 1 ? $"1 {word}" : $"{count} {word}s";
         }
 
         private void Timer_Tick(object sender, EventArgs e)
@@ -199,6 +395,8 @@ namespace tcpTrigger.GUI.Views
             try
             {
                 ServiceControllerStatus status = TcpTriggerService.GetStatus();
+                _serviceStatus = status;
+                _isNotInstalled = false;
                 _isRunning = status == ServiceControllerStatus.Running;
                 ServiceStatus.Text = GetStatusText(status);
 
@@ -223,6 +421,8 @@ namespace tcpTrigger.GUI.Views
             }
             catch (InvalidOperationException)
             {
+                _serviceStatus = null;
+                _isNotInstalled = true;
                 _isRunning = false;
                 ServiceStatus.Text = "not installed";
                 ServiceControlButtonText.Text = ButtonContentStartService;
@@ -231,12 +431,17 @@ namespace tcpTrigger.GUI.Views
             }
             catch
             {
+                _serviceStatus = null;
+                _isNotInstalled = false;
                 _isRunning = false;
                 ServiceStatus.Text = "unavailable";
                 ServiceControlButtonText.Text = ButtonContentStartService;
                 ServiceControl.IsEnabled = false;
                 StatusImage.Source = (DrawingImage)Application.Current.Resources[IconStopped];
             }
+
+            // The line under the status depends on whether the service is running.
+            UpdateSummary();
         }
 
         private async void ServiceControl_Click(object sender, RoutedEventArgs e)

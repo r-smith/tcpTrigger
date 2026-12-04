@@ -174,12 +174,12 @@
             <DrawingGroup ClipGeometry="M0,0 V14 H14 V0 H0 Z">
                 <GeometryDrawing Geometry="F1 M14,14z M0,0z M4,8L6.05,9.64C6.10506,9.68534 6.16952,9.71784 6.23872,9.73514 6.30791,9.75244 6.38009,9.7541 6.45,9.74 6.52058,9.72676 6.58749,9.69847 6.64616,9.65706 6.70483,9.61564 6.75389,9.56207 6.79,9.5L10,4">
                     <GeometryDrawing.Pen>
-                        <Pen Brush="#00F789" Thickness="1" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" MiterLimit="1"/>
+                        <Pen Brush="{StaticResource PageHeading.Foreground}" Thickness="1" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" MiterLimit="1"/>
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
                 <GeometryDrawing Geometry="F1 M14,14z M0,0z M7,13.5C10.5899,13.5 13.5,10.5899 13.5,7 13.5,3.41015 10.5899,0.5 7,0.5 3.41015,0.5 0.5,3.41015 0.5,7 0.5,10.5899 3.41015,13.5 7,13.5z">
                     <GeometryDrawing.Pen>
-                        <Pen Brush="#00F789" Thickness="1" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" MiterLimit="1"/>
+                        <Pen Brush="{StaticResource PageHeading.Foreground}" Thickness="1" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" MiterLimit="1"/>
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
             </DrawingGroup>

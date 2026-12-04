@@ -32,79 +32,104 @@
             <Separator Background="{StaticResource PageHeading.Separator}"/>
         </StackPanel>
 
-        <!-- Service status, and the start or stop button -->
+        <!-- Service status: the icon, the primary and secondary status, and the start or stop button with the
+             Windows Services link -->
         <Grid Grid.Row="1" Margin="0,25,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
             <Image x:Name="StatusImage"
                    Source="{StaticResource icon.check-circle}"
-                   Grid.RowSpan="2"
-                   Width="54"
-                   Height="54"
-                   VerticalAlignment="Center"
-                   Margin="0,0,24,0"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                <TextBlock Text="The tcpTrigger service is currently "
-                           Foreground="{StaticResource Text.Primary}"
-                           FontSize="14"/>
-                <TextBlock x:Name="ServiceStatus"
-                           d:Text="running"
-                           Foreground="{StaticResource Text.Primary}"
-                           FontSize="14"
-                           FontWeight="Bold"/>
+                   Width="24"
+                   Height="24"
+                   VerticalAlignment="Top"
+                   Margin="0,0,10,0"/>
+
+            <!-- Status, then the summary right under it. Text has empty space above its letters, so the negative
+                 margin raises the letters to line up with the button. -->
+            <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                <StackPanel Orientation="Horizontal" Margin="0,-4,0,0">
+                    <TextBlock Text="The tcpTrigger service is currently "
+                               Foreground="{StaticResource Text.Primary}"
+                               FontSize="14"/>
+                    <TextBlock x:Name="ServiceStatus"
+                               d:Text="running"
+                               Foreground="{StaticResource Text.Primary}"
+                               FontSize="14"
+                               FontWeight="Bold"/>
+                </StackPanel>
+                <!-- When the service started or stopped, and its errors and warnings since it started. The text is
+                     set in code, and there's always something to show, so the section keeps its shape. -->
+                <TextBlock x:Name="ServiceSummary"
+                           Style="{StaticResource HintText}"
+                           TextWrapping="Wrap"
+                           Margin="0,2,0,0"/>
             </StackPanel>
-            <StackPanel Grid.Column="1" Grid.Row="1" HorizontalAlignment="Left" Orientation="Horizontal" Margin="0,4,0,0">
+
+            <!-- Start or stop button, then the Windows Services link under it -->
+            <StackPanel Grid.Column="2" VerticalAlignment="Top" Margin="16,0,0,0">
                 <Button x:Name="ServiceControl"
+                        Style="{StaticResource CompactButton}"
                         Click="ServiceControl_Click"
-                        Width="160">
+                        Width="110"
+                        HorizontalAlignment="Right">
                     <StackPanel Orientation="Horizontal">
                         <controls:Spinner x:Name="Spinner"
                                           Visibility="Collapsed"
                                           VerticalAlignment="Center"
                                           HorizontalAlignment="Center"
-                                          Width="19"
-                                          Height="19"
-                                          Margin="0,0,8,0"/>
+                                          Width="14"
+                                          Height="14"
+                                          Margin="0,0,6,0"/>
                         <!-- Shield icon -->
                         <Image x:Name="ShieldIcon"
                                Source="{StaticResource icon.shield}"
-                               Width="14"
-                               Height="14"
+                               Width="12"
+                               Height="12"
                                Margin="0,0,6,0"
                                VerticalAlignment="Center"/>
                         <TextBlock x:Name="ServiceControlButtonText"
-                                   Text="Start service"/>
+                                   Text="Start"/>
                     </StackPanel>
                 </Button>
-                <Button Click="OpenServices_Click"
-                        Style="{StaticResource SecondaryButton}"
-                        Margin="12,0,0,0">
-                    <StackPanel Orientation="Horizontal">
-                        <Image Source="{StaticResource icon.external-link}"
-                               Width="20"
-                               Height="20"
-                               Margin="0,0,6,0"/>
-                        <TextBlock Text="Open Windows Services"/>
-                    </StackPanel>
-                </Button>
+                <!-- The negative right margin lines the link's text up with the button's edge -->
+                <Button Content="Open Windows Services"
+                        Click="OpenServices_Click"
+                        Style="{StaticResource LinkButton}"
+                        HorizontalAlignment="Right"
+                        Margin="0,2,-4,0"/>
             </StackPanel>
         </Grid>
 
-        <!-- Events heading, and the Event Viewer link -->
-        <DockPanel Grid.Row="2" Margin="0,28,0,8">
+        <!-- Events heading, the filter, and the Event Viewer link -->
+        <DockPanel Grid.Row="2" Margin="0,24,0,8" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left"
+                       Text="Recent events"
+                       Style="{StaticResource SectionHeading}"
+                       VerticalAlignment="Center"/>
+            <Border DockPanel.Dock="Left" Style="{StaticResource SegmentGroup}" Margin="16,0,0,0">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="FilterAll"
+                                 Content="All"
+                                 IsChecked="True"
+                                 Style="{StaticResource SegmentButton}"
+                                 Checked="Filter_Checked"/>
+                    <RadioButton x:Name="FilterWarnings"
+                                 Content="Warnings"
+                                 Style="{StaticResource SegmentButton}"
+                                 Checked="Filter_Checked"/>
+                    <RadioButton x:Name="FilterErrors"
+                                 Content="Errors"
+                                 Style="{StaticResource SegmentButton}"
+                                 Checked="Filter_Checked"/>
+                </StackPanel>
+            </Border>
             <Button DockPanel.Dock="Right"
                     Content="Open in Event Viewer"
                     Click="OpenEventViewer_Click"
                     Style="{StaticResource LinkButton}"/>
-            <TextBlock Text="Recent events"
-                       Style="{StaticResource SectionHeading}"
-                       VerticalAlignment="Center"/>
         </DockPanel>
 
         <!-- Event list, newest first -->
