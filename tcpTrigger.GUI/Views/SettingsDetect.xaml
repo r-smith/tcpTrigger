@@ -41,20 +41,20 @@
                                 Margin="0,0,0,25"
                                 Visibility="Collapsed"/>
 
-                <!-- ICMP -->
-                <CheckBox Content="Detect incoming ICMP requests (ping)"
-                          x:Name="DetectIcmp"
+                <!-- TCP -->
+                <CheckBox Content="Detect incoming connection attempts (TCP)"
+                          x:Name="DetectTcp"
                           Click="Input_Changed"/>
-                <TextBlock Text="A ping from another computer, often the first step of a network scan."
+                <TextBlock Text="Another computer trying to connect to this one, on any port."
                            Style="{StaticResource HintText}"
                            Margin="27,5,0,0"/>
 
-                <!-- TCP -->
-                <CheckBox Content="Detect incoming TCP connections"
-                          x:Name="DetectTcp"
+                <!-- ICMP -->
+                <CheckBox Content="Detect incoming pings (ICMP)"
+                          x:Name="DetectIcmp"
                           Click="Input_Changed"
                           Margin="0,24,0,0"/>
-                <TextBlock Text="A connection attempt from another computer, on any TCP port."
+                <TextBlock Text="A ping from another computer, often the first step of a network scan."
                            Style="{StaticResource HintText}"
                            Margin="27,5,0,0"/>
 
