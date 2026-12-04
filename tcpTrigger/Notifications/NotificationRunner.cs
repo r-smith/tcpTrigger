@@ -276,8 +276,8 @@ namespace tcpTrigger
         // Sends the batches that are due, and removes the ones whose source has gone quiet.
         // A batch is due once two things have passed: the wait time since its first detection, and its gap since
         // it was last sent. If the gap passes with nothing new, the source has gone quiet, so the batch is removed.
-        // The source's next detection starts a new batch at the normal rate limit. Due connection batches are then
-        // sent within the hourly cap.
+        // A name poison source has gone quiet once a lookup goes unanswered instead. The source's next detection
+        // starts a new batch at the normal rate limit. Due connection batches are then sent within the hourly cap.
         public static void SendDueBatches()
         {
             DateTime now = DateTime.UtcNow;
@@ -291,6 +291,7 @@ namespace tcpTrigger
                     DetectionBatch batch = pair.Value;
                     bool isWaitOver = now >= batch.FirstDetection.AddSeconds(notification.WaitSeconds);
                     bool isGapOver = now >= batch.LastSent + GetGap(notification, batch);
+                    bool isQuiet = pair.Key.IsNamePoison ? IsLookupMissed(batch, now) : isGapOver;
 
                     if (batch.Detections.Count > 0 && isWaitOver && isGapOver)
                     {
@@ -304,7 +305,7 @@ namespace tcpTrigger
                             dueConnections.Add(pair);
                         }
                     }
-                    else if (batch.Detections.Count == 0 && isGapOver)
+                    else if (batch.Detections.Count == 0 && isQuiet)
                     {
                         notification.Batches.Remove(pair.Key);
                     }
@@ -445,6 +446,14 @@ namespace tcpTrigger
             batch.Detections.Clear();
             batch.LastSent = DateTime.UtcNow;
             batch.SendCount++;
+        }
+
+        // True if a name poison lookup has gone unanswered since the batch was last sent. Name poison answers only
+        // come with lookups, so a gap can pass with nothing new while the source is still answering. A lookup always
+        // runs within the max interval of the last one. The extra minute covers the lookup itself.
+        private static bool IsLookupMissed(DetectionBatch batch, DateTime now)
+        {
+            return now >= batch.LastSent.AddMinutes(Settings.NamePoisonMaxIntervalMinutes + 1);
         }
 
         // Returns how long a batch waits after it's sent. It starts at the rate limit and doubles with each send after
