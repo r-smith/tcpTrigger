@@ -32,11 +32,25 @@
                     <StackPanel Style="{StaticResource DialogButtons}">
                         <!-- Shown when the dialog is given text to copy -->
                         <Button x:Name="CopyButton"
-                                Content="_Copy"
                                 Style="{StaticResource SecondaryButton}"
                                 Click="Copy_Click"
                                 Margin="0,0,10,0"
-                                Visibility="Collapsed"/>
+                                Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <!-- Check mark, shown after copying -->
+                                <Path x:Name="CopiedCheck"
+                                      Data="M1,5 L4.5,8.5 L11,1.5"
+                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,7,0"
+                                      Visibility="Collapsed"/>
+                                <AccessText x:Name="CopyText" Text="_Copy"/>
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="OkButton"
                                 Content="OK"
                                 Click="OK_Click"

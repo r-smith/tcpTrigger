@@ -78,15 +78,21 @@
                             </Style>
                         </TextBox.Resources>
                     </TextBox>
-                    <Button Grid.Row="1"
-                            Grid.Column="1"
-                            Content="Browse..."
-                            Style="{StaticResource SecondaryButton}"
-                            Click="Browse_Click"
-                            HorizontalAlignment="Left"
-                            MinWidth="0"
-                            Margin="0,6,0,0"
-                            Padding="15,4"/>
+                    <StackPanel Grid.Row="1"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Margin="0,6,0,0">
+                        <Button Content="Browse..."
+                                Style="{StaticResource SecondaryButton}"
+                                Click="Browse_Click"
+                                MinWidth="0"
+                                Padding="15,4"/>
+                        <Button Content="Open folder"
+                                Style="{StaticResource LinkButton}"
+                                Click="OpenFolder_Click"
+                                VerticalAlignment="Center"
+                                Margin="12,0,0,0"/>
+                    </StackPanel>
                 </Grid>
 
                 <!-- How the service runs this notification -->

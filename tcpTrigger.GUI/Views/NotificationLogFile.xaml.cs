@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -79,6 +80,39 @@ namespace tcpTrigger.GUI.Views
             if (dialog.ShowDialog(Window.GetWindow(this)) == true)
             {
                 Path.Text = dialog.FileName;
+            }
+        }
+
+        // Opens the log file's folder in File Explorer.
+        private void OpenFolder_Click(object sender, RoutedEventArgs e)
+        {
+            EditorWindow window = (EditorWindow)Window.GetWindow(this);
+            string path = Path.Text.Trim();
+            if (!PathInput.IsValidFilePath(path))
+            {
+                window.ShowMessage("No folder to open", "Enter a valid path to the log file first.");
+                return;
+            }
+
+            string folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
+            try
+            {
+                if (System.IO.Directory.Exists(folder))
+                {
+                    Process.Start(folder);
+                }
+                else
+                {
+                    // The service doesn't create folders, so the log can't be written until this one exists.
+                    window.ShowMessage(
+                        "Folder not found",
+                        $"This folder doesn't exist yet:{Environment.NewLine}{folder}{Environment.NewLine}{Environment.NewLine}"
+                        + "Create it so the tcpTrigger service can write the log file there.");
+                }
+            }
+            catch (Exception ex)
+            {
+                window.ShowMessage("Unable to open the folder", ex.Message);
             }
         }
 

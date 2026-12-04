@@ -506,32 +506,38 @@ namespace tcpTrigger.GUI.Views
         // Opens Event Viewer at the tcpTrigger log.
         private async void OpenEventViewer_Click(object sender, RoutedEventArgs e)
         {
-            await Task.Run(() =>
-            {
-                try
-                {
-                    Process.Start(System.IO.Path.Combine(Environment.SystemDirectory, "eventvwr.exe"), "/c:tcpTrigger");
-                }
-                catch
-                {
-                    // Failed to open Event Viewer. Do nothing.
-                }
-            });
+            // Event Viewer is slow to open, since it reads every log first.
+            await OpenToolAsync((Button)sender, System.IO.Path.Combine(Environment.SystemDirectory, "eventvwr.exe"), "/c:tcpTrigger", 7000);
         }
 
         private async void OpenServices_Click(object sender, RoutedEventArgs e)
         {
+            await OpenToolAsync((Button)sender, System.IO.Path.Combine(Environment.SystemDirectory, "services.msc"), string.Empty, 3000);
+        }
+
+        // Opens a Windows tool. Its window takes a few seconds to appear, so for openingMilliseconds the link says
+        // "Opening..." and can't be clicked again.
+        private static async Task OpenToolAsync(Button link, string fileName, string arguments, int openingMilliseconds)
+        {
+            object content = link.Content;
+            link.IsEnabled = false;
+            link.Content = "Opening...";
+
             await Task.Run(() =>
             {
                 try
                 {
-                    Process.Start(System.IO.Path.Combine(Environment.SystemDirectory, "services.msc"));
+                    Process.Start(fileName, arguments);
                 }
                 catch
                 {
-                    // Failed to open services.msc. Do nothing.
+                    // Failed to open the tool. Do nothing.
                 }
             });
+
+            await Task.Delay(openingMilliseconds);
+            link.Content = content;
+            link.IsEnabled = true;
         }
     }
 }
