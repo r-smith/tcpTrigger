@@ -242,4 +242,24 @@ namespace tcpTrigger.GUI.Converters
             return -1;
         }
     }
+
+    // Returns true if a scroll viewer has more content below what's shown. Takes its VerticalOffset and
+    // ScrollableHeight.
+    internal sealed class MoreBelowConverter : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (values.Length == 2 && values[0] is double offset && values[1] is double scrollableHeight)
+            {
+                // Allow a pixel for rounding, so the bottom counts as the bottom.
+                return scrollableHeight - offset > 1;
+            }
+            return false;
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        {
+            throw new NotSupportedException();
+        }
+    }
 }

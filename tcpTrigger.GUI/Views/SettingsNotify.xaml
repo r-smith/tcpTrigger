@@ -12,7 +12,7 @@
         <convert:NotificationTypeToIconConverter x:Key="TypeToIcon"/>
     </UserControl.Resources>
 
-    <ScrollViewer Style="{StaticResource TabScrollViewer}">
+    <ScrollViewer Style="{StaticResource FadingTabScrollViewer}">
         <Grid Margin="25,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

@@ -224,6 +224,13 @@
 
     <!-- Window background, and the border of the rule and notification editors -->
     <SolidColorBrush x:Key="Window.Background" Color="#0A0A0A"/>
+
+    <!-- Fade at the bottom of a scrolling settings page. It goes from clear to the window's background, so both
+         ends must use the same color as Window.Background. -->
+    <LinearGradientBrush x:Key="ScrollFade.Background" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#000A0A0A" Offset="0"/>
+        <GradientStop Color="#FF0A0A0A" Offset="1"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="EditorWindow.Border" Color="#707070"/>
 
     <!-- Button bar at the bottom of the window -->
