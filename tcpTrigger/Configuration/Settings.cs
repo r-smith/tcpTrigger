@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -57,14 +58,14 @@ namespace tcpTrigger
             StringBuilder sb = new StringBuilder();
 
             // Append configuration path.
-            sb.AppendLine("# Configuration file");
+            sb.AppendLine("[Configuration file]");
             sb.AppendLine($"'{Path}'");
 
             // Append network interface exclusions.
             if (ExcludedNetworkInterfaces.Count > 0)
             {
                 sb.AppendLine();
-                sb.AppendLine("# Excluded network interfaces");
+                sb.AppendLine("[Excluded network interfaces]");
                 foreach (string guid in ExcludedNetworkInterfaces)
                 {
                     sb.AppendLine("Do not monitor interface: " + guid);
@@ -73,7 +74,7 @@ namespace tcpTrigger
 
             // Append monitoring configuration.
             sb.AppendLine();
-            sb.AppendLine("# Detect");
+            sb.AppendLine("[Detect]");
             sb.AppendLine("Detect incoming TCP: " + (IsDetectTcpEnabled ? "Enabled" : "Disabled"));
             // The legacy port settings are only shown when configured.
             if (IsDetectTcpEnabled && TcpPortsToMonitor.Count < AllPortsCount)
@@ -90,7 +91,24 @@ namespace tcpTrigger
             }
             if (IsDetectTcpEnabled || IsDetectIcmpEnabled || IsDetectNamePoisonEnabled)
             {
-                sb.AppendLine("Detect over IPv6 (TCP, ICMP and name poisoning): " + (IsDetectIPv6Enabled ? "Enabled" : "Disabled"));
+                // Lists the enabled detections that also run over IPv6. UDP detection is IPv4 only.
+                List<string> ipv6Detections = new List<string>();
+                if (IsDetectTcpEnabled)
+                {
+                    ipv6Detections.Add("TCP");
+                }
+                if (IsDetectIcmpEnabled)
+                {
+                    ipv6Detections.Add("ICMP");
+                }
+                if (IsDetectNamePoisonEnabled)
+                {
+                    ipv6Detections.Add("name poisoning");
+                }
+                string detections = ipv6Detections.Count == 1
+                    ? ipv6Detections[0]
+                    : string.Join(", ", ipv6Detections.GetRange(0, ipv6Detections.Count - 1)) + " and " + ipv6Detections[ipv6Detections.Count - 1];
+                sb.AppendLine("Detect over IPv6: " + (IsDetectIPv6Enabled ? $"Enabled ({detections})" : "Disabled"));
             }
             sb.AppendLine("Detect name poisoning: " + (IsDetectNamePoisonEnabled ? "Enabled" : "Disabled"));
             if (IsDetectNamePoisonEnabled)
@@ -101,12 +119,13 @@ namespace tcpTrigger
 
             // Append notifications.
             sb.AppendLine();
-            sb.AppendLine("# Notify");
+            sb.AppendLine("[Notify]");
             if (Notifications.Count == 0)
             {
                 sb.AppendLine("None");
             }
-            foreach (Notification notification in Notifications)
+            // Sorted by name, like the GUI.
+            foreach (Notification notification in Notifications.OrderBy(item => item.Name, StringComparer.CurrentCulture))
             {
                 sb.AppendLine(string.IsNullOrEmpty(notification.Name) ? "Unnamed notification" : notification.Name);
                 switch (notification)
@@ -174,8 +193,8 @@ namespace tcpTrigger
             if (IgnoreRules.Count > 0)
             {
                 sb.AppendLine();
-                sb.AppendLine("# Ignore");
-                foreach (IgnoreRule rule in IgnoreRules)
+                sb.AppendLine("[Ignore]");
+                foreach (IgnoreRule rule in IgnoreRules.OrderBy(item => item.Name, StringComparer.CurrentCulture))
                 {
                     sb.AppendLine(string.IsNullOrEmpty(rule.Name) ? "Unnamed rule" : rule.Name);
                     sb.AppendLine($"  Sources: {ListEntries(rule.Sources)}");

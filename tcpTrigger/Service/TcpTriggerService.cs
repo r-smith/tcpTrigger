@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Reflection;
 using System.ServiceProcess;
@@ -480,10 +481,10 @@ namespace tcpTrigger
                             "tcpTrigger detected a network change and is restarting monitoring. "
                             + $"Event {(int)Logger.EventCode.NetworkInterfaces} will list the interfaces being monitored."
                             + $"{Environment.NewLine}{Environment.NewLine}"
-                            + $"# Added{Environment.NewLine}"
+                            + $"[Added]{Environment.NewLine}"
                             + (added.Count > 0 ? NetworkInterfacesToString(added) : $"None{Environment.NewLine}")
                             + $"{Environment.NewLine}"
-                            + $"# Removed{Environment.NewLine}"
+                            + $"[Removed]{Environment.NewLine}"
                             + (removed.Count > 0 ? NetworkInterfacesToString(removed) : "None"),
                             Logger.EventCode.NetworkChangeDetected);
                     }
@@ -564,14 +565,31 @@ namespace tcpTrigger
             }
         }
 
-        // Returns one line per interface, with its IP addresses and description.
+        // Lists each adapter once: its name, then its description and each address on their own indented lines,
+        // with a blank line between adapters. An adapter's IPv4 and IPv6 entries are grouped by its ID.
         private string NetworkInterfacesToString(List<TcpTriggerInterface> interfaces)
         {
             StringBuilder sb = new StringBuilder();
-            foreach (TcpTriggerInterface adapter in interfaces)
+            foreach (IGrouping<string, TcpTriggerInterface> adapter in interfaces.GroupBy(entry => entry.Guid))
             {
-                string addresses = string.Join(", ", adapter.IsIPv6 ? adapter.IPv6Addresses : adapter.IPv4Addresses);
-                sb.AppendLine($"{adapter.Name}: {addresses} | {adapter.Description}");
+                if (sb.Length > 0)
+                {
+                    sb.AppendLine();
+                }
+
+                TcpTriggerInterface first = adapter.First();
+                sb.AppendLine(first.Name);
+                if (!string.IsNullOrWhiteSpace(first.Description))
+                {
+                    sb.AppendLine("  " + first.Description);
+                }
+                foreach (TcpTriggerInterface entry in adapter)
+                {
+                    foreach (IPAddress address in entry.IsIPv6 ? entry.IPv6Addresses : entry.IPv4Addresses)
+                    {
+                        sb.AppendLine("  " + address);
+                    }
+                }
             }
             return sb.ToString();
         }
