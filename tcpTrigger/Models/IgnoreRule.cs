@@ -6,8 +6,8 @@ using System.Net.Sockets;
 
 namespace tcpTrigger
 {
-    // An enabled ignore rule from the configuration. Packets that match it don't trigger notifications.
-    // A packet matches if its source, destination, and service are all in the rule's lists.
+    // An enabled ignore rule from the configuration. Packets and name poison detections that match it don't trigger
+    // notifications. A packet matches if its source, destination, and service are all in the rule's lists.
     internal class IgnoreRule
     {
         private const string Any = "any";
@@ -21,7 +21,7 @@ namespace tcpTrigger
         // Destination IP addresses (this computer's own), in the same forms as Sources. Or just "any".
         public List<string> Destinations { get; }
 
-        // Ports and protocols, such as "443", "tcp:8000-9000", "udp:53", or "icmp". Or just "any".
+        // Ports and protocols, such as "443", "tcp:8000-9000", "udp:53", "icmp", or "namepoison". Or just "any".
         public List<string> Services { get; }
 
         // Entries that aren't valid. They're skipped.
@@ -60,7 +60,15 @@ namespace tcpTrigger
                 ? ContainsAddress(_sourcePrefixes, header.SourceIP) && ContainsAddress(_destinationPrefixes, header.DestinationIP)
                 : ContainsAddress(_sourceRanges, header.SourceAddress) && ContainsAddress(_destinationRanges, header.DestinationAddress);
 
-            return isAddressMatch && MatchesService(header.ProtocolType, header.DestinationPort);
+            if (!isAddressMatch)
+            {
+                return false;
+            }
+
+            // Name poison detections only match "namepoison" and "any", not UDP ports.
+            return header.MatchType == PacketMatch.NamePoison
+                ? _serviceRanges.Exists(service => service.IsNamePoison)
+                : MatchesService(header.ProtocolType, header.DestinationPort);
         }
 
         // Returns true if any of the ranges contains the address.
@@ -221,7 +229,7 @@ namespace tcpTrigger
             return new IPv6Prefix(address.GetAddressBytes(), length);
         }
 
-        // Parses "any", a protocol (tcp, udp, icmp), a port (443), a port range (8000-9000),
+        // Parses "any", a protocol (tcp, udp, icmp), "namepoison", a port (443), a port range (8000-9000),
         // or either of those with "tcp:" or "udp:" in front. A port without a protocol is a TCP port.
         // Returns null if the entry isn't valid.
         private static ServiceRange ParseService(string entry)
@@ -229,13 +237,15 @@ namespace tcpTrigger
             switch (entry)
             {
                 case Any:
-                    return new ServiceRange(isTcp: true, isUdp: true, isIcmp: true, ushort.MinValue, ushort.MaxValue);
+                    return new ServiceRange(isTcp: true, isUdp: true, isIcmp: true, ushort.MinValue, ushort.MaxValue, isNamePoison: true);
                 case "tcp":
                     return new ServiceRange(isTcp: true, isUdp: false, isIcmp: false, ushort.MinValue, ushort.MaxValue);
                 case "udp":
                     return new ServiceRange(isTcp: false, isUdp: true, isIcmp: false, ushort.MinValue, ushort.MaxValue);
                 case "icmp":
                     return new ServiceRange(isTcp: false, isUdp: false, isIcmp: true, ushort.MinValue, ushort.MaxValue);
+                case "namepoison":
+                    return new ServiceRange(isTcp: false, isUdp: false, isIcmp: false, ushort.MinValue, ushort.MaxValue, isNamePoison: true);
             }
 
             bool isUdp = false;
@@ -353,14 +363,16 @@ namespace tcpTrigger
             public bool IsTcp { get; }
             public bool IsUdp { get; }
             public bool IsIcmp { get; }
+            public bool IsNamePoison { get; }
             public ushort StartPort { get; }
             public ushort EndPort { get; }
 
-            public ServiceRange(bool isTcp, bool isUdp, bool isIcmp, ushort startPort, ushort endPort)
+            public ServiceRange(bool isTcp, bool isUdp, bool isIcmp, ushort startPort, ushort endPort, bool isNamePoison = false)
             {
                 IsTcp = isTcp;
                 IsUdp = isUdp;
                 IsIcmp = isIcmp;
+                IsNamePoison = isNamePoison;
                 StartPort = startPort;
                 EndPort = endPort;
             }

@@ -70,8 +70,8 @@
                 && !IsIgnored(header);
         }
 
-        // Returns true if the packet matches an ignore rule.
-        private static bool IsIgnored(PacketHeader header)
+        // Returns true if the packet or name poison detection matches an ignore rule.
+        public static bool IsIgnored(PacketHeader header)
         {
             foreach (IgnoreRule rule in Settings.IgnoreRules)
             {

@@ -8,7 +8,7 @@ namespace tcpTrigger
 {
     // Runs name poison lookups on a background thread. Waits a random time between the min and max interval,
     // runs a lookup on the network interfaces being monitored, and queues a detection for each network adapter
-    // that got answers. Then repeats.
+    // that got answers, unless an ignore rule matches it. Then repeats.
     internal class NamePoisonDetector
     {
         private static readonly Random s_random = new Random();
@@ -104,7 +104,11 @@ namespace tcpTrigger
                         List<NamePoisonAnswer> answers = lookup.GetAnswers();
                         foreach (IGrouping<string, NamePoisonAnswer> adapterAnswers in answers.GroupBy(answer => answer.Interface.Guid))
                         {
-                            _detectionQueue.Add(new PacketHeader(Settings.NamePoisonLookupName, adapterAnswers.ToList()));
+                            PacketHeader detection = new PacketHeader(Settings.NamePoisonLookupName, adapterAnswers.ToList());
+                            if (!PacketMatcher.IsIgnored(detection))
+                            {
+                                _detectionQueue.Add(detection);
+                            }
                         }
                     }
                 }

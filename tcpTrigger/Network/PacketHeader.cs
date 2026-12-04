@@ -174,6 +174,13 @@ namespace tcpTrigger
             DestinationIP = sourceAnswer.Destination;
             DestinationMac = sourceAnswer.Interface.MacAddress;
             IsIPv6 = SourceIP.AddressFamily == AddressFamily.InterNetworkV6;
+
+            // Ignore rules compare IPv4 addresses as numbers.
+            if (!IsIPv6)
+            {
+                SourceAddress = IPv4Address.ToNumber(SourceIP);
+                DestinationAddress = IPv4Address.ToNumber(DestinationIP);
+            }
         }
 
         // Reads the header fields from a captured IPv6 packet. Windows doesn't include the IPv6 header, so the
