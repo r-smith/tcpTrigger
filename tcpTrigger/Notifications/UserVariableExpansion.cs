@@ -39,6 +39,9 @@ namespace tcpTrigger
         // More services than this are given as a count for each protocol, such as "1,000 TCP ports".
         private const int MaxListedServices = 15;
 
+        // {DETECTION_LOG} lists this many detections at most. Any more are counted on a last line instead.
+        private const int MaxLoggedDetections = 100;
+
         // A valid hostname: labels of letters, numbers, hyphens, and underscores, separated by dots. Each label
         // is 1 to 63 characters and doesn't start or end with a hyphen. \z rather than $, so a trailing line
         // break doesn't match.
@@ -138,7 +141,7 @@ namespace tcpTrigger
                 case AnsweredAddress:
                     return string.Join(", ", GetAnsweredAddresses(detections));
                 case DetectionLog:
-                    return string.Join(Environment.NewLine, detections.Select(GetDetectionLogLine));
+                    return GetDetectionLog(detections);
                 default:
                     return null;
             }
@@ -155,6 +158,19 @@ namespace tcpTrigger
             // Serialize returns the text as a quoted JSON string. The quotes are removed, since the body has its own.
             string quoted = new JavaScriptSerializer().Serialize(text);
             return quoted.Substring(1, quoted.Length - 2);
+        }
+
+        // Returns a line for each detection, up to MaxLoggedDetections, then a line counting any more, such as
+        // "...and 2,400 more detections".
+        private static string GetDetectionLog(List<PacketHeader> detections)
+        {
+            string log = string.Join(Environment.NewLine, detections.Take(MaxLoggedDetections).Select(GetDetectionLogLine));
+            int more = detections.Count - MaxLoggedDetections;
+            if (more > 0)
+            {
+                log += Environment.NewLine + (more == 1 ? "...and 1 more detection" : $"...and {more:N0} more detections");
+            }
+            return log;
         }
 
         // Returns a one-line description of a detection, for {DETECTION_LOG}.
