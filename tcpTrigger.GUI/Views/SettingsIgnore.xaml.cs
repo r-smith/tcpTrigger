@@ -11,6 +11,7 @@ using System.Windows.Input;
 using Microsoft.Win32;
 using tcpTrigger.GUI.Configuration;
 using tcpTrigger.GUI.Models;
+using tcpTrigger.GUI.Services;
 
 namespace tcpTrigger.GUI.Views
 {
@@ -35,6 +36,7 @@ namespace tcpTrigger.GUI.Views
             view.LiveSortingProperties.Add("Name");
 
             RulesControl.ItemsSource = view;
+            ApplyView();
         }
 
         private void NewRule_Click(object sender, RoutedEventArgs e)
@@ -77,33 +79,60 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        private void ImportExport_Click(object sender, RoutedEventArgs e)
+        private void More_Click(object sender, RoutedEventArgs e)
         {
-            ContextMenu menu = ImportExportButton.ContextMenu;
-            menu.PlacementTarget = ImportExportButton;
+            ContextMenu menu = MoreButton.ContextMenu;
+            menu.PlacementTarget = MoreButton;
             menu.IsOpen = true;
         }
 
         // Places the menu below the button, lined up with its right edge, so it also slides in from the right.
         // Windows' right-handed menu setting mirrors the placement, so the opposite side is used when it's on.
-        private void ImportExportButton_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void MoreButton_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-            ContextMenu menu = ImportExportButton.ContextMenu;
+            ContextMenu menu = MoreButton.ContextMenu;
             menu.Placement = SystemParameters.MenuDropAlignment ? PlacementMode.Right : PlacementMode.Left;
             menu.PlacementRectangle = new Rect(e.NewSize.Width, e.NewSize.Height, 0, 0);
         }
 
-        // While the menu is open, the import and export button ignores clicks, so clicking it again just closes the menu.
-        private void ImportExportMenu_Opened(object sender, RoutedEventArgs e)
+        // While the menu is open, the "more" button ignores clicks, so clicking it again just closes the menu.
+        private void MoreMenu_Opened(object sender, RoutedEventArgs e)
         {
-            ImportExportButton.IsHitTestVisible = false;
+            MoreButton.IsHitTestVisible = false;
             ExportMenuItem.IsEnabled = _config.IgnoreRules.Count > 0;
             PasteMenuItem.IsEnabled = Clipboard.ContainsText();
         }
 
-        private void ImportExportMenu_Closed(object sender, RoutedEventArgs e)
+        private void MoreMenu_Closed(object sender, RoutedEventArgs e)
         {
-            ImportExportButton.IsHitTestVisible = true;
+            MoreButton.IsHitTestVisible = true;
+        }
+
+        // Switches between the detailed list and the compact one, which shows only names, and saves the choice.
+        private void CompactView_Click(object sender, RoutedEventArgs e)
+        {
+            UserPreferences.SetIgnoreCompactView(CompactViewMenuItem.IsChecked);
+            ApplyView();
+        }
+
+        // Shows the rules in the saved view: detailed or compact.
+        private void ApplyView()
+        {
+            bool isCompact = UserPreferences.IgnoreCompactView;
+            CompactViewMenuItem.IsChecked = isCompact;
+            RulesControl.ItemTemplate = (DataTemplate)FindResource(isCompact ? "CompactRuleTemplate" : "DetailedRuleTemplate");
+
+            // Without the column headers, the compact list needs the same space below the toolbar as the Notify list.
+            RulesControl.Margin = isCompact ? new Thickness(0, 10, 0, 5) : new Thickness(0, 0, 0, 5);
+            // In the detailed view, clearing the value lets the headers' style hide them when the list is empty.
+            if (isCompact)
+            {
+                ColumnHeaders.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                ColumnHeaders.ClearValue(VisibilityProperty);
+            }
         }
 
         private void ExportRules_Click(object sender, RoutedEventArgs e)

@@ -16,11 +16,13 @@ namespace tcpTrigger.GUI.Services
         private const bool DefaultMinimizeToTray = false;
         private const bool DefaultFocusOnUpdate = true;
         private const bool DefaultDetailedView = false;
+        private const bool DefaultIgnoreCompactView = false;
 
         public static bool ExitToTray { get; set; } = DefaultExitToTray;
         public static bool MinimizeToTray { get; set; } = DefaultMinimizeToTray;
         public static bool FocusOnUpdate { get; set; } = DefaultFocusOnUpdate;
         public static bool DetailedView { get; set; } = DefaultDetailedView;
+        public static bool IgnoreCompactView { get; set; } = DefaultIgnoreCompactView;
         public static bool LaunchAtLogon { get; set; } = false;
         public static int EventLogMaxDays { get; set; } = 0;
         public static string EventLogFromDate { get; set; } = string.Empty;
@@ -42,6 +44,7 @@ namespace tcpTrigger.GUI.Services
                         ExitToTray = ReadFlag(key, "ExitToTray", DefaultExitToTray);
                         MinimizeToTray = ReadFlag(key, "MinimizeToTray", DefaultMinimizeToTray);
                         DetailedView = ReadFlag(key, "DetailedView", DefaultDetailedView);
+                        IgnoreCompactView = ReadFlag(key, "IgnoreCompactView", DefaultIgnoreCompactView);
                         EventLogMaxDays = key.GetValue("EventLog_MaxDays") is int maxDays ? maxDays : 0;
                         EventLogFromDate = key.GetValue("EventLog_FromDate") as string ?? string.Empty;
                     }
@@ -97,6 +100,12 @@ namespace tcpTrigger.GUI.Services
         {
             DetailedView = value;
             WriteFlag("DetailedView", value);
+        }
+
+        public static void SetIgnoreCompactView(bool value)
+        {
+            IgnoreCompactView = value;
+            WriteFlag("IgnoreCompactView", value);
         }
 
         // Returns defaultValue if the value is missing or isn't a DWORD.

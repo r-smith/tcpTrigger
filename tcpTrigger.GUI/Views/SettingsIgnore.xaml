@@ -12,6 +12,227 @@
         <convert:ListPreviewConverter x:Key="SourcesPreview" MaxItems="6" AnyText="Any IP address"/>
         <convert:ListPreviewConverter x:Key="ServicesPreview" MaxItems="6" AnyText="Any destination" AnyTextWithDestinations="Any port"/>
         <convert:ListPreviewConverter x:Key="DestinationsPreview" MaxItems="3" HideAny="True"/>
+
+        <!-- A rule's row: its background and border, in either view -->
+        <Style x:Key="RuleRow" TargetType="{x:Type Border}">
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="CornerRadius" Value="2"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocusVisual}"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Background" Value="{StaticResource SettingsList.Item.Static.Background}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SettingsList.Item.MouseOver.Background}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource SettingsList.Item.MouseOver.Border}"/>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SettingsList.Item.Focused.Background}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Rule row in the detailed view: the name, sources, destinations, and services -->
+        <DataTemplate x:Key="DetailedRuleTemplate">
+            <Border PreviewMouseLeftButtonDown="ItemBorder_PreviewMouseLeftButtonDown"
+                    PreviewKeyDown="ItemBorder_PreviewKeyDown"
+                    x:Name="ItemBorder"
+                    Style="{StaticResource RuleRow}"
+                    Padding="10,12,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.6*" MaxWidth="250"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- Styling for disabled state -->
+                    <Grid.Resources>
+                        <Style x:Key="OpacityToggle" TargetType="{x:Type TextBlock}">
+                            <Setter Property="Opacity" Value="1"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Visibility, ElementName=DisabledTag}" Value="Visible">
+                                    <Setter Property="Opacity" Value="0.5"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                        <!-- "+N more" under a shortened list. Hidden when the list isn't shortened. -->
+                        <Style x:Key="MoreLine" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource OpacityToggle}">
+                            <Setter Property="FontFamily" Value="Segoe UI"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Setter Property="Foreground" Value="{StaticResource SettingsList.More.Foreground}"/>
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Resources>
+
+                    <!-- Name and badges. The right margin leaves room for the chevron. -->
+                    <Grid Grid.ColumnSpan="2"
+                          HorizontalAlignment="Left"
+                          Margin="0,0,30,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- Rule name -->
+                        <TextBlock Text="{Binding Name}"
+                                   Style="{StaticResource OpacityToggle}"
+                                   FontSize="17"
+                                   FontWeight="Regular"
+                                   Foreground="{StaticResource SettingsList.Name.Foreground}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,0,0,4"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <!-- Disabled badge -->
+                            <ContentControl x:Name="DisabledTag"
+                                            Style="{StaticResource DisabledBadge}"
+                                            Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
+                                            Margin="10,0,0,4"/>
+                            <!-- Imported badge -->
+                            <ContentControl Style="{StaticResource ImportedBadge}"
+                                            Visibility="{Binding IsImported, Converter={StaticResource TrueToVisible}}"
+                                            Margin="10,0,0,4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Rule sources -->
+                    <StackPanel Grid.Row="2">
+                        <ItemsControl ItemsSource="{Binding Sources, Converter={StaticResource SourcesPreview}}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}"
+                                               Style="{StaticResource OpacityToggle}"
+                                               Foreground="{StaticResource Rule.Source.Foreground}"
+                                               FontFamily="Consolas"
+                                               FontSize="14"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Sources, Converter={StaticResource SourcesPreview}, ConverterParameter=more}"
+                                   Style="{StaticResource MoreLine}"/>
+                    </StackPanel>
+
+                    <!-- Rule destinations: addresses first (unless they're "any") then services -->
+                    <StackPanel Grid.Row="2" Grid.Column="1">
+                        <ItemsControl ItemsSource="{Binding Destinations, Converter={StaticResource DestinationsPreview}}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}"
+                                               Style="{StaticResource OpacityToggle}"
+                                               Foreground="{StaticResource Rule.Destination.Foreground}"
+                                               FontFamily="Consolas"
+                                               FontSize="14"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Destinations, Converter={StaticResource DestinationsPreview}, ConverterParameter=more}"
+                                   Style="{StaticResource MoreLine}"/>
+                        <ItemsControl Focusable="False">
+                            <ItemsControl.ItemsSource>
+                                <MultiBinding Converter="{StaticResource ServicesPreview}">
+                                    <Binding Path="Services"/>
+                                    <Binding Path="Destinations"/>
+                                </MultiBinding>
+                            </ItemsControl.ItemsSource>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}"
+                                               Style="{StaticResource OpacityToggle}"
+                                               Foreground="{StaticResource Rule.Service.Foreground}"
+                                               FontFamily="Consolas"
+                                               FontSize="14"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Services, Converter={StaticResource ServicesPreview}, ConverterParameter=more}"
+                                   Style="{StaticResource MoreLine}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1"
+                               Grid.RowSpan="3"
+                               Visibility="{Binding IsMouseOver, ElementName=ItemBorder, Converter={StaticResource TrueToVisible}}"
+                               Text="&#x203A;"
+                               FontSize="17"
+                               Padding="0,0,16,0"
+                               Foreground="{StaticResource SettingsList.Chevron.Foreground}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Rule row in the compact view: the name and badges only -->
+        <DataTemplate x:Key="CompactRuleTemplate">
+            <Border PreviewMouseLeftButtonDown="ItemBorder_PreviewMouseLeftButtonDown"
+                    PreviewKeyDown="ItemBorder_PreviewKeyDown"
+                    x:Name="ItemBorder"
+                    Style="{StaticResource RuleRow}"
+                    Padding="10,7,0,7">
+                <Grid>
+                    <!-- Name and badges. The right margin leaves room for the chevron. -->
+                    <Grid HorizontalAlignment="Left" Margin="0,0,30,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- Rule name, dimmed when the rule is disabled -->
+                        <TextBlock Text="{Binding Name}"
+                                   FontSize="15"
+                                   Foreground="{StaticResource SettingsList.Name.Foreground}"
+                                   TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                            <Setter Property="Opacity" Value="0.5"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <!-- Disabled badge -->
+                            <ContentControl Style="{StaticResource DisabledBadge}"
+                                            Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
+                                            Margin="10,0,0,0"/>
+                            <!-- Imported badge -->
+                            <ContentControl Style="{StaticResource ImportedBadge}"
+                                            Visibility="{Binding IsImported, Converter={StaticResource TrueToVisible}}"
+                                            Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                    <!-- Chevron, shown on hover. It's hidden rather than collapsed, so it always takes its space and
+                         the row doesn't grow when it appears. -->
+                    <TextBlock Text="&#x203A;"
+                               FontSize="17"
+                               Padding="0,0,16,0"
+                               Foreground="{StaticResource SettingsList.Chevron.Foreground}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Visibility" Value="Hidden"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMouseOver, ElementName=ItemBorder}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+        </DataTemplate>
     </UserControl.Resources>
 
     <ScrollViewer Style="{StaticResource FadingTabScrollViewer}">
@@ -27,27 +248,32 @@
                            Style="{StaticResource PageHeading}"/>
                 <Separator Background="{StaticResource PageHeading.Separator}"/>
 
-                <!-- New rule button, and the import and export menu -->
+                <!-- New rule button, and the "more" menu -->
                 <DockPanel Margin="0,20,0,5">
                     <Button Content="_New rule"
                             DockPanel.Dock="Left"
                             Style="{StaticResource AddButton}"
                             Click="NewRule_Click"/>
-                    <Button x:Name="ImportExportButton"
+                    <Button x:Name="MoreButton"
                             HorizontalAlignment="Right"
                             Style="{StaticResource SecondaryButton}"
                             MinWidth="0"
                             Padding="10,5"
-                            ToolTip="Import or export rules"
-                            AutomationProperties.Name="Import or export rules"
-                            Click="ImportExport_Click"
-                            SizeChanged="ImportExportButton_SizeChanged">
+                            ToolTip="More options"
+                            AutomationProperties.Name="More options"
+                            Click="More_Click"
+                            SizeChanged="MoreButton_SizeChanged">
                         <!-- "More" glyph -->
                         <TextBlock Text="&#xE712;"
                                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="14"/>
                         <Button.ContextMenu>
-                            <ContextMenu Opened="ImportExportMenu_Opened" Closed="ImportExportMenu_Closed">
+                            <ContextMenu Opened="MoreMenu_Opened" Closed="MoreMenu_Closed">
+                                <MenuItem x:Name="CompactViewMenuItem"
+                                          Header="_Compact view"
+                                          IsCheckable="True"
+                                          Click="CompactView_Click"/>
+                                <Separator/>
                                 <MenuItem x:Name="ExportMenuItem"
                                           Header="_Export rules..."
                                           Click="ExportRules_Click"/>
@@ -63,8 +289,9 @@
                 </DockPanel>
             </StackPanel>
 
-            <!-- Column headers (sources and destinations) -->
-            <Border Grid.Row="1"
+            <!-- Column headers (sources and destinations). Hidden in the compact view, which has no columns. -->
+            <Border x:Name="ColumnHeaders"
+                    Grid.Row="1"
                     Margin="0,14,0,0"
                     Padding="11,0,1,6"
                     BorderBrush="{StaticResource SettingsList.Header.Border}"
@@ -89,167 +316,12 @@
             </Border>
 
             <!-- Content -->
-            <ItemsControl x:Name="RulesControl" Grid.Row="2" Margin="0,0,0,5" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <!-- Rule border -->
-                        <Border PreviewMouseLeftButtonDown="ItemBorder_PreviewMouseLeftButtonDown"
-                                PreviewKeyDown="ItemBorder_PreviewKeyDown"
-                                x:Name="ItemBorder"
-                                Focusable="True"
-                                BorderThickness="1"
-                                Cursor="Hand"
-                                CornerRadius="2"
-                                Margin="0,0"
-                                Padding="10,12,0,12"
-                                FocusVisualStyle="{StaticResource ListFocusVisual}"
-                                SnapsToDevicePixels="True">
-                            <Border.Style>
-                                <Style TargetType="{x:Type Border}">
-                                    <Setter Property="Background" Value="{StaticResource SettingsList.Item.Static.Background}"/>
-                                    <Setter Property="BorderBrush" Value="Transparent"/>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource SettingsList.Item.MouseOver.Background}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource SettingsList.Item.MouseOver.Border}"/>
-                                        </Trigger>
-                                        <Trigger Property="IsFocused" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource SettingsList.Item.Focused.Background}"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.6*" MaxWidth="250"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <!-- Styling for disabled state -->
-                                <Grid.Resources>
-                                    <Style x:Key="OpacityToggle" TargetType="{x:Type TextBlock}">
-                                        <Setter Property="Opacity" Value="1"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Visibility, ElementName=DisabledTag}" Value="Visible">
-                                                <Setter Property="Opacity" Value="0.5"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                    <!-- "+N more" under a shortened list. Hidden when the list isn't shortened. -->
-                                    <Style x:Key="MoreLine" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource OpacityToggle}">
-                                        <Setter Property="FontFamily" Value="Segoe UI"/>
-                                        <Setter Property="FontSize" Value="13"/>
-                                        <Setter Property="Foreground" Value="{StaticResource SettingsList.More.Foreground}"/>
-                                        <Style.Triggers>
-                                            <Trigger Property="Text" Value="">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Grid.Resources>
-
-                                <!-- Name and badges. The right margin leaves room for the chevron. -->
-                                <Grid Grid.ColumnSpan="2"
-                                      HorizontalAlignment="Left"
-                                      Margin="0,0,30,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <!-- Rule name -->
-                                    <TextBlock Text="{Binding Name}"
-                                               Style="{StaticResource OpacityToggle}"
-                                               FontSize="17"
-                                               FontWeight="Regular"
-                                               Foreground="{StaticResource SettingsList.Name.Foreground}"
-                                               TextTrimming="CharacterEllipsis"
-                                               Margin="0,0,0,4"/>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                        <!-- Disabled badge -->
-                                        <ContentControl x:Name="DisabledTag"
-                                                        Style="{StaticResource DisabledBadge}"
-                                                        Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
-                                                        Margin="10,0,0,4"/>
-                                        <!-- Imported badge -->
-                                        <ContentControl Style="{StaticResource ImportedBadge}"
-                                                        Visibility="{Binding IsImported, Converter={StaticResource TrueToVisible}}"
-                                                        Margin="10,0,0,4"/>
-                                    </StackPanel>
-                                </Grid>
-
-                                <!-- Rule sources -->
-                                <StackPanel Grid.Row="2">
-                                    <ItemsControl ItemsSource="{Binding Sources, Converter={StaticResource SourcesPreview}}" Focusable="False">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}"
-                                                           Style="{StaticResource OpacityToggle}"
-                                                           Foreground="{StaticResource Rule.Source.Foreground}"
-                                                           FontFamily="Consolas"
-                                                           FontSize="14"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Text="{Binding Sources, Converter={StaticResource SourcesPreview}, ConverterParameter=more}"
-                                               Style="{StaticResource MoreLine}"/>
-                                </StackPanel>
-
-                                <!-- Rule destinations: addresses first (unless they're "any") then services -->
-                                <StackPanel Grid.Row="2" Grid.Column="1">
-                                    <ItemsControl ItemsSource="{Binding Destinations, Converter={StaticResource DestinationsPreview}}" Focusable="False">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}"
-                                                           Style="{StaticResource OpacityToggle}"
-                                                           Foreground="{StaticResource Rule.Destination.Foreground}"
-                                                           FontFamily="Consolas"
-                                                           FontSize="14"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Text="{Binding Destinations, Converter={StaticResource DestinationsPreview}, ConverterParameter=more}"
-                                               Style="{StaticResource MoreLine}"/>
-                                    <ItemsControl Focusable="False">
-                                        <ItemsControl.ItemsSource>
-                                            <MultiBinding Converter="{StaticResource ServicesPreview}">
-                                                <Binding Path="Services"/>
-                                                <Binding Path="Destinations"/>
-                                            </MultiBinding>
-                                        </ItemsControl.ItemsSource>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}"
-                                                           Style="{StaticResource OpacityToggle}"
-                                                           Foreground="{StaticResource Rule.Service.Foreground}"
-                                                           FontFamily="Consolas"
-                                                           FontSize="14"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <TextBlock Text="{Binding Services, Converter={StaticResource ServicesPreview}, ConverterParameter=more}"
-                                               Style="{StaticResource MoreLine}"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="1"
-                                           Grid.RowSpan="3"
-                                           Visibility="{Binding IsMouseOver, ElementName=ItemBorder, Converter={StaticResource TrueToVisible}}"
-                                           Text="&#x203A;"
-                                           FontSize="17"
-                                           Padding="0,0,16,0"
-                                           Foreground="{StaticResource SettingsList.Chevron.Foreground}"
-                                           HorizontalAlignment="Right"
-                                           VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- The row template is set in code, for the detailed or compact view -->
+            <ItemsControl x:Name="RulesControl"
+                          Grid.Row="2"
+                          Margin="0,0,0,5"
+                          Focusable="False"
+                          ItemTemplate="{StaticResource DetailedRuleTemplate}"/>
 
             <!-- Shown when the list is empty -->
             <TextBlock Grid.Row="2"
