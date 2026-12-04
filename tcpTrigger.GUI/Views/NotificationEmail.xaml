@@ -456,6 +456,10 @@
                     <TextBlock Text="seconds to collect detections before sending"
                                Padding="11,0,0,0"/>
                 </StackPanel>
+                <!-- How the wait time and rate limit work together -->
+                <ContentControl Style="{StaticResource InfoBox}"
+                                Margin="0,16,0,0"
+                                Content="Detections from the same source IP address are collected for the wait time, then sent in one email. The rate limit applies to each source separately: if the same source keeps setting off detections, the time between its emails doubles each time, up to 2 hours."/>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

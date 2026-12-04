@@ -15,6 +15,9 @@ namespace tcpTrigger
         // every detection wait for a timeout, which holds up the detection queue.
         private static readonly TimeSpan s_syslogPause = TimeSpan.FromSeconds(60);
 
+        // The longest gap between messages for a source that keeps going.
+        private static readonly TimeSpan s_maxBackoff = TimeSpan.FromHours(2);
+
         // Ensures only one thread at a time rotates or writes to the log file.
         private static readonly object s_logFileLock = new object();
 
@@ -265,9 +268,10 @@ namespace tcpTrigger
         public static bool HasBatches =>
             Settings.Notifications.OfType<BatchedNotification>().Any(notification => notification.Batches.Count > 0);
 
-        // Sends each batch that's due, and removes batches that have nothing left to send.
-        // A batch is due once the wait time has passed since its first detection
-        // and the rate limit has passed since it was last sent.
+        // Sends the batches that are due, and removes the ones whose source has gone quiet.
+        // A batch is due once two things have passed: the wait time since its first detection, and its gap since
+        // it was last sent. If the gap passes with nothing new, the source has gone quiet, so the batch is removed.
+        // The source's next detection starts a new batch at the normal rate limit.
         public static void SendDueBatches()
         {
             DateTime now = DateTime.UtcNow;
@@ -277,13 +281,13 @@ namespace tcpTrigger
                 {
                     DetectionBatch batch = pair.Value;
                     bool isWaitOver = now >= batch.FirstDetection.AddSeconds(notification.WaitSeconds);
-                    bool isRateLimitOver = now >= batch.LastSent.AddMinutes(notification.RateLimitMinutes);
+                    bool isGapOver = now >= batch.LastSent + GetGap(notification, batch);
 
-                    if (batch.Detections.Count > 0 && isWaitOver && isRateLimitOver)
+                    if (batch.Detections.Count > 0 && isWaitOver && isGapOver)
                     {
                         SendBatch(notification, pair.Key.SourceIP, batch);
                     }
-                    else if (batch.Detections.Count == 0 && isRateLimitOver)
+                    else if (batch.Detections.Count == 0 && isGapOver)
                     {
                         notification.Batches.Remove(pair.Key);
                     }
@@ -332,7 +336,26 @@ namespace tcpTrigger
 
             batch.Detections.Clear();
             batch.LastSent = DateTime.UtcNow;
+            batch.SendCount++;
             return send;
+        }
+
+        // Returns how long a batch waits after it's sent. It starts at the rate limit and doubles with each send after
+        // the first, up to 2 hours. A rate limit of 2 hours or more is used as it is.
+        private static TimeSpan GetGap(BatchedNotification notification, DetectionBatch batch)
+        {
+            TimeSpan gap = TimeSpan.FromMinutes(notification.RateLimitMinutes);
+            if (gap >= s_maxBackoff)
+            {
+                return gap;
+            }
+
+            // The loop stops at the cap, so the gap can't overflow.
+            for (int send = 1; send < batch.SendCount && gap < s_maxBackoff; send++)
+            {
+                gap = TimeSpan.FromTicks(gap.Ticks * 2);
+            }
+            return gap < s_maxBackoff ? gap : s_maxBackoff;
         }
     }
 }
