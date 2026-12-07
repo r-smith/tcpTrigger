@@ -23,6 +23,10 @@ namespace tcpTrigger
         private const int MaxMessagesPerHour = 10;
         private static readonly TimeSpan s_capWindow = TimeSpan.FromHours(1);
 
+        // The most sources an email or webhook notification collects detections for at once. Detections from more
+        // sources are left out of its messages and counted, so a flood of spoofed sources can't use up the service's memory.
+        private const int MaxBatchedSources = 1000;
+
         // Ensures only one thread at a time rotates or writes to the log file.
         private static readonly object s_logFileLock = new object();
 
@@ -258,6 +262,11 @@ namespace tcpTrigger
             (IPAddress SourceIP, bool IsNamePoison) key = (packetHeader.SourceIP, packetHeader.MatchType == PacketMatch.NamePoison);
             if (!notification.Batches.TryGetValue(key, out DetectionBatch batch))
             {
+                if (notification.Batches.Count >= MaxBatchedSources)
+                {
+                    notification.SkippedCount++;
+                    return;
+                }
                 batch = new DetectionBatch();
                 notification.Batches.Add(key, batch);
             }
@@ -312,6 +321,12 @@ namespace tcpTrigger
                 }
 
                 SendConnections(notification, dueConnections, now);
+
+                // Report any detections left out, once the notification has room for new sources again.
+                if (notification.Batches.Count < MaxBatchedSources)
+                {
+                    ReportSkipped(notification);
+                }
             }
         }
 
@@ -363,6 +378,8 @@ namespace tcpTrigger
             List<Task> sends = new List<Task>();
             foreach (BatchedNotification notification in Settings.Notifications.OfType<BatchedNotification>())
             {
+                ReportSkipped(notification);
+
                 List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> connections =
                     new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>>();
 
@@ -400,6 +417,23 @@ namespace tcpTrigger
                 }
             }
             return sends.ToArray();
+        }
+
+        // Logs how many detections were left out of the notification's messages, if any, and resets the count.
+        private static void ReportSkipped(BatchedNotification notification)
+        {
+            if (notification.SkippedCount == 0)
+            {
+                return;
+            }
+
+            string detections = notification.SkippedCount == 1 ? "1 detection was" : $"{notification.SkippedCount:N0} detections were";
+            Logger.WriteWarning(
+                $"{detections} left out of a notification's messages because detections from {MaxBatchedSources:N0} "
+                + "sources were already waiting to be sent. They were still written to the event log."
+                + $"{Environment.NewLine}{Environment.NewLine}Notification: {notification.Name}",
+                Logger.EventCode.NotificationSourcesSkipped);
+            notification.SkippedCount = 0;
         }
 
         // Starts sending the batch on another thread, then empties the batch. Each sender logs its own errors.

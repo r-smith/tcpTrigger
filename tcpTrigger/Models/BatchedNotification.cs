@@ -19,5 +19,9 @@ namespace tcpTrigger
         // When each connection message was sent in the last hour, oldest first, in UTC. The hourly cap counts these.
         // Only used on the detection queue thread.
         public Queue<DateTime> RecentSends { get; } = new Queue<DateTime>();
+
+        // Detections left out of this notification's messages because too many sources were already waiting.
+        // Only used on the detection queue thread.
+        public int SkippedCount { get; set; }
     }
 }

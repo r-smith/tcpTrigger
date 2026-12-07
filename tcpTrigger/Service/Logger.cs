@@ -39,6 +39,7 @@ namespace tcpTrigger
             SyslogSettingsIncomplete = 3060,
             SyslogDetectionsMissed = 3061,
             CommandPathMissing = 3070,
+            NotificationSourcesSkipped = 3090,
 
             StartFailed = 4000,
             ServiceStoppedOnError = 4001,

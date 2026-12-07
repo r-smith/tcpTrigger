@@ -26,6 +26,7 @@ namespace tcpTrigger.GUI.Models
             [3060] = "Syslog notification turned off",
             [3061] = "Detections missed while syslog was down",
             [3070] = "Command notification turned off",
+            [3090] = "Detections left out of a notification",
             [4000] = "Service failed to start",
             [4001] = "Service stopped because of an error",
             [4002] = "Queued detections dropped",
