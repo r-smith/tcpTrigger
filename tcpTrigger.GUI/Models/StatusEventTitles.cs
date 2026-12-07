@@ -29,6 +29,7 @@ namespace tcpTrigger.GUI.Models
             [4000] = "Service failed to start",
             [4001] = "Service stopped because of an error",
             [4002] = "Queued detections dropped",
+            [4003] = "Detections dropped, queue full",
             [4010] = "Settings failed to reload",
             [4020] = "Network interface couldn't be monitored",
             [4021] = "Network interface monitoring stopped",

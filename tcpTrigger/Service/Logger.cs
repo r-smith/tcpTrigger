@@ -43,6 +43,7 @@ namespace tcpTrigger
             StartFailed = 4000,
             ServiceStoppedOnError = 4001,
             QueuedDetectionsDropped = 4002,
+            DetectionQueueFull = 4003,
             ReloadFailed = 4010,
             InterfaceBindFailed = 4020,
             InterfaceMonitoringStopped = 4021,

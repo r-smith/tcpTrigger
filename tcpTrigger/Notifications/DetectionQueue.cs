@@ -18,9 +18,16 @@ namespace tcpTrigger
         // Maximum time to wait for the last batches to send when stopping. Less than s_stopTimeout.
         private static readonly TimeSpan s_lastBatchesTimeout = TimeSpan.FromSeconds(5);
 
+        // The most detections that can wait in the queue. Enough for a scan of every port. Detections that arrive
+        // while the queue is full are dropped, so a flood can't use up the service's memory.
+        private const int MaxQueuedDetections = 100000;
+
         // Detections waiting for their notifications to run.
-        private readonly BlockingCollection<PacketHeader> _detections = new BlockingCollection<PacketHeader>();
+        private readonly BlockingCollection<PacketHeader> _detections = new BlockingCollection<PacketHeader>(MaxQueuedDetections);
         private Thread _worker;
+
+        // The number of detections dropped because the queue was full. Reported once the queue empties.
+        private int _droppedCount;
 
         // Starts the background thread that runs notifications.
         public void Start()
@@ -33,12 +40,15 @@ namespace tcpTrigger
             _worker.Start();
         }
 
-        // Queues a detection. Called by the packet listeners.
+        // Queues a detection. Called by the packet listeners. If the queue is full, the detection is dropped and counted.
         public void Add(PacketHeader header)
         {
             try
             {
-                _detections.Add(header);
+                if (!_detections.TryAdd(header))
+                {
+                    Interlocked.Increment(ref _droppedCount);
+                }
             }
             catch (InvalidOperationException)
             {
@@ -73,6 +83,10 @@ namespace tcpTrigger
                     {
                         NotificationRunner.Run(detection);
                     }
+                    if (_detections.Count == 0)
+                    {
+                        ReportDropped();
+                    }
                     NotificationRunner.SendDueBatches();
                 }
                 catch (Exception ex)
@@ -86,6 +100,22 @@ namespace tcpTrigger
 
             // Send the batches still waiting, so stopping or reloading doesn't lose them.
             Task.WaitAll(NotificationRunner.SendAllBatches(), s_lastBatchesTimeout);
+        }
+
+        // Logs how many detections were dropped because the queue was full, if any, and resets the count.
+        private void ReportDropped()
+        {
+            int dropped = Interlocked.Exchange(ref _droppedCount, 0);
+            if (dropped == 0)
+            {
+                return;
+            }
+
+            string detections = dropped == 1 ? "1 detection was" : $"{dropped:N0} detections were";
+            Logger.WriteError(
+                $"{detections} dropped because {MaxQueuedDetections:N0} detections were already waiting for their notifications. "
+                + "Dropped detections weren't written to the event log or sent to any notification.",
+                Logger.EventCode.DetectionQueueFull);
         }
     }
 }
