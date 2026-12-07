@@ -37,7 +37,7 @@
 		<Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch tcpTrigger" />
 		<Property Id="WixShellExecTarget" Value="[#tcpTrigger.GUI.exe]" />
 		<Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
-		<CustomAction Id="LaunchApplication" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_X86" />
+		<CustomAction Id="LaunchApplication" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" />
 		<UI>
 			<ui:WixUI Id="WixUI_InstallDir" />
 			<Publish Dialog="WelcomeDlg"
