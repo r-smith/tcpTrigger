@@ -10,7 +10,7 @@ namespace tcpTrigger
     internal static class EmailNotifier
     {
         // Sends the notification's email for a batch of detections. Errors are logged, not thrown.
-        public static void Send(NotificationEmail email, IPAddress sourceIp, List<PacketHeader> detections)
+        public static void Send(NotificationEmail email, IPAddress sourceIp, DetectionSummary summary)
         {
             // Where the email is sent through, for the log.
             string route = email.SendMethod == EmailSendMethod.Microsoft365
@@ -18,7 +18,7 @@ namespace tcpTrigger
                 : $"{email.SmtpServer}:{email.Port}";
 
             // Pick the subject and body. Name poison has its own, if they're set.
-            bool useNamePoison = detections[0].MatchType == PacketMatch.NamePoison
+            bool useNamePoison = summary.Detections[0].MatchType == PacketMatch.NamePoison
                 && !(string.IsNullOrEmpty(email.NamePoisonSubject) && string.IsNullOrEmpty(email.NamePoisonBody));
             string subject = useNamePoison ? email.NamePoisonSubject : email.Subject;
             string body = useNamePoison ? email.NamePoisonBody : email.Body;
@@ -27,8 +27,8 @@ namespace tcpTrigger
             {
                 using (MailMessage message = CreateMessage(email))
                 {
-                    message.Subject = UserVariableExpansion.GetExpandedString(subject ?? string.Empty, sourceIp, detections);
-                    message.Body = UserVariableExpansion.GetExpandedString(body ?? string.Empty, sourceIp, detections);
+                    message.Subject = UserVariableExpansion.GetExpandedString(subject ?? string.Empty, sourceIp, summary);
+                    message.Body = UserVariableExpansion.GetExpandedString(body ?? string.Empty, sourceIp, summary);
                     List<string> rejected = SendMessage(email, message);
 
                     Logger.Write(
@@ -37,7 +37,7 @@ namespace tcpTrigger
                         + $"Notification: {email.Name}{Environment.NewLine}"
                         + $"Source: {sourceIp?.ToString() ?? "Multiple sources"}{Environment.NewLine}"
                         + $"Recipients: {string.Join(", ", message.To)}{Environment.NewLine}"
-                        + $"Detections: {detections.Count}",
+                        + $"Detections: {summary.Count}",
                         Logger.EventCode.EmailSent);
 
                     // Warn about any recipients the server rejected. The email was still sent to the others.

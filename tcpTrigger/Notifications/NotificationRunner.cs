@@ -271,11 +271,11 @@ namespace tcpTrigger
                 notification.Batches.Add(key, batch);
             }
 
-            if (batch.Detections.Count == 0)
+            if (batch.Summary.Count == 0)
             {
                 batch.FirstDetection = DateTime.UtcNow;
             }
-            batch.Detections.Add(packetHeader);
+            batch.Summary.Add(packetHeader);
         }
 
         // True if any batched notification still has batches to send or a rate limit to wait out.
@@ -302,7 +302,7 @@ namespace tcpTrigger
                     bool isGapOver = now >= batch.LastSent + GetGap(notification, batch);
                     bool isQuiet = pair.Key.IsNamePoison ? IsLookupMissed(batch, now) : isGapOver;
 
-                    if (batch.Detections.Count > 0 && isWaitOver && isGapOver)
+                    if (batch.Summary.Count > 0 && isWaitOver && isGapOver)
                     {
                         // Name poison batches skip the hourly cap.
                         if (pair.Key.IsNamePoison)
@@ -314,7 +314,7 @@ namespace tcpTrigger
                             dueConnections.Add(pair);
                         }
                     }
-                    else if (batch.Detections.Count == 0 && isQuiet)
+                    else if (batch.Summary.Count == 0 && isQuiet)
                     {
                         notification.Batches.Remove(pair.Key);
                     }
@@ -385,7 +385,7 @@ namespace tcpTrigger
 
                 foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches)
                 {
-                    if (pair.Value.Detections.Count == 0)
+                    if (pair.Value.Summary.Count == 0)
                     {
                         continue;
                     }
@@ -439,9 +439,9 @@ namespace tcpTrigger
         // Starts sending the batch on another thread, then empties the batch. Each sender logs its own errors.
         private static Task SendBatch(BatchedNotification notification, IPAddress sourceIp, DetectionBatch batch)
         {
-            // Copy the detections first, since the batch is emptied below while it's still being sent.
-            List<PacketHeader> detections = batch.Detections.ToList();
-            Task send = StartSend(notification, sourceIp, detections);
+            // The message is built on another thread. MarkSent gives the batch a new summary, so detections that arrive while
+            // it's being sent go into the next message instead of changing this one.
+            Task send = StartSend(notification, sourceIp, batch.Summary);
             MarkSent(batch);
             return send;
         }
@@ -450,8 +450,8 @@ namespace tcpTrigger
         // variables list the sources, and the detections are in time order.
         private static Task SendCombined(BatchedNotification notification, List<DetectionBatch> batches)
         {
-            List<PacketHeader> detections = batches.SelectMany(batch => batch.Detections).OrderBy(d => d.Timestamp).ToList();
-            Task send = StartSend(notification, null, detections);
+            DetectionSummary summary = DetectionSummary.Combine(batches.ConvertAll(batch => batch.Summary));
+            Task send = StartSend(notification, null, summary);
             foreach (DetectionBatch batch in batches)
             {
                 MarkSent(batch);
@@ -461,14 +461,14 @@ namespace tcpTrigger
 
         // Starts sending the detections on a thread-pool thread, so a slow DNS lookup or server doesn't hold up the
         // detection queue. sourceIp is null for a message that covers several sources.
-        private static Task StartSend(BatchedNotification notification, IPAddress sourceIp, List<PacketHeader> detections)
+        private static Task StartSend(BatchedNotification notification, IPAddress sourceIp, DetectionSummary summary)
         {
             switch (notification)
             {
                 case NotificationEmail email:
-                    return Task.Run(() => EmailNotifier.Send(email, sourceIp, detections));
+                    return Task.Run(() => EmailNotifier.Send(email, sourceIp, summary));
                 case NotificationWebhook webhook:
-                    return Task.Run(() => WebhookNotifier.Send(webhook, sourceIp, detections));
+                    return Task.Run(() => WebhookNotifier.Send(webhook, sourceIp, summary));
                 default:
                     return Task.CompletedTask;
             }
@@ -477,7 +477,7 @@ namespace tcpTrigger
         // Empties a batch that was just sent, and counts the send for its backoff.
         private static void MarkSent(DetectionBatch batch)
         {
-            batch.Detections.Clear();
+            batch.Summary = new DetectionSummary();
             batch.LastSent = DateTime.UtcNow;
             batch.SendCount++;
         }

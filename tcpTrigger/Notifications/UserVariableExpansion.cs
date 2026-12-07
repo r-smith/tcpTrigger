@@ -39,9 +39,6 @@ namespace tcpTrigger
         // More services than this are given as a count for each protocol, such as "1,000 TCP ports".
         private const int MaxListedServices = 15;
 
-        // {DETECTION_LOG} lists this many detections at most. Any more are counted on a last line instead.
-        private const int MaxLoggedDetections = 100;
-
         // A message that covers several sources lists this many in {SOURCE_IP}, then counts the rest.
         private const int MaxListedSources = 3;
 
@@ -68,10 +65,10 @@ namespace tcpTrigger
         // If that source IP hit more than one interface, {DESTINATION_IP} and {DESTINATION_MAC} list each, separated by commas.
         // sourceIp is null for a message that covers several sources, which lists them in the source variables.
         // If escapeJson is true, each variable's value is escaped so it's safe inside a JSON string.
-        public static string GetExpandedString(string message, IPAddress sourceIp, List<PacketHeader> detections, bool escapeJson = false)
+        public static string GetExpandedString(string message, IPAddress sourceIp, DetectionSummary summary, bool escapeJson = false)
         {
             Lazy<string> sourceHostname = new Lazy<string>(() => GetHostname(sourceIp));
-            return TemplateEngine.Expand(message, name => Escape(GetBatchValue(name, sourceIp, detections, sourceHostname), escapeJson));
+            return TemplateEngine.Expand(message, name => Escape(GetBatchValue(name, sourceIp, summary, sourceHostname), escapeJson));
         }
 
         // Returns a variable's value for a command, or null if it isn't a command variable.
@@ -120,36 +117,35 @@ namespace tcpTrigger
         }
 
         // Returns a variable's value for a batch, or null if it isn't a batch variable.
-        private static string GetBatchValue(string name, IPAddress sourceIp, List<PacketHeader> detections, Lazy<string> sourceHostname)
+        private static string GetBatchValue(string name, IPAddress sourceIp, DetectionSummary summary, Lazy<string> sourceHostname)
         {
             switch (name)
             {
                 case SensorName:
                     return Environment.MachineName;
                 case SourceIp:
-                    return sourceIp?.ToString() ?? GetSourceList(detections);
+                    return sourceIp?.ToString() ?? GetSourceList(summary.SourceIps);
                 case SourceHostname:
                     return sourceIp == null ? MultipleSources : sourceHostname.Value;
                 case SourceOsGuess:
-                    return string.Join(", ", detections.Select(GetSourceOsGuess).Distinct());
+                    return string.Join(", ", summary.SourceOsGuesses);
                 case DestinationIp:
-                    return string.Join(", ", detections.Select(d => d.DestinationIP.ToString()).Distinct());
+                    return string.Join(", ", summary.DestinationIps);
                 case DestinationMac:
-                    return string.Join(", ", detections.Select(d => d.DestinationMacAsString).Distinct());
+                    return string.Join(", ", summary.DestinationMacs);
                 case DestinationServices:
-                    return GetDestinationServices(detections);
+                    return GetDestinationServices(summary);
                 case DetectionCount:
-                    return detections.Count.ToString();
+                    return summary.Count.ToString();
                 case DetectionType:
                     // A batch only has one kind of detection, so the first detection gives the type.
-                    return GetDetectionType(detections[0]);
+                    return GetDetectionType(summary.Detections[0]);
                 case LookupName:
-                    return string.Join(", ", detections
-                        .Where(d => d.NamePoisonLookupName != null).Select(d => d.NamePoisonLookupName).Distinct());
+                    return string.Join(", ", summary.LookupNames);
                 case AnsweredAddress:
-                    return string.Join(", ", GetAnsweredAddresses(detections));
+                    return string.Join(", ", summary.AnsweredAddresses);
                 case DetectionLog:
-                    return GetDetectionLog(detections, includeSource: sourceIp == null);
+                    return GetDetectionLog(summary, includeSource: sourceIp == null);
                 default:
                     return null;
             }
@@ -168,15 +164,14 @@ namespace tcpTrigger
             return quoted.Substring(1, quoted.Length - 2);
         }
 
-        // Returns a line for each detection, up to MaxLoggedDetections, then a line counting any more, such as
-        // "...and 2,400 more detections". includeSource starts each line with its source IP, for a message that
-        // covers several sources.
-        private static string GetDetectionLog(List<PacketHeader> detections, bool includeSource)
+        // Returns a line for each kept detection, then a line counting any more, such as "...and 2,400 more detections".
+        // includeSource starts each line with its source IP, for a message that covers several sources.
+        private static string GetDetectionLog(DetectionSummary summary, bool includeSource)
         {
             string log = string.Join(
                 Environment.NewLine,
-                detections.Take(MaxLoggedDetections).Select(detection => GetDetectionLogLine(detection, includeSource)));
-            int more = detections.Count - MaxLoggedDetections;
+                summary.Detections.Select(detection => GetDetectionLogLine(detection, includeSource)));
+            int more = summary.Count - summary.Detections.Count;
             if (more > 0)
             {
                 log += Environment.NewLine + (more == 1 ? "...and 1 more detection" : $"...and {more:N0} more detections");
@@ -184,11 +179,10 @@ namespace tcpTrigger
             return log;
         }
 
-        // Returns the sources in the detections, in the order they were first seen, such as
-        // "10.0.0.5, 10.0.0.6, 10.0.0.7 and 20 more".
-        private static string GetSourceList(List<PacketHeader> detections)
+        // Returns the sources, such as "10.0.0.5, 10.0.0.6, 10.0.0.7 and 20 more".
+        private static string GetSourceList(List<IPAddress> sourceIps)
         {
-            List<string> sources = detections.Select(d => d.SourceIP.ToString()).Distinct().ToList();
+            List<string> sources = sourceIps.ConvertAll(ip => ip.ToString());
             if (sources.Count <= MaxListedSources)
             {
                 return JoinWithAnd(sources);
@@ -231,11 +225,11 @@ namespace tcpTrigger
         // Returns the services in the detections, each listed once, in ignore rule syntax:
         // TCP ports lowest first, then UDP ports, then icmp. For example, "tcp:22, tcp:443, udp:53, icmp".
         // If there are more than MaxListedServices, the ports are counted instead, such as "1,000 TCP ports, icmp".
-        private static string GetDestinationServices(List<PacketHeader> detections)
+        private static string GetDestinationServices(DetectionSummary summary)
         {
-            List<ushort> tcpPorts = GetDistinctPorts(detections, PacketMatch.TcpConnect);
-            List<ushort> udpPorts = GetDistinctPorts(detections, PacketMatch.UdpCommunication);
-            bool hasIcmp = detections.Any(d => d.MatchType == PacketMatch.IcmpRequest);
+            List<ushort> tcpPorts = summary.TcpPorts.OrderBy(port => port).ToList();
+            List<ushort> udpPorts = summary.UdpPorts.OrderBy(port => port).ToList();
+            bool hasIcmp = summary.HasIcmp;
 
             List<string> services = new List<string>();
             if (tcpPorts.Count + udpPorts.Count + (hasIcmp ? 1 : 0) <= MaxListedServices)
@@ -260,17 +254,6 @@ namespace tcpTrigger
             }
 
             return string.Join(", ", services);
-        }
-
-        // Returns the destination ports of one type of detection, each listed once.
-        private static List<ushort> GetDistinctPorts(List<PacketHeader> detections, PacketMatch matchType)
-        {
-            return detections
-                .Where(d => d.MatchType == matchType)
-                .Select(d => d.DestinationPort)
-                .Distinct()
-                .OrderBy(port => port)
-                .ToList();
         }
 
         // Returns a count of ports, such as "1 UDP port" or "1,000 TCP ports".
@@ -318,7 +301,7 @@ namespace tcpTrigger
 
         // Guesses the source's OS from the packet's TTL. Each OS starts packets at a fixed TTL.
         // Returns "Unknown" when the TTL isn't known.
-        private static string GetSourceOsGuess(PacketHeader header)
+        public static string GetSourceOsGuess(PacketHeader header)
         {
             byte? knownTtl = GetTtl(header);
             if (!knownTtl.HasValue)

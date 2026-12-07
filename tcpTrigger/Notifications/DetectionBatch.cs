@@ -1,12 +1,12 @@
 ﻿using System;
-using System.Collections.Generic;
 
 namespace tcpTrigger
 {
     // Detections of one kind from one source IP, waiting to be sent together.
     internal class DetectionBatch
     {
-        public List<PacketHeader> Detections { get; } = new List<PacketHeader>();
+        // The detections waiting to be sent. Replaced with an empty summary each time the batch is sent.
+        public DetectionSummary Summary { get; set; } = new DetectionSummary();
 
         // When the first waiting detection arrived, in UTC.
         public DateTime FirstDetection { get; set; }

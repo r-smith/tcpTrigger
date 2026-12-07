@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Net;
 
 namespace tcpTrigger
@@ -8,11 +7,11 @@ namespace tcpTrigger
     internal static class WebhookNotifier
     {
         // Sends the notification's message for a batch of detections. Errors are logged, not thrown.
-        public static void Send(NotificationWebhook webhook, IPAddress sourceIp, List<PacketHeader> detections)
+        public static void Send(NotificationWebhook webhook, IPAddress sourceIp, DetectionSummary summary)
         {
             try
             {
-                SendMessage(webhook, sourceIp, detections);
+                SendMessage(webhook, sourceIp, summary);
 
                 Logger.Write(
                     "A webhook notification was sent."
@@ -21,7 +20,7 @@ namespace tcpTrigger
                     + $"Platform: {GetPlatformName(webhook.Platform)}{Environment.NewLine}"
                     + $"Server: {GetHost(GetUrl(webhook))}{Environment.NewLine}"
                     + $"Source: {sourceIp?.ToString() ?? "Multiple sources"}{Environment.NewLine}"
-                    + $"Detections: {detections.Count}",
+                    + $"Detections: {summary.Count}",
                     Logger.EventCode.WebhookSent);
             }
             catch (Exception ex)
@@ -86,16 +85,16 @@ namespace tcpTrigger
 
         // Fills in the variables and sends the message in the platform's format.
         // Name poison has its own title and message, or body, if they're set.
-        private static void SendMessage(NotificationWebhook webhook, IPAddress sourceIp, List<PacketHeader> detections)
+        private static void SendMessage(NotificationWebhook webhook, IPAddress sourceIp, DetectionSummary summary)
         {
-            bool isNamePoison = detections[0].MatchType == PacketMatch.NamePoison;
+            bool isNamePoison = summary.Detections[0].MatchType == PacketMatch.NamePoison;
 
             if (webhook.Platform == WebhookPlatform.Custom)
             {
                 string template = isNamePoison && !string.IsNullOrEmpty(webhook.NamePoisonBody) ? webhook.NamePoisonBody : webhook.Body;
 
                 // The values are escaped, so they're always valid inside the body's JSON strings.
-                string body = UserVariableExpansion.GetExpandedString(template ?? string.Empty, sourceIp, detections, escapeJson: true);
+                string body = UserVariableExpansion.GetExpandedString(template ?? string.Empty, sourceIp, summary, escapeJson: true);
                 WebhookSender.SendCustom(webhook.Url, body, webhook.Headers);
                 return;
             }
@@ -104,8 +103,8 @@ namespace tcpTrigger
                 && !(string.IsNullOrEmpty(webhook.NamePoisonTitle) && string.IsNullOrEmpty(webhook.NamePoisonMessage));
             string titleTemplate = useNamePoison ? webhook.NamePoisonTitle : webhook.Title;
             string messageTemplate = useNamePoison ? webhook.NamePoisonMessage : webhook.Message;
-            string title = UserVariableExpansion.GetExpandedString(titleTemplate ?? string.Empty, sourceIp, detections);
-            string message = UserVariableExpansion.GetExpandedString(messageTemplate ?? string.Empty, sourceIp, detections);
+            string title = UserVariableExpansion.GetExpandedString(titleTemplate ?? string.Empty, sourceIp, summary);
+            string message = UserVariableExpansion.GetExpandedString(messageTemplate ?? string.Empty, sourceIp, summary);
             switch (webhook.Platform)
             {
                 case WebhookPlatform.MicrosoftTeams:
