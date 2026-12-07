@@ -110,6 +110,13 @@
 									Account="NT AUTHORITY\LocalService"
 									ErrorControl="normal">
 						<ServiceConfig ServiceSid="unrestricted" OnInstall="yes" OnReinstall="yes" />
+
+						<!-- Restart the service a minute after it fails, such as after a crash. The failure count resets after a day. -->
+						<util:ServiceConfig FirstFailureActionType="restart"
+											SecondFailureActionType="restart"
+											ThirdFailureActionType="restart"
+											RestartServiceDelayInSeconds="60"
+											ResetPeriodInDays="1" />
 					</ServiceInstall>
 
 					<!-- Stop the service on upgrades and uninstalls, and wait for it, so its files aren't in use when they're removed -->
