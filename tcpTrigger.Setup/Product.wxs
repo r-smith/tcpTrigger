@@ -45,13 +45,14 @@
 			<Publish Dialog="WelcomeDlg"
 					 Control="Next"
 					 Event="NewDialog"
-					 Value="InstallDirDlg"
+					 Value="VerifyReadyDlg"
 					 Order="2" />
-			<Publish Dialog="InstallDirDlg"
+			<Publish Dialog="VerifyReadyDlg"
 					 Control="Back"
 					 Event="NewDialog"
 					 Value="WelcomeDlg"
-					 Order="2" />
+					 Order="2"
+					 Condition="NOT Installed" />
 			<Publish Dialog="ExitDialog"
 					 Control="Finish"
 					 Event="DoAction"
