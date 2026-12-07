@@ -61,9 +61,6 @@
 		<PropertyRef Id="NETFRAMEWORK40FULLINSTALLROOTDIR" />
 		<PropertyRef Id="NETFRAMEWORK40FULLINSTALLROOTDIR64" />
 
-		<!-- Reference for OSInfo well-known SID for Local Service account -->
-		<util:QueryWindowsWellKnownSIDs />
-
 		<!-- Get the tcpTrigger event log's maximum size. This is used to preserve the value on upgrades and repairs. -->
 		<!-- If a max size isn't found (new installs), then default to 10 MB. -->
 		<Property Id="EVENTLOGMAXSIZE" Value="#10485760">
