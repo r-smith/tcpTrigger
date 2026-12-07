@@ -188,8 +188,6 @@
 						  Description="View detections and change tcpTrigger settings"
 						  Target="[INSTALLFOLDER]tcpTrigger.GUI.exe"
 						  WorkingDirectory="INSTALLFOLDER" />
-				<!-- Remove shortcuts on uninstall -->
-				<RemoveFolder Id="DesktopFolder" On="uninstall" />
 				<!-- Create a dummy registry entry because shortcuts cannot be KeyPaths. -->
 				<!-- This technique is used in WiX's documentation. -->
 				<RegistryValue Root="HKCU"
