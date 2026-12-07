@@ -113,11 +113,16 @@
 						<ServiceConfig ServiceSid="unrestricted" OnInstall="yes" OnReinstall="yes" />
 					</ServiceInstall>
 
-					<!-- Start the service -->
-					<ServiceControl Id="StartService"
-									Start="install"
+					<!-- Stop the service on upgrades and uninstalls, and wait for it, so its files aren't in use when they're removed -->
+					<ServiceControl Id="StopService"
 									Stop="both"
 									Remove="uninstall"
+									Name="tcpTrigger"
+									Wait="yes" />
+
+					<!-- Start the service after installing. Don't wait, since it won't start until there's a config file. -->
+					<ServiceControl Id="StartService"
+									Start="install"
 									Name="tcpTrigger"
 									Wait="no" />
 				</Component>
