@@ -33,6 +33,8 @@
 				Message="This application requires .NET Framework 4.8 or later. Install a supported .NET Framework version and run this installer again." />
 
 		<!-- WiX UI -->
+		<WixVariable Id="WixUIBannerBmp" Value="Banner.bmp" />
+		<WixVariable Id="WixUIDialogBmp" Value="Dialog.bmp" />
 		<Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
 		<Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch tcpTrigger" />
 		<Property Id="WixShellExecTarget" Value="[#tcpTrigger.GUI.exe]" />
@@ -101,7 +103,7 @@
 					<ServiceInstall Name="$(var.ProductName)"
 									DisplayName="$(var.ProductName)"
 									Type="ownProcess"
-									Description="Carries out tasks based on incoming network connections"
+									Description="Detects network connection attempts and sends notifications"
 									Start="auto"
 									Vital="yes"
 									Account="NT AUTHORITY\LocalService"
@@ -136,7 +138,7 @@
 					<!-- Set the event log's max size. This registry value is read beforehand; -->
 					<!-- If the user has set the value, it's preserved on upgrades and repairs. -->
 					<!-- Otherwise, it defaults to 10 MB -->
-					<!-- Note that the value is actually of type DWORD, this post explain why type is set to 'string': -->
+					<!-- Note that the value is actually of type DWORD. This post explains why the type is set to 'string': -->
 					<!-- https://sourceforge.net/p/wix/mailman/message/30028676/ -->
 					<RegistryValue Root="HKLM"
 								   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
@@ -158,7 +160,7 @@
 					<!-- Set the event log's max size. This registry value is read beforehand; -->
 					<!-- If the user has set the value, it's preserved on upgrades and repairs. -->
 					<!-- Otherwise, it defaults to 10 MB -->
-					<!-- Note that the value is actually of type DWORD, this post explain why type is set to 'string': -->
+					<!-- Note that the value is actually of type DWORD. This post explains why the type is set to 'string': -->
 					<!-- https://sourceforge.net/p/wix/mailman/message/30028676/ -->
 					<RegistryValue Root="HKLM"
 								   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
