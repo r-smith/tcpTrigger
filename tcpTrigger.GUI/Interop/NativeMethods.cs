@@ -16,6 +16,9 @@ namespace tcpTrigger.GUI.Interop
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
         public const int DWMWA_BORDER_COLOR = 34;
         public const int DWMWA_CAPTION_COLOR = 35;
+        public const uint SC_MANAGER_CONNECT = 0x0001;
+        public const uint SERVICE_START = 0x0010;
+        public const uint SERVICE_STOP = 0x0020;
 
         [DllImport("user32")]
         public static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wparam, IntPtr lparam);
@@ -37,6 +40,15 @@ namespace tcpTrigger.GUI.Interop
 
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern IntPtr OpenSCManager(string machineName, string databaseName, uint desiredAccess);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern IntPtr OpenService(IntPtr scManager, string serviceName, uint desiredAccess);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        public static extern bool CloseServiceHandle(IntPtr handle);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT

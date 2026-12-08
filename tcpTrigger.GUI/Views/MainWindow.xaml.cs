@@ -347,7 +347,7 @@ namespace tcpTrigger.GUI.Views
         internal Task<bool> ConfirmStopServiceAsync()
         {
             TaskCompletionSource<bool> answered = new TaskCompletionSource<bool>();
-            DialogStopService dialog = new DialogStopService();
+            DialogStopService dialog = new DialogStopService(needsUacPrompt: !TcpTriggerService.CanControl());
             dialog.StopClick += (sender, e) => CloseDialog(answered, true);
             dialog.CancelClick += (sender, e) => CloseDialog(answered, false);
             ShowOverlay(dialog);

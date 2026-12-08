@@ -3,23 +3,31 @@ using System.Threading.Tasks;
 
 namespace tcpTrigger.GUI.Services
 {
-    // Starts and stops the tcpTrigger service through an elevated copy of this application.
+    // Starts and stops the tcpTrigger service. Does it directly if this user has the rights (see
+    // TcpTriggerService.CanControl), otherwise through an elevated copy of this application.
     // Each method returns null if it succeeded or the user declined the UAC prompt. Otherwise
     // it returns why it failed, worded to follow "Unable to start the tcpTrigger service."
     internal static class ElevatedServiceControl
     {
         public static Task<string> StartAsync()
         {
-            return RunAsync(CommandLineArgs.StartService);
+            return RunAsync(CommandLineArgs.StartService, TcpTriggerService.Start);
         }
 
         public static Task<string> StopAsync()
         {
-            return RunAsync(CommandLineArgs.StopService);
+            return RunAsync(CommandLineArgs.StopService, TcpTriggerService.Stop);
         }
 
-        private static async Task<string> RunAsync(string argument)
+        // `runDirectly` is used if this user can control the service, and `argument` if it needs an elevated copy.
+        private static async Task<string> RunAsync(string argument, Func<bool> runDirectly)
         {
+            if (TcpTriggerService.CanControl())
+            {
+                bool succeeded = await Task.Run(runDirectly);
+                return succeeded ? null : "Check the Windows event log for details.";
+            }
+
             try
             {
                 ElevatedResult result = await Task.Run(() => ElevatedCommand.Run(argument));

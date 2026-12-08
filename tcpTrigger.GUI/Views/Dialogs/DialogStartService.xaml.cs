@@ -10,9 +10,11 @@ namespace tcpTrigger.GUI.Views.Dialogs
         public event EventHandler StartClick;
         public event EventHandler NotNowClick;
 
-        public DialogStartService()
+        // `needsUacPrompt` shows the shield icon on the Start service button.
+        public DialogStartService(bool needsUacPrompt)
         {
             InitializeComponent();
+            ShieldIcon.Visibility = needsUacPrompt ? Visibility.Visible : Visibility.Collapsed;
 
             // Move keyboard focus into the dialog, away from the inputs behind it.
             Loaded += (sender, e) => StartButton.Focus();

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.ServiceProcess;
 using System.Threading;
+using tcpTrigger.GUI.Interop;
 
 namespace tcpTrigger.GUI.Services
 {
@@ -41,7 +42,35 @@ namespace tcpTrigger.GUI.Services
             }
         }
 
-        // Start and Stop require administrator rights.
+        // True if this user can start and stop the service without a UAC prompt: an administrator running elevated, or
+        // a member of the group the installer's DELEGATESID option gives access to. Opens the service with only those
+        // rights to find out, which changes nothing.
+        public static bool CanControl()
+        {
+            IntPtr manager = NativeMethods.OpenSCManager(null, null, NativeMethods.SC_MANAGER_CONNECT);
+            if (manager == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            try
+            {
+                IntPtr service = NativeMethods.OpenService(
+                    manager, ServiceName, NativeMethods.SERVICE_START | NativeMethods.SERVICE_STOP);
+                if (service == IntPtr.Zero)
+                {
+                    return false;
+                }
+                NativeMethods.CloseServiceHandle(service);
+                return true;
+            }
+            finally
+            {
+                NativeMethods.CloseServiceHandle(manager);
+            }
+        }
+
+        // Start and Stop require the rights CanControl checks for.
         // Each returns true if the service ends up in the requested state.
         public static bool Start()
         {

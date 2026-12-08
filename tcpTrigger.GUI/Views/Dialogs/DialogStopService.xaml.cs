@@ -10,9 +10,11 @@ namespace tcpTrigger.GUI.Views.Dialogs
         public event EventHandler StopClick;
         public event EventHandler CancelClick;
 
-        public DialogStopService()
+        // `needsUacPrompt` shows the shield icon on the Stop service button.
+        public DialogStopService(bool needsUacPrompt)
         {
             InitializeComponent();
+            ShieldIcon.Visibility = needsUacPrompt ? Visibility.Visible : Visibility.Collapsed;
 
             // Start on Cancel, so pressing Enter doesn't stop monitoring.
             Loaded += (sender, e) => CancelButton.Focus();

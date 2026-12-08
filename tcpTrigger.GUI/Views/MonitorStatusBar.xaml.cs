@@ -109,6 +109,10 @@ namespace tcpTrigger.GUI.Views
                         {
                             message += $"{Environment.NewLine}Unable to start the service. {_startError}";
                         }
+                        // Only show the shield if starting the service needs a UAC prompt.
+                        StartShieldIcon.Visibility = TcpTriggerService.CanControl()
+                            ? Visibility.Collapsed
+                            : Visibility.Visible;
                         ShowNotMonitoring(message, StartButton);
                         break;
                     }
@@ -182,7 +186,7 @@ namespace tcpTrigger.GUI.Views
             ServiceDetailsClick?.Invoke(this, e);
         }
 
-        // Asks first, then stops the service through an elevated copy of the app.
+        // Asks first, then stops the service.
         private async void StopService_Click(object sender, RoutedEventArgs e)
         {
             MainWindow mainWindow = (MainWindow)Window.GetWindow(this);

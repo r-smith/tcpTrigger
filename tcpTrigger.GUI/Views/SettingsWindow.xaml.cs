@@ -66,7 +66,7 @@ namespace tcpTrigger.GUI.Views
             _settingsDetect = new SettingsDetect(config);
             _settingsNotify = new SettingsNotify(config, () => _settingsDetect.IsNamePoisonChecked);
             _settingsIgnore = new SettingsIgnore(config);
-            _settingsStatus = new SettingsStatus(needsUacPrompt: helper == null);
+            _settingsStatus = new SettingsStatus(needsUacPrompt: ServiceControlNeedsUacPrompt());
 
             DetectContent.Content = _settingsDetect;
             NotifyContent.Content = _settingsNotify;
@@ -309,7 +309,7 @@ namespace tcpTrigger.GUI.Views
         {
             string time = DateTime.Now.ToShortTimeString();
             TaskCompletionSource<bool> answered = new TaskCompletionSource<bool>();
-            DialogStartService dialog = new DialogStartService();
+            DialogStartService dialog = new DialogStartService(needsUacPrompt: ServiceControlNeedsUacPrompt());
             dialog.StartClick += (sender, e) => answered.SetResult(true);
             dialog.NotNowClick += (sender, e) => answered.SetResult(false);
             ShowOverlay(dialog);
@@ -347,6 +347,13 @@ namespace tcpTrigger.GUI.Views
                 // The UAC prompt was declined.
                 SetSaveStatus($"Saved at {time}. Changes apply when the service starts.", isWarning: false);
             }
+        }
+
+        // True if starting or stopping the service shows a UAC prompt: there's no settings helper, and this user can't
+        // control the service.
+        private bool ServiceControlNeedsUacPrompt()
+        {
+            return _helper == null && !TcpTriggerService.CanControl();
         }
 
         // Starts the service, through the settings helper if there is one, so there's no extra UAC prompt.

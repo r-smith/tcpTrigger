@@ -63,7 +63,7 @@ namespace tcpTrigger.GUI.Views
         private bool _isNotInstalled;
 
         // Whether starting or stopping the service shows a UAC prompt, so the button shows the shield icon.
-        // Settings with a settings helper doesn't need one.
+        // Not needed with a settings helper, or if this user can control the service.
         private readonly bool _needsUacPrompt;
 
         public SettingsStatus(bool needsUacPrompt)
