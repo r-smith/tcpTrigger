@@ -14,6 +14,13 @@ namespace tcpTrigger
         // How long to wait for each request.
         private const int TimeoutMilliseconds = 30000;
 
+        // The most of a response that's read, in characters. Kept small enough that the buffer isn't a large object.
+        private const int MaxResponseLength = 16384;
+
+        // Where a redirect error keeps the full address it redirected to, in the exception's Data, for the GUI's test
+        // send to show. The error's message leaves the address out, since it's logged.
+        public const string RedirectAddressKey = "RedirectAddress";
+
         // The longest messages each platform accepts. Longer messages are cut short to fit.
         private const int DiscordMaxLength = 2000;
         private const int GoogleChatMaxLength = 4000;
@@ -284,6 +291,9 @@ namespace tcpTrigger
             request.ContentType = contentType;
             request.Timeout = TimeoutMilliseconds;
             request.ReadWriteTimeout = TimeoutMilliseconds;
+
+            // Redirects aren't followed, so the message, token, and custom headers only go to the configured address.
+            request.AllowAutoRedirect = false;
             if (headers != null)
             {
                 foreach (KeyValuePair<string, string> header in headers)
@@ -302,6 +312,13 @@ namespace tcpTrigger
             {
                 using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
                 {
+                    // A redirect comes back as a response, since it isn't followed.
+                    int status = (int)response.StatusCode;
+                    if (status >= 300)
+                    {
+                        throw CreateRedirectError(platform, request.RequestUri, response.Headers["Location"], status);
+                    }
+
                     // Most platforms only need the success status. Slack's bot API puts its errors in the response.
                     return ReadText(response);
                 }
@@ -338,12 +355,62 @@ namespace tcpTrigger
             }
         }
 
+        // Returns the start of the response, up to MaxResponseLength characters. Platforms answer with a short message,
+        // so a longer response is cut off rather than read whole.
         private static string ReadText(HttpWebResponse response)
         {
             using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
             {
-                return reader.ReadToEnd();
+                char[] buffer = new char[MaxResponseLength];
+                int length = reader.ReadBlock(buffer, 0, buffer.Length);
+                return new string(buffer, 0, length);
             }
+        }
+
+        // Returns the error for a redirect. Its message says how the address changed, without the address itself,
+        // since a webhook URL can contain its token. For example, "Slack redirected the request to the same address
+        // with a trailing slash added". The full address goes in the error's Data under RedirectAddressKey.
+        private static WebException CreateRedirectError(string platform, Uri requested, string location, int statusCode)
+        {
+            Uri target = null;
+            if (!string.IsNullOrEmpty(location))
+            {
+                Uri.TryCreate(requested, location, out target);
+            }
+
+            string change;
+            if (target == null)
+            {
+                change = "another address";
+            }
+            else if (!string.Equals(target.Host, requested.Host, StringComparison.OrdinalIgnoreCase))
+            {
+                change = $"a different host, {target.Host}";
+            }
+            else if (target.AbsolutePath == requested.AbsolutePath + "/")
+            {
+                change = "the same address with a trailing slash added";
+            }
+            else if (requested.AbsolutePath == target.AbsolutePath + "/")
+            {
+                change = "the same address with the trailing slash removed";
+            }
+            else if (target.AbsolutePath == requested.AbsolutePath && target.Scheme != requested.Scheme)
+            {
+                change = $"the same address over {target.Scheme}";
+            }
+            else
+            {
+                change = "a different path on the same host";
+            }
+            WebException error = new WebException(
+                $"{platform} redirected the request to {change} (HTTP {statusCode}), which tcpTrigger doesn't follow. "
+                + "Update the URL to match.");
+            if (target != null)
+            {
+                error.Data[RedirectAddressKey] = target.AbsoluteUri;
+            }
+            return error;
         }
 
         // Returns the platform's error message from an error response, with the HTTP status. Common errors start with

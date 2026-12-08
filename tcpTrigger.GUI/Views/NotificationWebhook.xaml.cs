@@ -348,7 +348,12 @@ namespace tcpTrigger.GUI.Views
             }
             catch (Exception ex)
             {
-                window.ShowMessage("Test message failed", ex.Message, ex.Message);
+                // WebhookSender leaves a redirect's address out of the message, since the service logs it and the address can
+                // contain a token. A test send isn't logged, so show the address here.
+                string text = ex.Data[WebhookSender.RedirectAddressKey] is string address
+                    ? $"{ex.Message}{Environment.NewLine}{Environment.NewLine}Redirects to: {address}"
+                    : ex.Message;
+                window.ShowMessage("Test message failed", text, text);
             }
             finally
             {
