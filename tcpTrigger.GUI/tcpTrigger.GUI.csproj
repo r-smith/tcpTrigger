@@ -116,6 +116,8 @@
     <Compile Include="Services\ElevatedCommand.cs" />
     <Compile Include="Services\ElevatedServiceControl.cs" />
     <Compile Include="Services\LocalAddresses.cs" />
+    <Compile Include="Services\SettingsHelper.cs" />
+    <Compile Include="Services\SettingsHelperClient.cs" />
     <Compile Include="Services\StartupEntry.cs" />
     <Compile Include="Services\StatusLogWatcher.cs" />
     <Compile Include="Services\TcpTriggerService.cs" />

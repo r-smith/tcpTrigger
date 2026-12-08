@@ -22,7 +22,7 @@ namespace tcpTrigger.GUI.Services
     internal static class ElevatedCommand
     {
         // Win32 error code returned when the user declines the UAC prompt.
-        private const int ErrorCancelled = 1223;
+        internal const int ErrorCancelled = 1223;
 
         // The elevated copy gives up on its own well before this (service operations
         // time out after 15 seconds), so this only needs to be longer than that.

@@ -43,7 +43,8 @@ namespace tcpTrigger.GUI
         {
             return arg == CommandLineArgs.StartService
                 || arg == CommandLineArgs.StopService
-                || arg == CommandLineArgs.SaveConfig;
+                || arg == CommandLineArgs.SaveConfig
+                || arg == CommandLineArgs.SettingsHelper;
         }
 
         // Runs the administrator task in args[1]. Returns an exit code, which the GUI checks.
@@ -62,6 +63,10 @@ namespace tcpTrigger.GUI
                     return ToExitCode(TcpTriggerService.Stop());
                 case CommandLineArgs.SaveConfig:
                     return args.Length > 2 ? SaveConfigFrom(args[2]) : CommandLineArgs.ExitFailure;
+                case CommandLineArgs.SettingsHelper:
+                    return args.Length > 4 && int.TryParse(args[3], out int guiProcessId)
+                        ? SettingsHelper.Run(args[2], guiProcessId, args[4])
+                        : CommandLineArgs.ExitFailure;
                 default:
                     return CommandLineArgs.ExitUnknownCommand;
             }

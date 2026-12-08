@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.IO;
 using System.ServiceProcess;
 using System.Threading.Tasks;
@@ -23,6 +24,9 @@ namespace tcpTrigger.GUI.Views
         private static readonly Size s_detailedViewSize = new Size(970, 396);
 
         private WinForms.NotifyIcon _trayIcon;
+
+        // True while Settings is being opened, which can wait on a UAC prompt. A second click is ignored.
+        private bool _isOpeningSettings;
         private readonly MonitorView _monitorView;
 
         public MainWindow()
@@ -168,16 +172,54 @@ namespace tcpTrigger.GUI.Views
                 SettingsWindow.Instance.Activate();
                 return SettingsWindow.Instance;
             }
-
-            string configPath = ConfigPaths.GetConfigPath();
-            ServiceConfig config = await LoadConfigAsync(configPath);
-            if (config == null)
+            if (_isOpeningSettings)
             {
                 return null;
             }
 
+            _isOpeningSettings = true;
+            try
+            {
+                return await CreateSettingsWindowAsync();
+            }
+            finally
+            {
+                _isOpeningSettings = false;
+            }
+        }
+
+        // Loads the configuration and opens Settings. Returns null if the configuration couldn't be loaded.
+        private async Task<SettingsWindow> CreateSettingsWindowAsync()
+        {
+            string configPath = ConfigPaths.GetConfigPath();
+            ServiceConfig config;
+            bool isNewConfig;
+            SettingsHelperClient helper = null;
+            if (CanChangeConfig(configPath))
+            {
+                isNewConfig = !File.Exists(configPath);
+                config = await LoadConfigAsync(configPath);
+            }
+            else
+            {
+                // A typical installation only lets administrators change the configuration. One UAC prompt starts
+                // a helper that loads and saves it for as long as Settings is open.
+                helper = await StartSettingsHelperAsync();
+                if (helper == null)
+                {
+                    return null;
+                }
+                (config, isNewConfig) = await LoadConfigThroughHelperAsync(helper, configPath);
+            }
+
+            if (config == null)
+            {
+                helper?.Dispose();
+                return null;
+            }
+
             // Open centered over this window.
-            SettingsWindow settings = new SettingsWindow(config, configPath)
+            SettingsWindow settings = new SettingsWindow(config, configPath, isNewConfig, helper)
             {
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner
@@ -203,6 +245,78 @@ namespace tcpTrigger.GUI.Views
             // opens over it.
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             settings.CreateIgnoreRule(draft);
+        }
+
+        // True if this process can change the configuration file itself, so Settings doesn't need the settings helper.
+        // Opening the file for writing changes nothing. With no file yet, a test file is created and deleted instead.
+        private static bool CanChangeConfig(string configPath)
+        {
+            try
+            {
+                if (File.Exists(configPath))
+                {
+                    using (new FileStream(configPath, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+                    {
+                    }
+                }
+                else
+                {
+                    string testPath = Path.Combine(Path.GetDirectoryName(configPath), $"{Guid.NewGuid():N}.tmp");
+                    using (new FileStream(testPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose))
+                    {
+                    }
+                }
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+            catch (IOException)
+            {
+                // Some other problem, such as a missing folder. Loading reports it.
+                return true;
+            }
+        }
+
+        // Starts the elevated settings helper. Returns null if the UAC prompt was declined, or if the helper couldn't
+        // start, after showing why.
+        private async Task<SettingsHelperClient> StartSettingsHelperAsync()
+        {
+            try
+            {
+                return await Task.Run(() => SettingsHelperClient.Start());
+            }
+            catch (Exception ex) when (ex is IOException || ex is Win32Exception)
+            {
+                await ShowMessageAsync("Unable to open Settings", ex.Message);
+                return null;
+            }
+        }
+
+        // Loads the configuration through the settings helper. IsNew is true if there's no configuration file yet,
+        // in which case Settings opens with the defaults. Config is null if the configuration couldn't be loaded,
+        // after showing why.
+        private async Task<(ServiceConfig Config, bool IsNew)> LoadConfigThroughHelperAsync(SettingsHelperClient helper, string configPath)
+        {
+            try
+            {
+                byte[] contents = await Task.Run(() => helper.LoadConfig());
+                if (contents == null)
+                {
+                    return (ServiceConfig.CreateDefault(), true);
+                }
+                using (MemoryStream stream = new MemoryStream(contents))
+                {
+                    return (ConfigReader.Load(stream, configPath), false);
+                }
+            }
+            catch (IOException ex)
+            {
+                // IOException includes FileLoadException, which ConfigReader throws for parse errors.
+                await ShowMessageAsync("Unable to load settings", ex.Message);
+                return (null, false);
+            }
         }
 
         // Returns null if the configuration file exists but can't be read.

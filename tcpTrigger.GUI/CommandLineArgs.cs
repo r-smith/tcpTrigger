@@ -9,6 +9,7 @@
         public const string StartService = "--start-service";
         public const string StopService = "--stop-service";
         public const string SaveConfig = "--save-config"; // Followed by the path of a config file to copy from.
+        public const string SettingsHelper = "--settings-helper"; // Followed by the pipe name, GUI process ID, and user SID.
         public const string Minimized = "--minimized";
 
         public const int ExitSuccess = 0;

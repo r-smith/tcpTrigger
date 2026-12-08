@@ -45,18 +45,24 @@ namespace tcpTrigger.GUI.Views
 
         private readonly ServiceConfig _config;
         private readonly string _configPath;
+
+        // Loads, saves, and starts the service with administrator rights. Null if this process can change the
+        // configuration file itself. Disposed when this window closes, which ends the helper.
+        private readonly SettingsHelperClient _helper;
         private readonly SettingsDetect _settingsDetect;
         private readonly SettingsNotify _settingsNotify;
         private readonly SettingsIgnore _settingsIgnore;
         private readonly SettingsStatus _settingsStatus;
 
-        // `config` is edited in place. SaveAsync writes it to `configPath`.
-        public SettingsWindow(ServiceConfig config, string configPath)
+        // `config` is edited in place. SaveAsync writes it to `configPath`, through `helper` if there is one.
+        // `isNewConfig` is true if there's no configuration file yet.
+        internal SettingsWindow(ServiceConfig config, string configPath, bool isNewConfig, SettingsHelperClient helper)
         {
             InitializeComponent();
 
             _config = config;
             _configPath = configPath;
+            _helper = helper;
 
             _settingsDetect = new SettingsDetect(config);
             _settingsNotify = new SettingsNotify(config, () => _settingsDetect.IsNamePoisonChecked);
@@ -73,7 +79,7 @@ namespace tcpTrigger.GUI.Views
             _settingsIgnore.Changed += Settings_Changed;
 
             // With no configuration file, the settings shown haven't been saved anywhere yet.
-            if (!File.Exists(configPath))
+            if (isNewConfig)
             {
                 _isFirstSave = true;
                 MarkUnsavedChanges();
@@ -142,6 +148,7 @@ namespace tcpTrigger.GUI.Views
         private void Window_Closed(object sender, EventArgs e)
         {
             Instance = null;
+            _helper?.Dispose();
 
             if (_exitAppWhenClosed)
             {
@@ -320,7 +327,9 @@ namespace tcpTrigger.GUI.Views
             string error;
             try
             {
-                error = await ElevatedServiceControl.StartAsync();
+                error = _helper != null
+                    ? await Task.Run(() => _helper.StartService())
+                    : await ElevatedServiceControl.StartAsync();
             }
             finally
             {
@@ -346,6 +355,11 @@ namespace tcpTrigger.GUI.Views
         // Saves the configuration, then tells the service to reload it.
         private async Task<SaveOutcome> SaveAndReloadAsync()
         {
+            if (_helper != null)
+            {
+                return await SaveThroughHelperAsync();
+            }
+
             try
             {
                 ConfigWriter.Save(_config, _configPath);
@@ -363,6 +377,21 @@ namespace tcpTrigger.GUI.Views
 
             bool reloaded = await Task.Run(() => TcpTriggerService.Reload());
             return reloaded ? SaveOutcome.Saved : SaveOutcome.ReloadFailed;
+        }
+
+        // Has the settings helper save the configuration and tell the service to reload it.
+        private async Task<SaveOutcome> SaveThroughHelperAsync()
+        {
+            byte[] contents = ConfigWriter.ToBytes(_config);
+            try
+            {
+                bool reloaded = await Task.Run(() => _helper.SaveConfig(contents));
+                return reloaded ? SaveOutcome.Saved : SaveOutcome.ReloadFailed;
+            }
+            catch (IOException ex)
+            {
+                return Failed(ex.Message);
+            }
         }
 
         // Writes the configuration to a temporary file, then has an elevated copy of this
