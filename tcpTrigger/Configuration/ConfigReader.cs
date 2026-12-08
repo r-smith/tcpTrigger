@@ -35,7 +35,8 @@ namespace tcpTrigger
                     "A configuration file for tcpTrigger could not be found. Use the tcpTrigger GUI to generate the file."
                     + $"{Environment.NewLine}{Environment.NewLine}"
                     + $"First path checked: '{ConfigPaths.LocalPath}'{Environment.NewLine}"
-                    + $"Second path checked: '{ConfigPaths.ProgramDataPath}'");
+                    + $"Second path checked: '{ConfigPaths.ProgramDataPath}'{Environment.NewLine}"
+                    + $"Third path checked: '{ConfigPaths.LegacyPath}'");
             }
 
             // Opened outside the try block below so file errors aren't reported as parse errors.

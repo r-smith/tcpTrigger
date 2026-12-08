@@ -197,8 +197,9 @@ namespace tcpTrigger.GUI.Views
             SettingsHelperClient helper = null;
             if (CanChangeConfig(configPath))
             {
-                isNewConfig = !File.Exists(configPath);
-                config = await LoadConfigAsync(configPath);
+                string loadPath = ConfigPaths.GetLoadPath();
+                isNewConfig = !File.Exists(loadPath);
+                config = await LoadConfigAsync(loadPath);
             }
             else
             {
@@ -478,7 +479,7 @@ namespace tcpTrigger.GUI.Views
                     case ServiceControllerStatus.Running:
                         return "Monitoring";
                     case ServiceControllerStatus.Stopped:
-                        return File.Exists(ConfigPaths.GetConfigPath())
+                        return File.Exists(ConfigPaths.GetLoadPath())
                             ? "Not monitoring: the service is stopped"
                             : "Not monitoring: tcpTrigger isn't set up yet";
                     case ServiceControllerStatus.StartPending:

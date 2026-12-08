@@ -98,7 +98,7 @@ namespace tcpTrigger.GUI.Views
                     {
                         // A new installation has no settings file, and the service won't start
                         // without one. Point to Settings instead of offering Start.
-                        if (!File.Exists(ConfigPaths.GetConfigPath()))
+                        if (!File.Exists(ConfigPaths.GetLoadPath()))
                         {
                             ShowNotMonitoring("Not monitoring. tcpTrigger isn't set up yet.", SettingsButton);
                             break;

@@ -55,7 +55,7 @@ namespace tcpTrigger.GUI.Views
                 FileName = "tcpTrigger.log",
                 Filter = "Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*",
                 CheckFileExists = false,
-                InitialDirectory = System.IO.Path.GetDirectoryName(ConfigPaths.ProgramDataPath)
+                InitialDirectory = ConfigPaths.ProgramDataFolder
             };
 
             // A path already entered takes priority.

@@ -97,7 +97,7 @@ namespace tcpTrigger.GUI.Services
         // Replies with the configuration file's contents, or NotFound if there's no file yet.
         private static void Load(BinaryWriter writer)
         {
-            string path = ConfigPaths.GetConfigPath();
+            string path = ConfigPaths.GetLoadPath();
             byte[] contents;
             try
             {

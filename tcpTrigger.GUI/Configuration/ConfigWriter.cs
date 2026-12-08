@@ -40,6 +40,12 @@ namespace tcpTrigger.GUI.Configuration
                 DeleteIfPossible(tempPath);
                 throw;
             }
+
+            // Delete the version 1.3.5 config file. Any user can read it, and it can contain passwords and tokens.
+            if (path == ConfigPaths.ProgramDataPath)
+            {
+                DeleteIfPossible(ConfigPaths.LegacyPath);
+            }
         }
 
         // Returns the contents Save would write, as bytes. Used to send the configuration to the settings helper.

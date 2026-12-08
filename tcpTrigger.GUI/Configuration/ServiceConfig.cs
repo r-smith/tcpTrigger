@@ -53,7 +53,7 @@ namespace tcpTrigger.GUI.Configuration
             config.Notifications.Add(new NotificationLogFile
             {
                 IsEnabled = true,
-                Path = Path.Combine(Path.GetDirectoryName(ConfigPaths.ProgramDataPath), "tcpTrigger.log")
+                Path = Path.Combine(ConfigPaths.ProgramDataFolder, "tcpTrigger.log")
             });
             return config;
         }
