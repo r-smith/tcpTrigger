@@ -2,7 +2,6 @@
 using System.Linq;
 using System.Security.Principal;
 using System.Threading;
-using tcpTrigger.GUI.Configuration;
 using tcpTrigger.GUI.Interop;
 using tcpTrigger.GUI.Services;
 
@@ -43,7 +42,6 @@ namespace tcpTrigger.GUI
         {
             return arg == CommandLineArgs.StartService
                 || arg == CommandLineArgs.StopService
-                || arg == CommandLineArgs.SaveConfig
                 || arg == CommandLineArgs.SettingsHelper;
         }
 
@@ -61,8 +59,6 @@ namespace tcpTrigger.GUI
                     return ToExitCode(TcpTriggerService.Start());
                 case CommandLineArgs.StopService:
                     return ToExitCode(TcpTriggerService.Stop());
-                case CommandLineArgs.SaveConfig:
-                    return args.Length > 2 ? SaveConfigFrom(args[2]) : CommandLineArgs.ExitFailure;
                 case CommandLineArgs.SettingsHelper:
                     return args.Length > 4 && int.TryParse(args[3], out int guiProcessId)
                         ? SettingsHelper.Run(args[2], guiProcessId, args[4])
@@ -80,26 +76,6 @@ namespace tcpTrigger.GUI
             {
                 return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
             }
-        }
-
-        // Runs in the elevated copy. Reads the config file the GUI wrote and saves it to the
-        // real location, then tells the service to reload it. Re-reading it means only a valid
-        // tcpTrigger config can be written, and the destination is never taken from the command line.
-        // Returns ExitSuccess, ExitFailure if the file couldn't be saved, or ExitReloadFailed
-        // if it was saved but the service failed to reload it.
-        private static int SaveConfigFrom(string sourcePath)
-        {
-            try
-            {
-                ServiceConfig config = ConfigReader.Load(sourcePath);
-                ConfigWriter.Save(config, ConfigPaths.GetConfigPath());
-            }
-            catch
-            {
-                return CommandLineArgs.ExitFailure;
-            }
-
-            return TcpTriggerService.Reload() ? CommandLineArgs.ExitSuccess : CommandLineArgs.ExitReloadFailed;
         }
 
         private static int ToExitCode(bool succeeded)

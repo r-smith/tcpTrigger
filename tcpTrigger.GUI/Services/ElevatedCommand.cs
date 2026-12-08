@@ -12,8 +12,7 @@ namespace tcpTrigger.GUI.Services
         Cancelled,
         TimedOut,
         NotElevated,    // The copy started, but Windows didn't give it administrator rights.
-        UnknownCommand, // The copy didn't recognize the argument.
-        ReloadFailed    // The configuration was saved, but the service failed to reload it.
+        UnknownCommand  // The copy didn't recognize the argument.
     }
 
     // Runs a command that needs administrator rights by launching an elevated copy of
@@ -61,8 +60,6 @@ namespace tcpTrigger.GUI.Services
                             return ElevatedResult.NotElevated;
                         case CommandLineArgs.ExitUnknownCommand:
                             return ElevatedResult.UnknownCommand;
-                        case CommandLineArgs.ExitReloadFailed:
-                            return ElevatedResult.ReloadFailed;
                         default:
                             return ElevatedResult.Failed;
                     }

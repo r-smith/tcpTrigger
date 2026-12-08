@@ -22,7 +22,6 @@ namespace tcpTrigger.GUI.Views
         {
             Saved,          // Saved. A running service reloaded it.
             ReloadFailed,   // Saved, but the service could not apply it.
-            Cancelled,      // Not saved. The user declined the UAC prompt.
             Failed          // Not saved. The user has already been shown why.
         }
 
@@ -375,13 +374,7 @@ namespace tcpTrigger.GUI.Views
             {
                 ConfigWriter.Save(_config, _configPath);
             }
-            catch (UnauthorizedAccessException)
-            {
-                // A typical installation only lets administrators change the configuration.
-                // The elevated copy both saves and reloads.
-                return await SaveElevatedAsync();
-            }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 return Failed(ex.Message);
             }
@@ -402,53 +395,6 @@ namespace tcpTrigger.GUI.Views
             catch (IOException ex)
             {
                 return Failed(ex.Message);
-            }
-        }
-
-        // Writes the configuration to a temporary file, then has an elevated copy of this
-        // application read it, save it to the real location, and tell the service to reload it.
-        private async Task<SaveOutcome> SaveElevatedAsync()
-        {
-            string tempPath = Path.Combine(Path.GetTempPath(), $"tcpTrigger-{Guid.NewGuid():N}.xml");
-            try
-            {
-                ConfigWriter.Save(_config, tempPath);
-
-                string arguments = $"{CommandLineArgs.SaveConfig} \"{tempPath}\"";
-                ElevatedResult result = await Task.Run(() => ElevatedCommand.Run(arguments));
-                switch (result)
-                {
-                    case ElevatedResult.Succeeded:
-                        return SaveOutcome.Saved;
-                    case ElevatedResult.ReloadFailed:
-                        return SaveOutcome.ReloadFailed;
-                    case ElevatedResult.Cancelled:
-                        // Declining the UAC prompt is the user's choice, not an error.
-                        return SaveOutcome.Cancelled;
-                    case ElevatedResult.TimedOut:
-                        return Failed("Saving did not finish in time.");
-                    case ElevatedResult.NotElevated:
-                        return Failed("Windows did not give the save administrator rights.");
-                    case ElevatedResult.UnknownCommand:
-                        return Failed("The save command was not recognized.");
-                    default:
-                        return Failed("The configuration file could not be written.");
-                }
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Win32Exception)
-            {
-                return Failed(ex.Message);
-            }
-            finally
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch
-                {
-                    // A leftover file in the user's temp folder is harmless.
-                }
             }
         }
 
@@ -478,9 +424,6 @@ namespace tcpTrigger.GUI.Views
                         "Settings saved",
                         $"Settings were saved, but the tcpTrigger service could not apply them.{Environment.NewLine}{Environment.NewLine}"
                         + "Check the Status tab and the tcpTrigger event log for details.");
-                    break;
-                case SaveOutcome.Cancelled:
-                    SetSaveStatus("Not saved. Administrator approval was cancelled.", isWarning: true);
                     break;
                 case SaveOutcome.Failed:
                     SetSaveStatus("Not saved.", isWarning: true);
