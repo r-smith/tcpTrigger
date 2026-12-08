@@ -65,6 +65,13 @@ namespace tcpTrigger
         // The event log rejects messages longer than 31,839 bytes. Leave room for the message.
         private const int MaxMessageLength = 31000;
 
+        private const string EventSource = "tcpTrigger";
+
+        // Reused for every write. Creating one per write is slow, since each one looks up the event source and opens a
+        // new handle. Null until the first write, and after a failed write.
+        private static EventLog s_eventLog;
+        private static readonly object s_eventLogLock = new object();
+
         // Errors that can repeat for every detection. Each is written at most once every 5 minutes.
         private static readonly HashSet<EventCode> s_repeatingErrors = new HashSet<EventCode>
         {
@@ -119,13 +126,34 @@ namespace tcpTrigger
                 message = message.Substring(0, MaxMessageLength) + $"{Environment.NewLine}{Environment.NewLine}(Message truncated.)";
             }
 
+            lock (s_eventLogLock)
+            {
+                // A failed write can mean the handle stopped working, such as after the Windows Event Log service
+                // restarted. Try once more with a new one.
+                if (!TryWriteEntry(message, type, eventCode))
+                {
+                    TryWriteEntry(message, type, eventCode);
+                }
+            }
+        }
+
+        // Returns false if the write failed. The EventLog is then discarded, so the next write opens a new one.
+        private static bool TryWriteEntry(string message, EventLogEntryType type, EventCode eventCode)
+        {
             try
             {
-                EventLog.WriteEntry("tcpTrigger", message, type, (int)eventCode);
+                if (s_eventLog == null)
+                {
+                    s_eventLog = new EventLog { Source = EventSource };
+                }
+                s_eventLog.WriteEntry(message, type, (int)eventCode);
+                return true;
             }
             catch
             {
-                // The event log couldn't be written.
+                s_eventLog?.Dispose();
+                s_eventLog = null;
+                return false;
             }
         }
     }
