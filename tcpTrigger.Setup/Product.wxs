@@ -120,6 +120,16 @@
 											ThirdFailureActionType="restart"
 											RestartServiceDelayInSeconds="60"
 											ResetPeriodInDays="1" />
+
+						<!--
+							Set the service's permissions. Same as the Windows default, except interactive users and
+							service accounts can't send custom commands (such as reload):
+							- SYSTEM                       Query, start, stop, custom commands
+							- Administrators               Full control
+							- Interactive users, services  Query only
+							CR = Send custom commands. Removed from IU (interactive users) and SU (service accounts).
+						-->
+						<PermissionEx Sddl="D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLORC;;;IU)(A;;CCLCSWLORC;;;SU)" />
 					</ServiceInstall>
 
 					<!-- Stop the service on upgrades and uninstalls, and wait for it, so its files aren't in use when they're removed -->
