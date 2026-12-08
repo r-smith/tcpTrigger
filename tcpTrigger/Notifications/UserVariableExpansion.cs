@@ -52,12 +52,25 @@ namespace tcpTrigger
         private static readonly Regex s_hostnamePattern = new Regex(
             @"^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*\z");
 
+        // How long a command's hostname lookup is reused. Commands run on the detection queue thread, so a slow
+        // lookup holds up every notification behind it. Reusing it means a scan from one source costs one lookup,
+        // not one for every detection.
+        private static readonly TimeSpan s_hostnameCacheTime = TimeSpan.FromMinutes(10);
+
+        // The most hostnames kept. The cache is emptied when it's full.
+        private const int MaxCachedHostnames = 1000;
+
+        // Commands' hostname lookups, by address: the hostname (empty if it has none) and when it was looked up.
+        // Only used on the detection queue thread.
+        private static readonly Dictionary<IPAddress, (string Hostname, DateTime LookedUp)> s_hostnameCache =
+            new Dictionary<IPAddress, (string Hostname, DateTime LookedUp)>();
+
         // Replaces the variables for a command: the details of one detection.
         public static string GetExpandedString(string message, PacketHeader header)
         {
             // Hostnames are only looked up if they're used, since a lookup can be slow.
-            Lazy<string> sourceHostname = new Lazy<string>(() => GetHostname(header.SourceIP));
-            Lazy<string> destinationHostname = new Lazy<string>(() => GetHostname(header.DestinationIP));
+            Lazy<string> sourceHostname = new Lazy<string>(() => GetCachedHostname(header.SourceIP));
+            Lazy<string> destinationHostname = new Lazy<string>(() => GetCachedHostname(header.DestinationIP));
             return TemplateEngine.Expand(message, name => GetCommandValue(name, header, sourceHostname, destinationHostname));
         }
 
@@ -319,6 +332,25 @@ namespace tcpTrigger
                 return "Windows";
             }
             return "Network device";
+        }
+
+        // Returns the address's hostname for a command, from the cache if it was looked up recently.
+        private static string GetCachedHostname(IPAddress address)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (s_hostnameCache.TryGetValue(address, out (string Hostname, DateTime LookedUp) cached)
+                && now - cached.LookedUp < s_hostnameCacheTime)
+            {
+                return cached.Hostname;
+            }
+
+            string hostname = GetHostname(address);
+            if (s_hostnameCache.Count >= MaxCachedHostnames)
+            {
+                s_hostnameCache.Clear();
+            }
+            s_hostnameCache[address] = (hostname, now);
+            return hostname;
         }
 
         // Looks up the address's hostname in DNS. Returns an empty string if the lookup fails or finds no name.
