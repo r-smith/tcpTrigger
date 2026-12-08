@@ -30,6 +30,10 @@ namespace tcpTrigger
         // Ensures only one thread at a time rotates or writes to the log file.
         private static readonly object s_logFileLock = new object();
 
+        // How long a log file stays open after its last detection. Long enough to stay open through a burst of
+        // detections, short enough that it isn't held open between bursts.
+        private static readonly TimeSpan s_logFileIdleTime = TimeSpan.FromSeconds(5);
+
         // Writes the detection to the event log, then runs each notification.
         public static void Run(PacketHeader packetHeader)
         {
@@ -107,7 +111,8 @@ namespace tcpTrigger
             }
         }
 
-        // Appends the detection to the notification's log file, rotating if needed.
+        // Appends the detection to the notification's log file, rotating if needed. The file is kept open for the
+        // next detection, and closed by CloseIdleLogFiles once detections stop.
         private static void WriteLog(PacketHeader packetHeader, NotificationLogFile logFile)
         {
             // Log files have a defined maximum file size and will rotate one time if reached.
@@ -120,56 +125,122 @@ namespace tcpTrigger
 
             lock (s_logFileLock)
             {
-                if (File.Exists(logFile.Path))
-                {
-                    try
-                    {
-                        long currentFileSize = new FileInfo(logFile.Path).Length;
-                        if (currentFileSize >= MaxFileSizeInBytes)
-                        {
-                            // Log reached max size.
-                            // Rotate by copying current log to .1 suffix, overwriting if exists.
-                            File.Copy(logFile.Path, logFile.Path + ".1", true);
-                            // Clear contents of original log.
-                            using (FileStream fileStream = File.Open(logFile.Path, FileMode.Open))
-                            {
-                                fileStream.SetLength(0);
-                            }
-
-                            Logger.Write(
-                                $"The log file '{logFile.Path}' reached its {MaxFileSizeInBytes / 1024 / 1024} MB limit. "
-                                + $"Its contents were moved to '{logFile.Path}.1', replacing any previous copy.",
-                                Logger.EventCode.LogRotated);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        logFile.HasFailed = true;
-                        Logger.WriteError(
-                            $"Logging to the file '{logFile.Path}' has been disabled because it "
-                            + $"reached its {MaxFileSizeInBytes / 1024 / 1024} MB limit and failed to rotate."
-                            + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                            Logger.EventCode.LogRotationFailed);
-                        return;
-                    }
-                }
-
                 try
                 {
-                    using (StreamWriter outputFile = new StreamWriter(logFile.Path, true))
+                    if (logFile.Writer == null)
                     {
-                        foreach (string line in JsonLogLine.BuildLines(packetHeader))
-                        {
-                            outputFile.WriteLine(line);
-                        }
+                        logFile.Writer = OpenLogFile(logFile.Path);
                     }
+
+                    if (logFile.Writer.BaseStream.Length >= MaxFileSizeInBytes)
+                    {
+                        // Close the file to rotate it, then open the emptied file for this detection.
+                        CloseLogFile(logFile);
+                        if (!RotateLogFile(logFile, MaxFileSizeInBytes))
+                        {
+                            return;
+                        }
+                        logFile.Writer = OpenLogFile(logFile.Path);
+                    }
+
+                    foreach (string line in JsonLogLine.BuildLines(packetHeader))
+                    {
+                        logFile.Writer.WriteLine(line);
+                    }
+                    logFile.Writer.Flush();
+                    logFile.LastWriteUtc = DateTime.UtcNow;
                 }
                 catch (Exception ex)
                 {
+                    // Close the file, so the next detection tries again with a newly opened one.
+                    CloseLogFile(logFile);
                     Logger.WriteError(
                         $"tcpTrigger failed to write a detection to the log file '{logFile.Path}'."
                         + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                         Logger.EventCode.LogWriteFailed);
+                }
+            }
+        }
+
+        // Moves the log file's contents to a .1 copy, replacing any previous copy, and empties the log file. Returns
+        // false if that fails, after turning off logging to the file. The file must be closed first.
+        private static bool RotateLogFile(NotificationLogFile logFile, int maxFileSizeInBytes)
+        {
+            try
+            {
+                File.Copy(logFile.Path, logFile.Path + ".1", true);
+                using (FileStream fileStream = File.Open(logFile.Path, FileMode.Open))
+                {
+                    fileStream.SetLength(0);
+                }
+
+                Logger.Write(
+                    $"The log file '{logFile.Path}' reached its {maxFileSizeInBytes / 1024 / 1024} MB limit. "
+                    + $"Its contents were moved to '{logFile.Path}.1', replacing any previous copy.",
+                    Logger.EventCode.LogRotated);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                logFile.HasFailed = true;
+                Logger.WriteError(
+                    $"Logging to the file '{logFile.Path}' has been disabled because it "
+                    + $"reached its {maxFileSizeInBytes / 1024 / 1024} MB limit and failed to rotate."
+                    + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    Logger.EventCode.LogRotationFailed);
+                return false;
+            }
+        }
+
+        // Opens the log file for appending, creating it if needed. Others can still read, write, and delete it while
+        // it's open, so the log can be viewed or tailed during a burst of detections.
+        private static StreamWriter OpenLogFile(string path)
+        {
+            FileStream stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            return new StreamWriter(stream);
+        }
+
+        private static void CloseLogFile(NotificationLogFile logFile)
+        {
+            try
+            {
+                logFile.Writer?.Dispose();
+            }
+            catch
+            {
+                // Each detection was flushed when it was written, so there's nothing left to lose.
+            }
+            logFile.Writer = null;
+        }
+
+        // True if any log file is open. The detection queue thread then checks once a second for idle ones to close.
+        public static bool HasOpenLogFiles =>
+            Settings.Notifications.OfType<NotificationLogFile>().Any(logFile => logFile.Writer != null);
+
+        // Closes each log file that hasn't been written to for s_logFileIdleTime.
+        public static void CloseIdleLogFiles()
+        {
+            CloseLogFiles(s_logFileIdleTime);
+        }
+
+        // Closes every open log file. Called when the detection queue stops.
+        public static void CloseAllLogFiles()
+        {
+            CloseLogFiles(TimeSpan.Zero);
+        }
+
+        // Closes each open log file that hasn't been written to for at least `idleTime`.
+        private static void CloseLogFiles(TimeSpan idleTime)
+        {
+            lock (s_logFileLock)
+            {
+                DateTime now = DateTime.UtcNow;
+                foreach (NotificationLogFile logFile in Settings.Notifications.OfType<NotificationLogFile>())
+                {
+                    if (logFile.Writer != null && now - logFile.LastWriteUtc >= idleTime)
+                    {
+                        CloseLogFile(logFile);
+                    }
                 }
             }
         }
@@ -439,8 +510,7 @@ namespace tcpTrigger
         // Starts sending the batch on another thread, then empties the batch. Each sender logs its own errors.
         private static Task SendBatch(BatchedNotification notification, IPAddress sourceIp, DetectionBatch batch)
         {
-            // The message is built on another thread. MarkSent gives the batch a new summary, so detections that arrive while
-            // it's being sent go into the next message instead of changing this one.
+            // The summary being sent is replaced with an empty one below, so it isn't changed while it's still being sent.
             Task send = StartSend(notification, sourceIp, batch.Summary);
             MarkSent(batch);
             return send;

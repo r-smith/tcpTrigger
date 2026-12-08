@@ -12,14 +12,15 @@ namespace tcpTrigger
         // Maximum time Stop waits for queued detections to finish.
         private static readonly TimeSpan s_stopTimeout = TimeSpan.FromSeconds(10);
 
-        // How often the thread checks for batches that are due, while any batches are waiting.
-        private static readonly TimeSpan s_batchCheckInterval = TimeSpan.FromSeconds(1);
+        // How often the thread checks for batches that are due and log files that are idle, while any batches are
+        // waiting or any log files are open.
+        private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(1);
 
         // Maximum time to wait for the last batches to send when stopping. Less than s_stopTimeout.
         private static readonly TimeSpan s_lastBatchesTimeout = TimeSpan.FromSeconds(5);
 
-        // The most detections that can wait in the queue. Enough for a scan of every port. Detections that arrive
-        // while the queue is full are dropped, so a flood can't use up the service's memory.
+        // The most detections that can wait in the queue. Detections that arrive while the queue is full are dropped,
+        // so a flood can't use up the service's memory.
         private const int MaxQueuedDetections = 100000;
 
         // Detections waiting for their notifications to run.
@@ -69,7 +70,8 @@ namespace tcpTrigger
         }
 
         // Runs the notifications for each detection (on the background thread) in the order they were queued.
-        // Also sends the batches that are due, checking once a second while any batches are waiting.
+        // Also sends the batches that are due and closes idle log files, checking once a second while any batches
+        // are waiting or any log files are open.
         private void RunNotifications()
         {
             // The loop ends once Stop is called and the queue is empty.
@@ -77,8 +79,10 @@ namespace tcpTrigger
             {
                 try
                 {
-                    // Wait for the next detection. If batches are waiting, wake at least once a second so they go out on time.
-                    TimeSpan timeout = NotificationRunner.HasBatches ? s_batchCheckInterval : Timeout.InfiniteTimeSpan;
+                    // Wait for the next detection. If batches are waiting or log files are open, wake at least once a
+                    // second, so batches go out on time and idle log files are closed.
+                    bool hasWork = NotificationRunner.HasBatches || NotificationRunner.HasOpenLogFiles;
+                    TimeSpan timeout = hasWork ? s_checkInterval : Timeout.InfiniteTimeSpan;
                     if (_detections.TryTake(out PacketHeader detection, timeout))
                     {
                         NotificationRunner.Run(detection);
@@ -88,6 +92,7 @@ namespace tcpTrigger
                         ReportDropped();
                     }
                     NotificationRunner.SendDueBatches();
+                    NotificationRunner.CloseIdleLogFiles();
                 }
                 catch (Exception ex)
                 {
@@ -100,6 +105,7 @@ namespace tcpTrigger
 
             // Send the batches still waiting, so stopping or reloading doesn't lose them.
             Task.WaitAll(NotificationRunner.SendAllBatches(), s_lastBatchesTimeout);
+            NotificationRunner.CloseAllLogFiles();
         }
 
         // Logs how many detections were dropped because the queue was full, if any, and resets the count.
