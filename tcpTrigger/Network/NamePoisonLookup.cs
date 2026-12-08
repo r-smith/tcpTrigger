@@ -29,6 +29,10 @@ namespace tcpTrigger
         // When the lookup ends. Answers are collected until then.
         private const int EndTime = 2250;
 
+        // The most answers kept for one lookup. A poisoner normally answers a few times. The limit stops a flood of
+        // answers from turning one lookup into a flood of log lines and notifications.
+        private const int MaxAnswers = 50;
+
         private static readonly IPAddress s_mdnsIPv4 = IPAddress.Parse("224.0.0.251");
         private static readonly IPAddress s_mdnsIPv6 = IPAddress.Parse("ff02::fb");
         private static readonly IPAddress s_llmnrIPv4 = IPAddress.Parse("224.0.0.252");
@@ -160,12 +164,13 @@ namespace tcpTrigger
             _answered.Dispose();
         }
 
-        // Records an answer and skips the remaining sends. Answers that arrive after the lookup ends are ignored.
+        // Records an answer and skips the remaining sends. Answers past MaxAnswers, or that arrive after the lookup
+        // ends, are ignored.
         private void AddAnswer(NamePoisonAnswer answer)
         {
             lock (_answersLock)
             {
-                if (_hasEnded)
+                if (_hasEnded || _answers.Count >= MaxAnswers)
                 {
                     return;
                 }

@@ -16,6 +16,9 @@ namespace tcpTrigger
     // An answer to a name poison lookup, and the methods that read one from a packet.
     internal class NamePoisonAnswer
     {
+        // The most addresses read from one answer. A poisoner normally answers with one.
+        private const int MaxAddresses = 8;
+
         public NamePoisonProtocol Protocol { get; }
 
         // The protocol's name as it's usually written: "NetBIOS", "LLMNR" or "mDNS".
@@ -110,6 +113,10 @@ namespace tcpTrigger
                 {
                     buffer[position + i + 2], buffer[position + i + 3], buffer[position + i + 4], buffer[position + i + 5]
                 }));
+                if (addresses.Count == MaxAddresses)
+                {
+                    break;
+                }
             }
             return addresses;
         }
@@ -176,6 +183,10 @@ namespace tcpTrigger
                     byte[] address = new byte[dataLength];
                     Buffer.BlockCopy(buffer, data, address, 0, dataLength);
                     addresses.Add(new IPAddress(address));
+                    if (addresses.Count == MaxAddresses)
+                    {
+                        break;
+                    }
                 }
             }
             return addresses.Count > 0 ? addresses : null;
