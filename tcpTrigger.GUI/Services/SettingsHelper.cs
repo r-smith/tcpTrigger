@@ -10,7 +10,7 @@ namespace tcpTrigger.GUI.Services
 {
     // The elevated side of Settings. When the GUI can't change the configuration file itself, Settings starts an
     // elevated copy of this application with CommandLineArgs.SettingsHelper, which takes one UAC prompt. Settings then
-    // loads, saves, and starts the service through it until Settings closes. The two talk over a named pipe that only
+    // loads, saves, and starts and stops the service through it until Settings closes. The two talk over a named pipe that only
     // the GUI process can use. SettingsHelperClient is the GUI's side.
     internal static class SettingsHelper
     {
@@ -18,6 +18,7 @@ namespace tcpTrigger.GUI.Services
         public const byte LoadRequest = 1;
         public const byte SaveRequest = 2;
         public const byte StartServiceRequest = 3;
+        public const byte StopServiceRequest = 4;
 
         // Replies, each one byte. A successful load is followed by the file's contents, and a failure by its reason.
         public const byte Succeeded = 0;
@@ -75,6 +76,9 @@ namespace tcpTrigger.GUI.Services
                                     break;
                                 case StartServiceRequest:
                                     StartService(writer);
+                                    break;
+                                case StopServiceRequest:
+                                    StopService(writer);
                                     break;
                                 default:
                                     return CommandLineArgs.ExitUnknownCommand;
@@ -149,6 +153,18 @@ namespace tcpTrigger.GUI.Services
         private static void StartService(BinaryWriter writer)
         {
             if (TcpTriggerService.Start())
+            {
+                writer.Write(Succeeded);
+            }
+            else
+            {
+                WriteFailed(writer, "Check the Windows event log for details.");
+            }
+        }
+
+        private static void StopService(BinaryWriter writer)
+        {
+            if (TcpTriggerService.Stop())
             {
                 writer.Write(Succeeded);
             }

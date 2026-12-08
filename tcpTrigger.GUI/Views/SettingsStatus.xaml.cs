@@ -62,9 +62,16 @@ namespace tcpTrigger.GUI.Views
         // Whether the last check found that the service isn't installed.
         private bool _isNotInstalled;
 
-        public SettingsStatus()
+        // Whether starting or stopping the service shows a UAC prompt, so the button shows the shield icon.
+        // Settings with a settings helper doesn't need one.
+        private readonly bool _needsUacPrompt;
+
+        public SettingsStatus(bool needsUacPrompt)
         {
             InitializeComponent();
+
+            _needsUacPrompt = needsUacPrompt;
+            ShieldIcon.Visibility = needsUacPrompt ? Visibility.Visible : Visibility.Collapsed;
 
             _timer = new DispatcherTimer
             {
@@ -445,6 +452,7 @@ namespace tcpTrigger.GUI.Views
 
         private async void ServiceControl_Click(object sender, RoutedEventArgs e)
         {
+            SettingsWindow settingsWindow = (SettingsWindow)Window.GetWindow(this);
             _isBusy = true;
             ServiceControl.IsEnabled = false;
             ShieldIcon.Visibility = Visibility.Collapsed;
@@ -456,25 +464,27 @@ namespace tcpTrigger.GUI.Views
             {
                 action = "stop";
                 ServiceControlButtonText.Text = ButtonContentStoppingService;
-                error = await ElevatedServiceControl.StopAsync();
+                error = await settingsWindow.StopServiceAsync();
             }
             else
             {
                 action = "start";
                 ServiceControlButtonText.Text = ButtonContentStartingService;
-                error = await ElevatedServiceControl.StartAsync();
+                error = await settingsWindow.StartServiceAsync();
             }
 
             _isBusy = false;
             Spinner.Visibility = Visibility.Collapsed;
-            ShieldIcon.Visibility = Visibility.Visible;
+            if (_needsUacPrompt)
+            {
+                ShieldIcon.Visibility = Visibility.Visible;
+            }
             ServiceControl.IsEnabled = true;
             CheckServiceStatus();
 
             if (error != null)
             {
                 // Shown in the Settings window's dialog overlay.
-                SettingsWindow settingsWindow = (SettingsWindow)Window.GetWindow(this);
                 await settingsWindow.ShowMessageAsync($"Unable to {action} the service", error);
             }
         }

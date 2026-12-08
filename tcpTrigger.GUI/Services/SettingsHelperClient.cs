@@ -121,6 +121,20 @@ namespace tcpTrigger.GUI.Services
             }
         }
 
+        // Stops the service. Returns null if it stopped, or why it didn't, the same as StartService.
+        public string StopService()
+        {
+            try
+            {
+                Send(() => _writer.Write(SettingsHelper.StopServiceRequest), reply => true);
+                return null;
+            }
+            catch (IOException ex)
+            {
+                return ex.Message;
+            }
+        }
+
         // Sends a request and reads the reply. A Failed reply throws IOException with the helper's reason.
         // Any other reply is passed to `readReply`.
         private T Send<T>(Action writeRequest, Func<byte, T> readReply)

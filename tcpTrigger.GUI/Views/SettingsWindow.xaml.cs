@@ -67,7 +67,7 @@ namespace tcpTrigger.GUI.Views
             _settingsDetect = new SettingsDetect(config);
             _settingsNotify = new SettingsNotify(config, () => _settingsDetect.IsNamePoisonChecked);
             _settingsIgnore = new SettingsIgnore(config);
-            _settingsStatus = new SettingsStatus();
+            _settingsStatus = new SettingsStatus(needsUacPrompt: helper == null);
 
             DetectContent.Content = _settingsDetect;
             NotifyContent.Content = _settingsNotify;
@@ -327,9 +327,7 @@ namespace tcpTrigger.GUI.Views
             string error;
             try
             {
-                error = _helper != null
-                    ? await Task.Run(() => _helper.StartService())
-                    : await ElevatedServiceControl.StartAsync();
+                error = await StartServiceAsync();
             }
             finally
             {
@@ -350,6 +348,19 @@ namespace tcpTrigger.GUI.Views
                 // The UAC prompt was declined.
                 SetSaveStatus($"Saved at {time}. Changes apply when the service starts.", isWarning: false);
             }
+        }
+
+        // Starts the service, through the settings helper if there is one, so there's no extra UAC prompt.
+        // Returns null if it started or the UAC prompt was declined, otherwise why it didn't start.
+        internal Task<string> StartServiceAsync()
+        {
+            return _helper != null ? Task.Run(() => _helper.StartService()) : ElevatedServiceControl.StartAsync();
+        }
+
+        // Stops the service, the same way as StartServiceAsync.
+        internal Task<string> StopServiceAsync()
+        {
+            return _helper != null ? Task.Run(() => _helper.StopService()) : ElevatedServiceControl.StopAsync();
         }
 
         // Saves the configuration, then tells the service to reload it.
