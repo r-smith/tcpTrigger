@@ -2,7 +2,9 @@
   <PropertyGroup>
     <!-- WIX1149: the Windows Installer issue it warns about affects service recovery actions, not the SID type used in this project. -->
     <SuppressSpecificWarnings>1149</SuppressSpecificWarnings>
-    <OutputName>tcpTrigger Setup</OutputName>
+    <!-- The installer's version. Used in the file name and passed to Product.wxs as $(var.ProductVersion). -->
+    <TcpTriggerVersion>1.4.0</TcpTriggerVersion>
+    <OutputName>tcpTrigger-$(TcpTriggerVersion)-$(Platform)</OutputName>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
     <DefineConstants>Debug</DefineConstants>
@@ -21,6 +23,9 @@
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
     <OutputPath>bin\$(Platform)\$(Configuration)\</OutputPath>
     <IntermediateOutputPath>obj\$(Platform)\$(Configuration)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);ProductVersion=$(TcpTriggerVersion)</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\tcpTrigger.GUI\tcpTrigger.GUI.csproj">
