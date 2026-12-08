@@ -1,9 +1,11 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -23,8 +25,24 @@ namespace tcpTrigger.GUI.Views
         // New detections bring the window forward at most once in this many seconds.
         private const int AutoFocusSeconds = 30;
 
+        // New detections are added to the list together, at most this often, so a flood of detections doesn't
+        // update the list once per detection.
+        private static readonly TimeSpan s_addInterval = TimeSpan.FromMilliseconds(250);
+
         private readonly LimitedObservableCollection<DetectionEvent> _detectionEvents = new LimitedObservableCollection<DetectionEvent>(MaxEvents);
         private readonly DetectionLogWatcher _logWatcher = new DetectionLogWatcher();
+
+        // New detections waiting to be added to the list, oldest first. Filled on the watcher's thread.
+        private readonly ConcurrentQueue<DetectionEvent> _newDetections = new ConcurrentQueue<DetectionEvent>();
+
+        // Adds the waiting detections once s_addInterval has passed since the first one arrived.
+        private readonly DispatcherTimer _addTimer;
+
+        // 1 while _addTimer has been asked to start and hasn't run yet, otherwise 0. Set from the watcher's thread.
+        private int _isAddPending;
+
+        // Set when detections are added while the window is hidden. The list scrolls to the newest when it's shown.
+        private bool _hasHiddenDetections;
 
         // Starts at launch, so detections in the first AutoFocusSeconds don't bring the window forward.
         private DateTime _lastAutoFocusTime = DateTime.Now;
@@ -64,6 +82,26 @@ namespace tcpTrigger.GUI.Views
             {
                 _filterDelay.Stop();
                 ApplyFilter();
+            };
+
+            _addTimer = new DispatcherTimer
+            {
+                Interval = s_addInterval
+            };
+            _addTimer.Tick += (sender, e) =>
+            {
+                _addTimer.Stop();
+                AddNewDetections();
+            };
+
+            // Scrolling is skipped while the window is hidden, so scroll to the newest detection once it's shown.
+            IsVisibleChanged += (sender, e) =>
+            {
+                if (IsVisible && _hasHiddenDetections)
+                {
+                    _hasHiddenDetections = false;
+                    ScrollToNewest();
+                }
             };
 
             LoadDetectionEvents();
@@ -113,20 +151,54 @@ namespace tcpTrigger.GUI.Views
             ApplyFilter();
         }
 
-        // Called on a background thread for each new detection event.
+        // Called on a background thread for each new detection event. The detection waits in _newDetections, and the
+        // first one starts _addTimer, which adds everything that arrived in the meantime.
         private void LogWatcher_DetectionReceived(DetectionEvent detection)
         {
-            Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+            _newDetections.Enqueue(detection);
+            if (Interlocked.Exchange(ref _isAddPending, 1) == 0)
+            {
+                Application.Current.Dispatcher.BeginInvoke(new Action(() => _addTimer.Start()));
+            }
+        }
+
+        // Adds the waiting detections to the top of the list, newest first, then updates the list once for all of them.
+        private void AddNewDetections()
+        {
+            // Cleared before taking the detections, so one that arrives during this starts the timer again.
+            Interlocked.Exchange(ref _isAddPending, 0);
+
+            bool added = false;
+            while (_newDetections.TryDequeue(out DetectionEvent detection))
             {
                 _detectionEvents.Insert(0, detection);
-                UpdateFilterCount();
+                added = true;
+            }
+            if (!added)
+            {
+                return;
+            }
 
-                if (UserPreferences.FocusOnUpdate)
-                {
-                    SetTopMost();
-                }
-            }));
-            Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+            UpdateFilterCount();
+            if (UserPreferences.FocusOnUpdate)
+            {
+                SetTopMost();
+            }
+
+            if (IsVisible)
+            {
+                ScrollToNewest();
+            }
+            else
+            {
+                _hasHiddenDetections = true;
+            }
+        }
+
+        // Scrolls to the top of the list, once the list has finished updating.
+        private void ScrollToNewest()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (Log.ItemsSource != null && Log.Items.Count > 0)
                 {
