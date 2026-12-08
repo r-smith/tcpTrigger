@@ -81,6 +81,7 @@
 			<ComponentRef Id="ApplicationShortcutsDesktop" />
 			<ComponentRef Id="ApplicationShortcutsStartMenu" />
 			<ComponentRef Id="CreateProgramDataFolder" />
+			<ComponentRef Id="CreateConfigFolder" />
 			<ComponentRef Id="CreateEventSource64BitNet4Full" />
 			<ComponentRef Id="CreateEventSource32BitNet4Full" />
 		</Feature>
@@ -273,6 +274,22 @@
 						<PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)(A;OICI;0x1301bf;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)" />
 					</CreateFolder>
 				</Component>
+				<Directory Id="ProgramDataConfigFolder" Name="config">
+					<!-- Create ProgramData\tcpTrigger\config folder and set permissions -->
+					<Component Id="CreateConfigFolder" Guid="{3B2C6E0A-7D4F-4C1E-9A58-2F6B1D8E4C73}">
+						<CreateFolder>
+							<!--
+								Disable inheritance on ProgramData\tcpTrigger\config and explicitly set permissions:
+								- SYSTEM                  Full control
+								- Administrators          Full control
+								- NT SERVICE\tcpTrigger   Read only (reads config)
+								- Users                   List folder, this folder only (lets the GUI see that the config exists)
+								Users can't open the config, since it can contain passwords and tokens.
+							-->
+							<PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x100001;;;BU)" />
+						</CreateFolder>
+					</Component>
+				</Directory>
 			</Directory>
 		</StandardDirectory>
 	</Package>
