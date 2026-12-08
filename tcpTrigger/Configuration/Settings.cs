@@ -31,6 +31,10 @@ namespace tcpTrigger
         internal const int DefaultNamePoisonMinIntervalMinutes = 5;
         internal const int DefaultNamePoisonMaxIntervalMinutes = 25;
 
+        // The interval limits, the same as the GUI's. An interval outside them is moved inside them.
+        internal const int MinNamePoisonIntervalMinutes = 1;
+        internal const int MaxNamePoisonIntervalMinutes = 1440;
+
         // Legacy <monitoredPorts>, version 1.3.5 and earlier.
         public static HashSet<ushort> TcpPortsToMonitor { get; internal set; }
         public static string TcpPortsToInclude { get; internal set; }

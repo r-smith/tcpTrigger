@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace tcpTrigger
@@ -13,6 +14,10 @@ namespace tcpTrigger
 
         // How earlier versions wrote "all ports". A config with this list now watches every port, including 0.
         private const string LegacyAllPorts = "1-65535";
+
+        // A valid name poison lookup name, the same rule as the GUI's: a single label, such as FS-BACKUP02, of letters,
+        // numbers, and hyphens. Up to 63 characters, not starting or ending with a hyphen.
+        private static readonly Regex s_lookupNamePattern = new Regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$");
 
         // The XML node path currently being read from the configuration file.
         // Used to say which node caused an error when the file can't be parsed.
@@ -82,11 +87,17 @@ namespace tcpTrigger
             // Name poisoning.
             Settings.NamePoisonLookupName = ReadString(xd, ConfigNames.DetectionNamePoison + "/lookupName")?.Trim() ?? string.Empty;
             Settings.IsDetectNamePoisonEnabled = ReadBool(xd, ConfigNames.DetectionNamePoison + "/enabled", false)
-                && Settings.NamePoisonLookupName.Length > 0;
-            Settings.NamePoisonMinIntervalMinutes = Math.Max(1,
+                && s_lookupNamePattern.IsMatch(Settings.NamePoisonLookupName);
+            Settings.NamePoisonMinIntervalMinutes = LimitInterval(Settings.MinNamePoisonIntervalMinutes,
                 ReadInt(xd, ConfigNames.DetectionNamePoison + "/minIntervalMinutes", Settings.DefaultNamePoisonMinIntervalMinutes));
-            Settings.NamePoisonMaxIntervalMinutes = Math.Max(Settings.NamePoisonMinIntervalMinutes,
+            Settings.NamePoisonMaxIntervalMinutes = LimitInterval(Settings.NamePoisonMinIntervalMinutes,
                 ReadInt(xd, ConfigNames.DetectionNamePoison + "/maxIntervalMinutes", Settings.DefaultNamePoisonMaxIntervalMinutes));
+        }
+
+        // Returns minutes limited to between min and the longest name poison interval.
+        private static int LimitInterval(int min, int minutes)
+        {
+            return Math.Min(Math.Max(minutes, min), Settings.MaxNamePoisonIntervalMinutes);
         }
 
         // tcpTrigger/notifications

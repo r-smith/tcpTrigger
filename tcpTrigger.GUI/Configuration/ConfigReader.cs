@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 using tcpTrigger.GUI.Models;
+using tcpTrigger.GUI.Validation;
 
 namespace tcpTrigger.GUI.Configuration
 {
@@ -72,11 +73,17 @@ namespace tcpTrigger.GUI.Configuration
             // Name poisoning.
             config.NamePoisonLookupName = ReadString(xd, ConfigNames.DetectionNamePoison + "/lookupName")?.Trim() ?? string.Empty;
             config.IsDetectNamePoisonEnabled = ReadBool(xd, ConfigNames.DetectionNamePoison + "/enabled", false)
-                && config.NamePoisonLookupName.Length > 0;
-            config.NamePoisonMinIntervalMinutes = Math.Max(1,
+                && NamePoisonInput.IsValidLookupName(config.NamePoisonLookupName);
+            config.NamePoisonMinIntervalMinutes = LimitInterval(NamePoisonInput.MinIntervalMinutes,
                 ReadInt(xd, ConfigNames.DetectionNamePoison + "/minIntervalMinutes", ServiceConfig.DefaultNamePoisonMinIntervalMinutes));
-            config.NamePoisonMaxIntervalMinutes = Math.Max(config.NamePoisonMinIntervalMinutes,
+            config.NamePoisonMaxIntervalMinutes = LimitInterval(config.NamePoisonMinIntervalMinutes,
                 ReadInt(xd, ConfigNames.DetectionNamePoison + "/maxIntervalMinutes", ServiceConfig.DefaultNamePoisonMaxIntervalMinutes));
+        }
+
+        // Returns minutes limited to between min and the longest name poison interval.
+        private static int LimitInterval(int min, int minutes)
+        {
+            return Math.Min(Math.Max(minutes, min), NamePoisonInput.MaxIntervalMinutes);
         }
 
         // tcpTrigger/notifications
