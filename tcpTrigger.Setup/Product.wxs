@@ -153,6 +153,14 @@
 								   Name="MaxSize"
 								   Type="string"
 								   Value="[EVENTLOGMAXSIZE]" />
+					<!-- Set the event log's permissions. Only the tcpTrigger service and administrators can write events. -->
+					<!-- Interactive users, services, batch jobs, and Event Log Readers can read them. -->
+					<!-- S-1-5-80-3722425076-... is the tcpTrigger service's own SID (NT SERVICE\tcpTrigger). -->
+					<RegistryValue Root="HKLM"
+								   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
+								   Name="CustomSD"
+								   Type="string"
+								   Value="O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x3;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x1;;;IU)(A;;0x1;;;SU)(A;;0x1;;;S-1-5-3)(A;;0x1;;;S-1-5-32-573)" />
 					<RemoveRegistryKey Root="HKLM"
 									   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
 									   Action="removeOnUninstall" />
@@ -175,6 +183,14 @@
 								   Name="MaxSize"
 								   Type="string"
 								   Value="[EVENTLOGMAXSIZE]" />
+					<!-- Set the event log's permissions. Only the tcpTrigger service and administrators can write events. -->
+					<!-- Interactive users, services, batch jobs, and Event Log Readers can read them. -->
+					<!-- S-1-5-80-3722425076-... is the tcpTrigger service's own SID (NT SERVICE\tcpTrigger). -->
+					<RegistryValue Root="HKLM"
+								   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
+								   Name="CustomSD"
+								   Type="string"
+								   Value="O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x3;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x1;;;IU)(A;;0x1;;;SU)(A;;0x1;;;S-1-5-3)(A;;0x1;;;S-1-5-32-573)" />
 					<RemoveRegistryKey Root="HKLM"
 									   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
 									   Action="removeOnUninstall" />
