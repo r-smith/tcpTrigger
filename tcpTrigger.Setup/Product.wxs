@@ -4,6 +4,31 @@
 <?define ProductCode = "*" ?>
 <?define ProductUpgradeCode = "{68A80CF7-645A-48A6-9B13-BE7D639D519B}" ?>
 <?define ProductDisplayName = "$(var.ProductName)" ?>
+<!--
+	The tcpTrigger service's permissions. Used by the service's PermissionEx, and by the DelegateService custom
+	action, which adds the DELEGATESID group to them.
+	Same as the Windows default, except interactive users and service accounts can't send custom commands (such
+	as reload):
+	- SY  SYSTEM              Query, start, stop, pause, custom commands (CC LC SW RP WP DT LO CR RC)
+	- BA  Administrators      Full control (CC DC LC SW RP WP DT LO CR SD RC WD WO)
+	- IU  Interactive users   Query only (CC LC SW LO RC)
+	- SU  Service accounts    Query only (CC LC SW LO RC)
+	Rights:
+	- CC  Query the service's configuration
+	- DC  Change the service's configuration
+	- LC  Query the service's status
+	- SW  List services that depend on it
+	- RP  Start
+	- WP  Stop
+	- DT  Pause and continue
+	- LO  Ask the service to report its status now (interrogate)
+	- CR  Send custom commands, such as reload
+	- SD  Delete the service
+	- RC  Read its permissions
+	- WD  Change its permissions
+	- WO  Take ownership
+-->
+<?define ServiceSddl = "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLORC;;;IU)(A;;CCLCSWLORC;;;SU)" ?>
 
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
 	 xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall"
@@ -74,6 +99,64 @@
 							Type="raw" />
 		</Property>
 
+		<!--
+			DELEGATESID lets a group change settings and apply them without administrator rights. For example:
+			  msiexec /i "tcpTrigger Setup.msi" DELEGATESID=S-1-5-21-...
+			The group can change files in the config folder, start and stop the service, and send it the reload
+			command. The SID is saved in the registry and used again on upgrades. DELEGATESID=none turns delegation
+			off.
+		-->
+		<Property Id="DELEGATESID" Secure="yes" />
+		<Property Id="REMEMBEREDDELEGATESID">
+			<RegistrySearch Id="DelegateSidValue"
+							Root="HKLM"
+							Key="SOFTWARE\tcpTrigger"
+							Name="DelegateSid"
+							Type="raw" />
+		</Property>
+		<SetProperty Id="DELEGATESID"
+					 Value="[REMEMBEREDDELEGATESID]"
+					 After="AppSearch"
+					 Sequence="execute"
+					 Condition="NOT DELEGATESID AND REMEMBEREDDELEGATESID" />
+
+		<!--
+			PermissionEx can't use properties, so the group is added after the installer sets its own permissions:
+			- Config folder   Modify, added with icacls.
+			- Service         Query, start, stop, and send custom commands (reload), set with sc. Uses the same
+			                  permissions as the service's PermissionEx, plus the group.
+			The folder path ends with a backslash, so a second one is added before the closing quote. Without it, \"
+			would be read as an escaped quote. Either command fails the install if the SID isn't in a valid format.
+		-->
+		<SetProperty Id="DelegateConfigFolder"
+					 Value="&quot;[SystemFolder]icacls.exe&quot; &quot;[ProgramDataConfigFolder]\&quot; /grant *[DELEGATESID]:(OI)(CI)M"
+					 Before="DelegateConfigFolder"
+					 Sequence="execute" />
+		<SetProperty Id="DelegateService"
+					 Value="&quot;[SystemFolder]sc.exe&quot; sdset tcpTrigger $(var.ServiceSddl)(A;;CCLCSWRPWPDTLOCRRC;;;[DELEGATESID])"
+					 Before="DelegateService"
+					 Sequence="execute" />
+		<CustomAction Id="DelegateConfigFolder"
+					  DllEntry="WixQuietExec"
+					  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+					  Execute="deferred"
+					  Impersonate="no"
+					  Return="check" />
+		<CustomAction Id="DelegateService"
+					  DllEntry="WixQuietExec"
+					  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+					  Execute="deferred"
+					  Impersonate="no"
+					  Return="check" />
+		<InstallExecuteSequence>
+			<Custom Action="DelegateConfigFolder"
+					After="InstallServices"
+					Condition='DELEGATESID AND DELEGATESID &lt;&gt; "none" AND NOT REMOVE~="ALL"' />
+			<Custom Action="DelegateService"
+					After="DelegateConfigFolder"
+					Condition='DELEGATESID AND DELEGATESID &lt;&gt; "none" AND NOT REMOVE~="ALL"' />
+		</InstallExecuteSequence>
+
 		<!-- Install the components -->
 		<Feature Id="FullInstallation" Level="1">
 			<ComponentRef Id="MainExecutable" />
@@ -82,6 +165,7 @@
 			<ComponentRef Id="ApplicationShortcutsStartMenu" />
 			<ComponentRef Id="CreateProgramDataFolder" />
 			<ComponentRef Id="CreateConfigFolder" />
+			<ComponentRef Id="RememberDelegateSid" />
 			<ComponentRef Id="CreateEventSource64BitNet4Full" />
 			<ComponentRef Id="CreateEventSource32BitNet4Full" />
 		</Feature>
@@ -122,15 +206,8 @@
 											RestartServiceDelayInSeconds="60"
 											ResetPeriodInDays="1" />
 
-						<!--
-							Set the service's permissions. Same as the Windows default, except interactive users and
-							service accounts can't send custom commands (such as reload):
-							- SYSTEM                       Query, start, stop, custom commands
-							- Administrators               Full control
-							- Interactive users, services  Query only
-							CR = Send custom commands. Removed from IU (interactive users) and SU (service accounts).
-						-->
-						<PermissionEx Sddl="D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLORC;;;IU)(A;;CCLCSWLORC;;;SU)" />
+						<!-- Set the service's permissions. See ServiceSddl at the top of this file. -->
+						<PermissionEx Sddl="$(var.ServiceSddl)" />
 					</ServiceInstall>
 
 					<!-- Stop the service on upgrades and uninstalls, and wait for it, so its files aren't in use when they're removed -->
@@ -208,6 +285,18 @@
 					<RemoveRegistryKey Root="HKLM"
 									   Key="SYSTEM\CurrentControlSet\Services\EventLog\tcpTrigger"
 									   Action="removeOnUninstall" />
+				</Component>
+
+				<!-- Save DELEGATESID so upgrades keep it. Not installed without delegation, which removes a saved value. -->
+				<Component Id="RememberDelegateSid"
+						   Guid="{8E1F4A27-5C3B-4D96-A0E2-7B9C6D1F3E58}"
+						   Condition='DELEGATESID AND DELEGATESID &lt;&gt; "none"'>
+					<RegistryValue Root="HKLM"
+								   Key="SOFTWARE\tcpTrigger"
+								   Name="DelegateSid"
+								   Type="string"
+								   Value="[DELEGATESID]"
+								   KeyPath="yes" />
 				</Component>
 
 				<!-- Install the tcpTrigger GUI -->
