@@ -161,6 +161,34 @@ namespace tcpTrigger.GUI.Views
             UpdateVariables();
         }
 
+        // The URL, token, or headers changed.
+        private void Connection_Changed(object sender, RoutedEventArgs e)
+        {
+            UpdateUnencryptedWarning();
+        }
+
+        // Shows a warning when the URL uses http and the request carries ntfy's access token or Custom's headers,
+        // since they're then sent unencrypted. A bot always uses its platform's https address.
+        private void UpdateUnencryptedWarning()
+        {
+            WebhookPlatform platform = GetSelectedPlatform();
+            bool isHttp = GetSelectedSendMethod() == WebhookSendMethod.Webhook
+                && Url.Password.Trim().StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+
+            string secret = null;
+            if (isHttp && platform == WebhookPlatform.Ntfy && Token.Password.Trim().Length > 0)
+            {
+                secret = "the access token is";
+            }
+            else if (isHttp && platform == WebhookPlatform.Custom && Headers.Text.Trim().Length > 0)
+            {
+                secret = "the headers are";
+            }
+
+            UnencryptedWarning.Content = $"This URL uses http, so {secret} sent unencrypted. Use https if the server supports it.";
+            UnencryptedWarning.Visibility = secret != null ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         // Shows the help for the chosen platform, and points the variables at the boxes that are shown.
         private void UpdateForPlatform()
         {
@@ -175,6 +203,7 @@ namespace tcpTrigger.GUI.Views
             ChannelIdRow.Visibility = usesBot ? Visibility.Visible : Visibility.Collapsed;
             ChannelIdLabel.Text = platform == WebhookPlatform.Webex ? "Room ID" : "Channel ID";
             PlatformHelp.Content = GetPlatformHelp(platform, usesBot);
+            UpdateUnencryptedWarning();
             VariableList.Hint = platform == WebhookPlatform.Custom
                 ? "Click a variable to insert it into the request body."
                 : "Click a variable to insert it into the title or message, whichever you used last.";

@@ -158,6 +158,23 @@
                                             Grid.Column="1"
                                             Placeholder="(optional)"/>
                     </Grid>
+
+                    <!-- Warning when the username and password would be sent unencrypted -->
+                    <ContentControl Content="The username and password are sent unencrypted. Choose STARTTLS or SSL/TLS if the server supports it."
+                                    Margin="0,16,0,0">
+                        <ContentControl.Style>
+                            <Style TargetType="{x:Type ContentControl}" BasedOn="{StaticResource WarningBox}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected, ElementName=EncryptionNone}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Text, ElementName=Username}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
                 </StackPanel>
 
                 <!-- Microsoft 365 settings -->

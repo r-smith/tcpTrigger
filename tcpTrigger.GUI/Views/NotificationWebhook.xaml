@@ -118,7 +118,8 @@
                     <TextBlock Text="Webhook URL"/>
                     <controls:SecretBox x:Name="Url"
                                         MaxLength="2048"
-                                        Grid.Column="1"/>
+                                        Grid.Column="1"
+                                        PasswordChanged="Connection_Changed"/>
                 </Grid>
 
                 <!-- Token: a bot's token, or ntfy's optional access token -->
@@ -130,7 +131,8 @@
                     <TextBlock x:Name="TokenLabel" Text="Bot token"/>
                     <controls:SecretBox x:Name="Token"
                                         MaxLength="2048"
-                                        Grid.Column="1"/>
+                                        Grid.Column="1"
+                                        PasswordChanged="Connection_Changed"/>
                 </Grid>
 
                 <!-- Channel to post in, for a bot. Webex calls it a room. -->
@@ -160,6 +162,7 @@
                                Margin="0,12,0,0"/>
                     <TextBox x:Name="Headers"
                              Grid.Column="1"
+                             TextChanged="Connection_Changed"
                              Padding="0,8,2,8"
                              AcceptsReturn="True"
                              Height="80"
@@ -176,6 +179,19 @@
                                Grid.Column="1"
                                Text="Optional. One per line, such as Authorization: Bearer abc123."
                                Style="{StaticResource HintText}"/>
+                </Grid>
+
+                <!-- Warning when the URL uses http and a token or headers would be sent unencrypted. Set in code. -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ContentControl x:Name="UnencryptedWarning"
+                                    Grid.Column="1"
+                                    Style="{StaticResource WarningBox}"
+                                    Margin="0,7,0,0"
+                                    Visibility="Collapsed"/>
                 </Grid>
 
                 <!-- Where to get the URL, for the chosen platform -->

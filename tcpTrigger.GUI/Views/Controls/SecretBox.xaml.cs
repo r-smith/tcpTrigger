@@ -14,6 +14,9 @@ namespace tcpTrigger.GUI.Views.Controls
         private string _placeholder;
         private bool _isPaddingSet;
 
+        // Raised when the secret changes, whether it's typed while hidden or shown.
+        public event RoutedEventHandler PasswordChanged;
+
         public SecretBox()
         {
             InitializeComponent();
@@ -123,6 +126,7 @@ namespace tcpTrigger.GUI.Views.Controls
         private void HiddenBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
             UpdatePlaceholder();
+            PasswordChanged?.Invoke(this, e);
         }
 
         // A password box can't check from XAML whether it's empty, so its placeholder is set here.
