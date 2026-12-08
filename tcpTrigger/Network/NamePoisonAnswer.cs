@@ -230,6 +230,10 @@ namespace tcpTrigger
                 // A pointer: the top two bits are set, and the other 14 bits are the offset from the message start.
                 if ((labelLength & 0xC0) == 0xC0)
                 {
+                    if (current + 1 >= messageEnd)
+                    {
+                        return null;
+                    }
                     if (!hasJumped)
                     {
                         position = current + 2;
