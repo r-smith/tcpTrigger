@@ -115,9 +115,10 @@ namespace tcpTrigger
         // Throws a SocketException if the listener can't start.
         private void StartIPv6()
         {
-            // Buffer for incoming data, reused for every packet. Larger than the IPv4 buffer, since an IPv6 packet's
-            // protocol is found from its checksum, which needs the whole packet.
-            byte[] buffer = new byte[1500];
+            // Buffer for incoming data, reused for every packet. An IPv6 packet's protocol is found from its checksum,
+            // which needs the whole packet. Fragmented packets arrive reassembled, so the buffer holds the largest
+            // possible IPv6 payload.
+            byte[] buffer = new byte[65535];
 
             // Bind socket to IP endpoint. Protocol IP (0) is needed: with protocol IPv6 (41) the socket receives nothing.
             _socket = new Socket(AddressFamily.InterNetworkV6, SocketType.Raw, ProtocolType.IP);

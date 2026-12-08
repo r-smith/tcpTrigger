@@ -138,7 +138,8 @@ namespace tcpTrigger
             // Bytes read after the IP header: the TCP ports and flags, the UDP ports, or the ICMP type.
             int transportLength = ProtocolType == Protocol.Tcp ? 14 : ProtocolType == Protocol.Udp ? 4 : 1;
 
-            // A packet too short for these fields is treated as unknown, so it's never matched.
+            // A packet too short for these fields is treated as unknown, so it's never matched. Fragments don't need
+            // checking: raw sockets receive packets already reassembled, so fragments are never seen here.
             if (headerLength < 20 || length < headerLength + transportLength)
             {
                 ProtocolType = Protocol.Unknown;
