@@ -109,7 +109,10 @@
 									Vital="yes"
 									Account="NT AUTHORITY\LocalService"
 									ErrorControl="normal">
-						<ServiceConfig ServiceSid="unrestricted" OnInstall="yes" OnReinstall="yes" />
+						<!-- Give the service its own SID. Remove every privilege the service doesn't need, such as SeImpersonatePrivilege. -->
+						<ServiceConfig ServiceSid="unrestricted" OnInstall="yes" OnReinstall="yes">
+							<RequiredPrivilege Name="SeChangeNotifyPrivilege" />
+						</ServiceConfig>
 
 						<!-- Restart the service a minute after it fails, such as after a crash. The failure count resets after a day. -->
 						<util:ServiceConfig FirstFailureActionType="restart"
