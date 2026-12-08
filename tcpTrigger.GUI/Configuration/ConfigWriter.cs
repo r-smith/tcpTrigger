@@ -19,19 +19,7 @@ namespace tcpTrigger.GUI.Configuration
             {
                 using (FileStream stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    using (XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings { Indent = true }))
-                    {
-                        writer.WriteStartDocument();
-                        writer.WriteStartElement("tcpTrigger");
-
-                        WriteDetection(writer, config);
-                        WriteNotifications(writer, config);
-                        WriteIgnoreRules(writer, config);
-                        WriteExcludedInterfaces(writer, config);
-
-                        writer.WriteEndElement(); // End: tcpTrigger
-                        writer.WriteEndDocument();
-                    }
+                    Write(config, stream);
 
                     // Make sure the new file is fully written to disk before it replaces the old one.
                     stream.Flush(true);
@@ -51,6 +39,34 @@ namespace tcpTrigger.GUI.Configuration
             {
                 DeleteIfPossible(tempPath);
                 throw;
+            }
+        }
+
+        // Returns the contents Save would write, as bytes. Used to send the configuration to the settings helper.
+        public static byte[] ToBytes(ServiceConfig config)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                Write(config, stream);
+                return stream.ToArray();
+            }
+        }
+
+        // Writes the configuration file's contents to the stream.
+        private static void Write(ServiceConfig config, Stream stream)
+        {
+            using (XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings { Indent = true }))
+            {
+                writer.WriteStartDocument();
+                writer.WriteStartElement("tcpTrigger");
+
+                WriteDetection(writer, config);
+                WriteNotifications(writer, config);
+                WriteIgnoreRules(writer, config);
+                WriteExcludedInterfaces(writer, config);
+
+                writer.WriteEndElement(); // End: tcpTrigger
+                writer.WriteEndDocument();
             }
         }
 

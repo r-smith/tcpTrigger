@@ -20,41 +20,48 @@ namespace tcpTrigger.GUI.Configuration
         // A missing or unreadable file throws its own exception (e.g. FileNotFoundException), not FileLoadException.
         public static ServiceConfig Load(string path)
         {
-            ServiceConfig config = new ServiceConfig();
-
-            // Opened outside the try block below so file errors aren't reported as parse errors.
+            // Opened here, outside Load(stream), so file errors aren't reported as parse errors.
             using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
-                s_currentNode = string.Empty;
-                try
-                {
-                    XmlDocument xd = new XmlDocument();
-                    xd.Load(stream);
+                return Load(stream, path);
+            }
+        }
 
-                    ReadDetection(xd, config);
-                    ReadNotifications(xd, config);
-                    ReadIgnoreRules(xd, config);
+        // Loads all settings from a configuration file's contents. Used when the contents don't come straight from the
+        // file, such as from the settings helper. `path` names the file in the error message. Throws FileLoadException if
+        // the contents can't be parsed.
+        public static ServiceConfig Load(Stream stream, string path)
+        {
+            ServiceConfig config = new ServiceConfig();
+            s_currentNode = string.Empty;
+            try
+            {
+                XmlDocument xd = new XmlDocument();
+                xd.Load(stream);
 
-                    ReadExcludedInterfaces(xd, config);
+                ReadDetection(xd, config);
+                ReadNotifications(xd, config);
+                ReadIgnoreRules(xd, config);
 
-                    // Values from version 1.3.5 and earlier, if present, override the values above.
-                    ReadLegacyEnabledComponents(xd, config);
-                    ReadLegacyMonitoredPorts(xd, config);
-                    ReadLegacyEndpointIgnoreList(xd, config);
-                    ReadLegacyLogAction(xd, config);
-                    ReadLegacyExecuteCommandAction(xd, config);
-                    ReadLegacyEmailAction(xd, config);
-                }
-                catch (Exception ex)
-                {
-                    throw new FileLoadException(
-                        $"Unable to parse the configuration file '{path}'."
-                        + $"{Environment.NewLine}{Environment.NewLine}"
-                        + $"Error parsing XML node: '{s_currentNode}'."
-                        + $"{Environment.NewLine}{Environment.NewLine}"
-                        + ex.Message,
-                        ex);
-                }
+                ReadExcludedInterfaces(xd, config);
+
+                // Values from version 1.3.5 and earlier, if present, override the values above.
+                ReadLegacyEnabledComponents(xd, config);
+                ReadLegacyMonitoredPorts(xd, config);
+                ReadLegacyEndpointIgnoreList(xd, config);
+                ReadLegacyLogAction(xd, config);
+                ReadLegacyExecuteCommandAction(xd, config);
+                ReadLegacyEmailAction(xd, config);
+            }
+            catch (Exception ex)
+            {
+                throw new FileLoadException(
+                    $"Unable to parse the configuration file '{path}'."
+                    + $"{Environment.NewLine}{Environment.NewLine}"
+                    + $"Error parsing XML node: '{s_currentNode}'."
+                    + $"{Environment.NewLine}{Environment.NewLine}"
+                    + ex.Message,
+                    ex);
             }
 
             return config;
