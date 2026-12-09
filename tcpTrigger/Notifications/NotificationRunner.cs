@@ -34,8 +34,8 @@ namespace tcpTrigger
         // detections, short enough that it isn't held open between bursts.
         private static readonly TimeSpan s_logFileIdleTime = TimeSpan.FromSeconds(5);
 
-        // The event log's TTL field when there's no TTL to show.
-        private const string UnknownTtl = "Unknown";
+        // What the event log shows for a field with no value, such as the TTL for IPv6. A hyphen, as in Windows' own logs.
+        private const string NoValue = "-";
 
         // Writes the detection to the event log, then runs each notification.
         public static void Run(PacketHeader packetHeader)
@@ -280,15 +280,15 @@ namespace tcpTrigger
                         packetHeader.NamePoisonLookupName,
                         string.Join(", ", answeredAddresses),
                         string.Join(", ", sourceIps),
-                        ttl.HasValue ? ttl.Value.ToString() : UnknownTtl);
+                        ttl.HasValue ? ttl.Value.ToString() : NoValue);
                     break;
             }
         }
 
-        // The TTL as text. Unknown for IPv6, since the hop limit isn't captured.
+        // The TTL as text. NoValue for IPv6, since the hop limit isn't captured.
         private static string GetTtl(PacketHeader packetHeader)
         {
-            return packetHeader.IsIPv6 ? UnknownTtl : packetHeader.Ttl.ToString();
+            return packetHeader.IsIPv6 ? NoValue : packetHeader.Ttl.ToString();
         }
 
         // Runs the command, with any variables in its arguments replaced.
