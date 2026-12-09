@@ -2,17 +2,16 @@
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
 using System.Net;
-using System.Text.RegularExpressions;
 using System.Threading;
 using tcpTrigger.GUI.Models;
 
 namespace tcpTrigger.GUI.Services
 {
-    // Reads recent tcpTrigger detection events from the Windows event log, then keeps
+    // Reads recent detection events from the tcpTrigger/Detections event log, then keeps
     // watching for new ones. DetectionReceived is raised on a background thread.
     internal sealed class DetectionLogWatcher : IDisposable
     {
-        private const string LogName = "tcpTrigger";
+        private const string LogName = "tcpTrigger/Detections";
         private const int DetectIcmpEventId = 200;
         private const int DetectTcpEventId = 201;
         private const int DetectUdpEventId = 202;
@@ -193,81 +192,72 @@ namespace tcpTrigger.GUI.Services
             }
         }
 
-        // Returns null if the record isn't a detection event or can't be parsed.
+        // Returns null if the record isn't a detection event or doesn't have all its fields. Each event's fields are
+        // in the order its template declares in the service's tcpTrigger.man.
         private static DetectionEvent Parse(EventRecord record)
         {
-            string description = record.FormatDescription();
-            if (string.IsNullOrEmpty(description))
+            IList<EventProperty> fields = record.Properties;
+            DetectionEvent detection = new DetectionEvent
             {
-                return null;
-            }
+                Timestamp = record.TimeCreated.Value
+            };
 
-            string pattern;
-            MatchType matchType;
             switch (record.Id)
             {
                 case DetectIcmpEventId:
-                    matchType = MatchType.ICMP;
-                    pattern = @"^Source IP: (?<s_ip>[^\r\n]*)\r\n"
-                            + @"^Destination IP: (?<d_ip>[^\r\n]*)";
+                    // Source IP, destination IP, TTL, ICMP type.
+                    if (fields.Count < 4)
+                    {
+                        return null;
+                    }
+                    detection.Type = MatchType.ICMP;
+                    detection.SourceIP = GetAddress(fields[0]);
+                    detection.DestinationIP = GetAddress(fields[1]);
                     break;
                 case DetectTcpEventId:
-                    matchType = MatchType.TCP;
-                    pattern = @"^Source IP: (?<s_ip>[^\r\n]*)\r\n"
-                            + @"^Source port: (?<s_port>[^\r\n]*)\r\n"
-                            + @"^Destination IP: (?<d_ip>[^\r\n]*)\r\n"
-                            + @"^Destination port: (?<d_port>[^\r\n]*)";
-                    break;
                 case DetectUdpEventId:
-                    matchType = MatchType.UDP;
-                    pattern = @"^Source IP: (?<s_ip>[^\r\n]*)\r\n"
-                            + @"^Source port: (?<s_port>[^\r\n]*)\r\n"
-                            + @"^Destination IP: (?<d_ip>[^\r\n]*)\r\n"
-                            + @"^Destination port: (?<d_port>[^\r\n]*)";
+                    // Source IP, source port, destination IP, destination port, TTL, and for TCP, the TCP flags.
+                    if (fields.Count < 5)
+                    {
+                        return null;
+                    }
+                    detection.Type = record.Id == DetectTcpEventId ? MatchType.TCP : MatchType.UDP;
+                    detection.SourceIP = GetAddress(fields[0]);
+                    detection.SourcePort = GetPort(fields[1]);
+                    detection.DestinationIP = GetAddress(fields[2]);
+                    detection.DestinationPort = GetPort(fields[3]);
                     break;
                 case DetectNamePoisonEventId:
-                    matchType = MatchType.NamePoison;
-                    pattern = @"^Protocol: (?<protocol>[^\r\n]*)\r\n"
-                            + @"^Source IP: (?<s_ip>[^\r\n]*)\r\n"
-                            + @"^Destination IP: (?<d_ip>[^\r\n]*)\r\n"
-                            + @"\r\n"
-                            + @"^Lookup name: (?<lookup>[^\r\n]*)\r\n"
-                            + @"^Answered with: (?<answered>[^\r\n]*)";
+                    // Protocol, source IP, destination IP, lookup name, answered with, all source IPs, TTL.
+                    if (fields.Count < 7)
+                    {
+                        return null;
+                    }
+                    detection.Type = MatchType.NamePoison;
+                    detection.Protocols = fields[0].Value as string;
+                    detection.SourceIP = GetAddress(fields[1]);
+                    detection.DestinationIP = GetAddress(fields[2]);
+                    detection.LookupName = fields[3].Value as string;
+                    detection.AnsweredWith = fields[4].Value as string;
                     break;
                 default:
                     return null;
             }
 
-            Match match = Regex.Match(description, pattern, RegexOptions.Multiline);
-            if (!match.Success)
-            {
-                return null;
-            }
-
-            IPAddress.TryParse(match.Groups["s_ip"].Value, out IPAddress sourceIP);
-            IPAddress.TryParse(match.Groups["d_ip"].Value, out IPAddress destinationIP);
-            int.TryParse(match.Groups["s_port"].Value, out int sourcePort);
-            int.TryParse(match.Groups["d_port"].Value, out int destinationPort);
-
-            return new DetectionEvent
-            {
-                Timestamp = record.TimeCreated.Value,
-                Type = matchType,
-                SourceIP = sourceIP,
-                SourcePort = sourcePort,
-                DestinationIP = destinationIP,
-                DestinationPort = destinationPort,
-                Protocols = GetValue(match, "protocol"),
-                LookupName = GetValue(match, "lookup"),
-                AnsweredWith = GetValue(match, "answered")
-            };
+            return detection;
         }
 
-        // Returns the group's text, or null if the pattern has no such group.
-        private static string GetValue(Match match, string groupName)
+        // Returns null if the field isn't an IP address.
+        private static IPAddress GetAddress(EventProperty field)
         {
-            Group group = match.Groups[groupName];
-            return group.Success ? group.Value : null;
+            IPAddress.TryParse(field.Value as string, out IPAddress address);
+            return address;
+        }
+
+        // Returns 0 if the field isn't a port number.
+        private static int GetPort(EventProperty field)
+        {
+            return field.Value is ushort port ? port : 0;
         }
     }
 }

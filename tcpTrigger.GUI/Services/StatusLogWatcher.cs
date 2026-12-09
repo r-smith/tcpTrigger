@@ -7,13 +7,12 @@ using tcpTrigger.GUI.Models;
 namespace tcpTrigger.GUI.Services
 {
     // Reads recent status events from the Windows event log, then keeps watching for new ones. Status events are
-    // tcpTrigger's own events, except detections, and Windows startup and shutdown events from the System log.
+    // tcpTrigger's events from tcpTrigger/Operational, and Windows startup and shutdown events from the System log.
     // EventReceived is raised on a background thread.
     internal sealed class StatusLogWatcher : IDisposable
     {
-        // tcpTrigger's events, except detections, which are the 200s.
-        private const string TcpTriggerQuery =
-            "*[System[Provider[@Name='tcpTrigger'] and (EventID < 200 or EventID > 299)]]";
+        // tcpTrigger's status events. Detections are in their own channel.
+        private const string TcpTriggerQuery = "*[System[Provider[@Name='tcpTrigger']]]";
 
         // Windows started (12), Windows shut down (13), a restart or shutdown was started by a user or program (1074),
         // and the last shutdown was unexpected (6008).
@@ -35,7 +34,7 @@ namespace tcpTrigger.GUI.Services
         {
             _logs = new[]
             {
-                new WatchedLog("tcpTrigger", TcpTriggerQuery, isWindowsLog: false),
+                new WatchedLog("tcpTrigger/Operational", TcpTriggerQuery, isWindowsLog: false),
                 new WatchedLog("System", WindowsQuery, isWindowsLog: true)
             };
             foreach (WatchedLog log in _logs)
@@ -202,7 +201,15 @@ namespace tcpTrigger.GUI.Services
             string message;
             try
             {
-                message = record.FormatDescription();
+                // tcpTrigger's events carry their message as their one field. Windows' events need formatting.
+                if (isWindowsEvent)
+                {
+                    message = record.FormatDescription();
+                }
+                else
+                {
+                    message = record.Properties.Count > 0 ? record.Properties[0].Value as string : null;
+                }
             }
             catch
             {

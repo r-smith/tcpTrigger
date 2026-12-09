@@ -513,11 +513,11 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // Opens Event Viewer at the tcpTrigger log.
+        // Opens Event Viewer at the tcpTrigger/Operational log.
         private async void OpenEventViewer_Click(object sender, RoutedEventArgs e)
         {
             // Event Viewer is slow to open, since it reads every log first.
-            await OpenToolAsync((Button)sender, System.IO.Path.Combine(Environment.SystemDirectory, "eventvwr.exe"), "/c:tcpTrigger", 7000);
+            await OpenToolAsync((Button)sender, System.IO.Path.Combine(Environment.SystemDirectory, "eventvwr.exe"), "/c:tcpTrigger/Operational", 7000);
         }
 
         private async void OpenServices_Click(object sender, RoutedEventArgs e)

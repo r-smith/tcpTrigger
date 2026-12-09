@@ -12,8 +12,8 @@ namespace tcpTrigger.GUI.Services
     {
         public const string ServiceName = "tcpTrigger";
 
-        // The event log the service writes to.
-        private const string LogName = "tcpTrigger";
+        // The event log the service writes its status events to, including the reload result.
+        private const string LogName = "tcpTrigger/Operational";
 
         // Custom service command that tells the service to reload its configuration file.
         // Must match TcpTriggerService.ReloadConfigurationCommand in the tcpTrigger service.
