@@ -27,16 +27,14 @@
         {
             if (Settings.IsDetectIcmpEnabled
                 && header.ProtocolType == Protocol.Icmp
-                && header.IcmpType == (int)IcmpTypeCode.Ping
-                && !IsIgnored(header))
+                && header.IcmpType == (int)IcmpTypeCode.Ping)
             {
                 return PacketMatch.IcmpRequest;
             }
             if (Settings.IsDetectTcpEnabled
                 && header.ProtocolType == Protocol.Tcp
                 && Settings.TcpPortsToMonitor.Contains(header.DestinationPort)
-                && IsConnectionAttempt(header.TcpFlags)
-                && !IsIgnored(header))
+                && IsConnectionAttempt(header.TcpFlags))
             {
                 return PacketMatch.TcpConnect;
             }
@@ -49,8 +47,7 @@
                 && header.ProtocolType == Protocol.Icmp
                 && (header.IcmpType == (int)IcmpTypeCode.Ping
                     || header.IcmpType == (int)IcmpTypeCode.Timestamp
-                    || header.IcmpType == (int)IcmpTypeCode.Netmask)
-                && !IsIgnored(header);
+                    || header.IcmpType == (int)IcmpTypeCode.Netmask);
         }
 
         private static bool DoesPacketMatchTcp(PacketHeader header)
@@ -58,29 +55,28 @@
             return Settings.IsDetectTcpEnabled
                 && header.ProtocolType == Protocol.Tcp
                 && Settings.TcpPortsToMonitor.Contains(header.DestinationPort)
-                && IsConnectionAttempt(header.TcpFlags)
-                && !IsIgnored(header);
+                && IsConnectionAttempt(header.TcpFlags);
         }
 
         private static bool DoesPacketMatchUdp(PacketHeader header)
         {
             return Settings.IsDetectUdpEnabled
                 && header.ProtocolType == Protocol.Udp
-                && Settings.UdpPortsToMonitor.Contains(header.DestinationPort)
-                && !IsIgnored(header);
+                && Settings.UdpPortsToMonitor.Contains(header.DestinationPort);
         }
 
-        // Returns true if the packet or name poison detection matches an ignore rule.
-        public static bool IsIgnored(PacketHeader header)
+        // Returns the first ignore rule the detection matches, or null if it matches none. Checked after a packet
+        // matches a detection type, and for each name poison detection.
+        public static IgnoreRule FindIgnoreRule(PacketHeader header)
         {
             foreach (IgnoreRule rule in Settings.IgnoreRules)
             {
                 if (rule.Matches(header))
                 {
-                    return true;
+                    return rule;
                 }
             }
-            return false;
+            return null;
         }
 
         // Returns true if the TCP flags indicate a connection attempt or probe: ACK and RST are not set.

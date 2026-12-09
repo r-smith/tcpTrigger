@@ -105,9 +105,14 @@ namespace tcpTrigger
                         foreach (IGrouping<string, NamePoisonAnswer> adapterAnswers in answers.GroupBy(answer => answer.Interface.Guid))
                         {
                             PacketHeader detection = new PacketHeader(Settings.NamePoisonLookupName, adapterAnswers.ToList());
-                            if (!PacketMatcher.IsIgnored(detection))
+                            IgnoreRule ignoreRule = PacketMatcher.FindIgnoreRule(detection);
+                            if (ignoreRule == null)
                             {
                                 _detectionQueue.Add(detection);
+                            }
+                            else if (Logger.IsIgnoredLogEnabled)
+                            {
+                                NotificationRunner.WriteIgnoredEventLog(detection, ignoreRule);
                             }
                         }
                     }

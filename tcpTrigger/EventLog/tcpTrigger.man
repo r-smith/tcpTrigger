@@ -26,8 +26,9 @@
 
 				<!--
 					Operational holds every status event (information, warnings, and errors). Detections holds detections.
+					Ignored holds detections that matched an ignore rule.
 
-					Both use System isolation, so only SYSTEM, administrators, and services (including tcpTrigger) can write to
+					All use System isolation, so only SYSTEM, administrators, and services (including tcpTrigger) can write to
 					them. Logged-in users can't add fake events.
 
 					The access permissions below only control reading and clearing. Windows ignores the write permissions in them.
@@ -57,12 +58,22 @@
 							<maxSize>26214400</maxSize>
 						</logging>
 					</channel>
+					<channel chid="Ignored"
+							 name="tcpTrigger/Ignored"
+							 type="Operational"
+							 enabled="true"
+							 isolation="System"
+							 access="O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x3;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x1;;;IU)(A;;0x1;;;SU)(A;;0x1;;;S-1-5-3)(A;;0x1;;;S-1-5-32-573)">
+						<logging>
+							<maxSize>26214400</maxSize>
+						</logging>
+					</channel>
 				</channels>
 
 				<!--
 					Tasks are shown in Event Viewer's Task Category column. Logger works out each event's task from its ID:
 					- Status events: 100 plus the event ID's topic (its middle two digits), so 4050 is 105, Webhook.
-					- Detections: the event ID itself.
+					- Detections and ignored detections: 200 plus the event ID's last digit, so 211 is 201, TCP connection.
 				-->
 				<tasks>
 					<task name="Service" value="100" message="$(string.Task.Service)"/>
@@ -81,7 +92,10 @@
 					<task name="NamePoisonDetection" value="203" message="$(string.Task.NamePoisonDetection)"/>
 				</tasks>
 
-				<!-- Status events carry one Message field. Each detection carries a field for each line of its message. -->
+				<!--
+					Status events carry one Message field. Each detection carries a field for each line of its message. Each
+					ignored detection carries the same fields as its detection, plus the name of the ignore rule it matched.
+				-->
 				<templates>
 					<template tid="MessageTemplate">
 						<data name="Message" inType="win:UnicodeString"/>
@@ -116,6 +130,40 @@
 						<data name="AllSourceIps" inType="win:UnicodeString"/>
 						<data name="Ttl" inType="win:UnicodeString"/>
 					</template>
+					<template tid="IcmpIgnoredTemplate">
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+						<data name="IcmpType" inType="win:UnicodeString"/>
+						<data name="IgnoreRule" inType="win:UnicodeString"/>
+					</template>
+					<template tid="TcpIgnoredTemplate">
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="SourcePort" inType="win:UInt16"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="DestinationPort" inType="win:UInt16"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+						<data name="TcpFlags" inType="win:UnicodeString"/>
+						<data name="IgnoreRule" inType="win:UnicodeString"/>
+					</template>
+					<template tid="UdpIgnoredTemplate">
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="SourcePort" inType="win:UInt16"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="DestinationPort" inType="win:UInt16"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+						<data name="IgnoreRule" inType="win:UnicodeString"/>
+					</template>
+					<template tid="NamePoisonIgnoredTemplate">
+						<data name="Protocol" inType="win:UnicodeString"/>
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="LookupName" inType="win:UnicodeString"/>
+						<data name="AnsweredWith" inType="win:UnicodeString"/>
+						<data name="AllSourceIps" inType="win:UnicodeString"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+						<data name="IgnoreRule" inType="win:UnicodeString"/>
+					</template>
 				</templates>
 
 				<!-- The level follows the first digit of the event ID: 1 is information, 2 is a detection, 3 is a warning, 4 is an error. -->
@@ -124,6 +172,10 @@
 					<event value="201" symbol="DetectedTcp" task="TcpDetection" level="win:Informational" channel="Detections" template="TcpDetectionTemplate" message="$(string.DetectedTcp)"/>
 					<event value="202" symbol="DetectedUdp" task="UdpDetection" level="win:Informational" channel="Detections" template="UdpDetectionTemplate" message="$(string.DetectedUdp)"/>
 					<event value="203" symbol="DetectedNamePoison" task="NamePoisonDetection" level="win:Informational" channel="Detections" template="NamePoisonDetectionTemplate" message="$(string.DetectedNamePoison)"/>
+					<event value="210" symbol="IgnoredIcmp" task="IcmpDetection" level="win:Informational" channel="Ignored" template="IcmpIgnoredTemplate" message="$(string.IgnoredIcmp)"/>
+					<event value="211" symbol="IgnoredTcp" task="TcpDetection" level="win:Informational" channel="Ignored" template="TcpIgnoredTemplate" message="$(string.IgnoredTcp)"/>
+					<event value="212" symbol="IgnoredUdp" task="UdpDetection" level="win:Informational" channel="Ignored" template="UdpIgnoredTemplate" message="$(string.IgnoredUdp)"/>
+					<event value="213" symbol="IgnoredNamePoison" task="NamePoisonDetection" level="win:Informational" channel="Ignored" template="NamePoisonIgnoredTemplate" message="$(string.IgnoredNamePoison)"/>
 					<event value="1000" symbol="ServiceStarting" task="Service" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1001" symbol="ServiceStopped" task="Service" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1010" symbol="ConfigurationApplied" task="Settings" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
@@ -190,6 +242,10 @@
 				<string id="DetectedTcp" value="TCP connection attempt to port %4 from %1.%n%nProtocol: TCP%nSource IP: %1%nSource port: %2%nDestination IP: %3%nDestination port: %4%n%nTTL: %5%nTCP flags: %6"/>
 				<string id="DetectedUdp" value="UDP packet to port %4 from %1.%n%nProtocol: UDP%nSource IP: %1%nSource port: %2%nDestination IP: %3%nDestination port: %4%n%nTTL: %5"/>
 				<string id="DetectedNamePoison" value="Name poison from %2, which answered a lookup for %4.%n%nProtocol: %1%nSource IP: %2%nDestination IP: %3%n%nLookup name: %4%nAnswered with: %5%nAll source IPs: %6%nTTL: %7"/>
+				<string id="IgnoredIcmp" value="Ignored ICMP %4 request from %1.%n%nProtocol: ICMP%nSource IP: %1%nDestination IP: %2%n%nTTL: %3%nICMP type: %4%n%nIgnore rule: %5"/>
+				<string id="IgnoredTcp" value="Ignored TCP connection attempt to port %4 from %1.%n%nProtocol: TCP%nSource IP: %1%nSource port: %2%nDestination IP: %3%nDestination port: %4%n%nTTL: %5%nTCP flags: %6%n%nIgnore rule: %7"/>
+				<string id="IgnoredUdp" value="Ignored UDP packet to port %4 from %1.%n%nProtocol: UDP%nSource IP: %1%nSource port: %2%nDestination IP: %3%nDestination port: %4%n%nTTL: %5%n%nIgnore rule: %6"/>
+				<string id="IgnoredNamePoison" value="Ignored name poison from %2, which answered a lookup for %4.%n%nProtocol: %1%nSource IP: %2%nDestination IP: %3%n%nLookup name: %4%nAnswered with: %5%nAll source IPs: %6%nTTL: %7%n%nIgnore rule: %8"/>
 			</stringTable>
 		</resources>
 	</localization>

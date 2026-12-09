@@ -9,9 +9,9 @@ namespace tcpTrigger
     internal static class Logger
     {
         // Event IDs used in the tcpTrigger event log. The first digit gives the severity: 1 is information, 2 is a
-        // detection, 3 is a warning, and 4 is an error. Detections are 200 to 203. Other IDs have four digits: the
-        // middle two give the topic, and the last numbers the event within it. A topic uses the same middle digits at
-        // every severity, so webhook events are 1050, 3050, and 4050.
+        // detection, 3 is a warning, and 4 is an error. Detections are 200 to 203, and ignored detections 210 to 213.
+        // Other IDs have four digits: the middle two give the topic, and the last numbers the event within it. A topic
+        // uses the same middle digits at every severity, so webhook events are 1050, 3050, and 4050.
         // Topics: 00 service, 01 settings, 02 network, 03 log file, 04 email, 05 webhook, 06 syslog, 07 command,
         // 08 name poison, and 09 any notification.
         // Each must match an event in EventLog\tcpTrigger.man.
@@ -31,6 +31,11 @@ namespace tcpTrigger
             DetectedTcp = 201,
             DetectedUdp = 202,
             DetectedNamePoison = 203,
+
+            IgnoredIcmp = 210,
+            IgnoredTcp = 211,
+            IgnoredUdp = 212,
+            IgnoredNamePoison = 213,
 
             IgnoreRuleInvalid = 3010,
             LogPathInaccessible = 3030,
@@ -74,19 +79,26 @@ namespace tcpTrigger
         // each gets a keyword bit counting down from the top bit.
         private const byte OperationalChannel = 0x10;
         private const byte DetectionsChannel = 0x11;
+        private const byte IgnoredChannel = 0x12;
         private const long OperationalKeyword = unchecked((long)0x8000000000000000);
         private const long DetectionsKeyword = 0x4000000000000000;
+        private const long IgnoredKeyword = 0x2000000000000000;
 
         private const byte LevelError = 2;
         private const byte LevelWarning = 3;
         private const byte LevelInformational = 4;
 
-        // Status events' tasks, shown in Event Viewer's Task Category column, are this plus the event ID's topic, so
-        // 4050 is 105, Webhook. Detections' tasks are their event IDs. tcpTrigger.man gives each event the same task.
+        // Tasks, shown in Event Viewer's Task Category column. A status event's task is StatusTaskBase plus the event
+        // ID's topic, so 4050 is 105, Webhook. A detection's or ignored detection's task is DetectionTaskBase plus the
+        // event ID's last digit, so 211 is 201, TCP connection. tcpTrigger.man gives each event the same task.
         private const int StatusTaskBase = 100;
+        private const int DetectionTaskBase = 200;
+
+        // An ignored detection's event ID is its detection's ID plus this.
+        private const int IgnoredIdOffset = 10;
 
         // Registered on the first write. Null until then, and while registering fails, so the next write tries again.
-        private static EventProvider s_provider;
+        private static volatile EventProvider s_provider;
         private static readonly object s_providerLock = new object();
 
         // Errors that can repeat for every detection. Each is written at most once every 5 minutes.
@@ -136,29 +148,49 @@ namespace tcpTrigger
             WriteStatus(message, LevelError, eventCode);
         }
 
-        public static void WriteIcmpDetection(string sourceIp, string destinationIp, string ttl, string icmpType)
+        // True if tcpTrigger/Ignored is enabled. Checked before building an ignored detection's fields, so ignored
+        // detections cost almost nothing if an admin turns the channel off.
+        public static bool IsIgnoredLogEnabled
         {
-            WriteDetection(EventCode.DetectedIcmp, sourceIp, destinationIp, ttl, icmpType);
+            get
+            {
+                EventProvider provider = GetProvider();
+                return provider != null && provider.IsEnabled(LevelInformational, IgnoredKeyword);
+            }
+        }
+
+        // Each detection method writes to tcpTrigger/Detections. With `ignoreRule`, it writes the ignored detection to
+        // tcpTrigger/Ignored instead, with the rule's name as the last field.
+
+        public static void WriteIcmpDetection(
+            string sourceIp, string destinationIp, string ttl, string icmpType, string ignoreRule = null)
+        {
+            WriteDetection(EventCode.DetectedIcmp, ignoreRule, sourceIp, destinationIp, ttl, icmpType);
         }
 
         public static void WriteTcpDetection(
-            string sourceIp, ushort sourcePort, string destinationIp, ushort destinationPort, string ttl, string tcpFlags)
+            string sourceIp, ushort sourcePort, string destinationIp, ushort destinationPort, string ttl, string tcpFlags,
+            string ignoreRule = null)
         {
-            WriteDetection(EventCode.DetectedTcp, sourceIp, sourcePort, destinationIp, destinationPort, ttl, tcpFlags);
+            WriteDetection(
+                EventCode.DetectedTcp, ignoreRule, sourceIp, sourcePort, destinationIp, destinationPort, ttl, tcpFlags);
         }
 
         public static void WriteUdpDetection(
-            string sourceIp, ushort sourcePort, string destinationIp, ushort destinationPort, string ttl)
+            string sourceIp, ushort sourcePort, string destinationIp, ushort destinationPort, string ttl,
+            string ignoreRule = null)
         {
-            WriteDetection(EventCode.DetectedUdp, sourceIp, sourcePort, destinationIp, destinationPort, ttl);
+            WriteDetection(
+                EventCode.DetectedUdp, ignoreRule, sourceIp, sourcePort, destinationIp, destinationPort, ttl);
         }
 
         public static void WriteNamePoisonDetection(
             string protocol, string sourceIp, string destinationIp, string lookupName, string answeredWith,
-            string allSourceIps, string ttl)
+            string allSourceIps, string ttl, string ignoreRule = null)
         {
             WriteDetection(
-                EventCode.DetectedNamePoison, protocol, sourceIp, destinationIp, lookupName, answeredWith, allSourceIps, ttl);
+                EventCode.DetectedNamePoison, ignoreRule, protocol, sourceIp, destinationIp, lookupName, answeredWith,
+                allSourceIps, ttl);
         }
 
         // Writes a status event to tcpTrigger/Operational, with the message as its one field.
@@ -182,12 +214,24 @@ namespace tcpTrigger
             }
         }
 
-        // Writes a detection to tcpTrigger/Detections. The fields must be in the order, and have the types, that the
-        // event's template in tcpTrigger.man declares.
-        private static void WriteDetection(EventCode eventCode, params object[] fields)
+        // Writes a detection to tcpTrigger/Detections, or with `ignoreRule`, to tcpTrigger/Ignored. The fields must be
+        // in the order, and have the types, that the event's template in tcpTrigger.man declares.
+        private static void WriteDetection(EventCode eventCode, string ignoreRule, params object[] fields)
         {
-            EventDescriptor descriptor = new EventDescriptor(
-                (int)eventCode, 0, DetectionsChannel, LevelInformational, 0, (int)eventCode, DetectionsKeyword);
+            int eventId = (int)eventCode;
+            byte channel = DetectionsChannel;
+            long keyword = DetectionsKeyword;
+            if (ignoreRule != null)
+            {
+                eventId += IgnoredIdOffset;
+                channel = IgnoredChannel;
+                keyword = IgnoredKeyword;
+                Array.Resize(ref fields, fields.Length + 1);
+                fields[fields.Length - 1] = ignoreRule;
+            }
+
+            int task = DetectionTaskBase + eventId % 10;
+            EventDescriptor descriptor = new EventDescriptor(eventId, 0, channel, LevelInformational, 0, task, keyword);
             try
             {
                 GetProvider()?.WriteEvent(ref descriptor, fields);
@@ -201,6 +245,14 @@ namespace tcpTrigger
         // Returns the provider, registering it on the first call. Returns null if registering fails.
         private static EventProvider GetProvider()
         {
+            // Once registered, skip the lock. Ignored packets check IsIgnoredLogEnabled, so this runs on the packet
+            // threads.
+            EventProvider provider = s_provider;
+            if (provider != null)
+            {
+                return provider;
+            }
+
             lock (s_providerLock)
             {
                 if (s_provider == null)

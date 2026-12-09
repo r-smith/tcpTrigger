@@ -250,14 +250,31 @@ namespace tcpTrigger
             }
 
             packetHeader.MatchType = PacketMatcher.GetMatchType(packetHeader);
-
-            // Queue detections for the detection queue thread.
-            if (packetHeader.MatchType != PacketMatch.None)
+            if (packetHeader.MatchType == PacketMatch.None)
             {
-                packetHeader.Timestamp = DateTime.Now;
-                packetHeader.SourceIP = IPv4Address.ToIPAddress(packetHeader.SourceAddress);
-                packetHeader.DestinationIP = IPv4Address.ToIPAddress(packetHeader.DestinationAddress);
-                packetHeader.DestinationMac = Interface.MacAddress;
+                return;
+            }
+
+            // A detection that matches an ignore rule isn't queued. It's only written to the Ignored event log, and
+            // only if that log is enabled.
+            IgnoreRule ignoreRule = PacketMatcher.FindIgnoreRule(packetHeader);
+            if (ignoreRule != null && !Logger.IsIgnoredLogEnabled)
+            {
+                return;
+            }
+
+            packetHeader.Timestamp = DateTime.Now;
+            packetHeader.SourceIP = IPv4Address.ToIPAddress(packetHeader.SourceAddress);
+            packetHeader.DestinationIP = IPv4Address.ToIPAddress(packetHeader.DestinationAddress);
+            packetHeader.DestinationMac = Interface.MacAddress;
+
+            if (ignoreRule != null)
+            {
+                NotificationRunner.WriteIgnoredEventLog(packetHeader, ignoreRule);
+            }
+            else
+            {
+                // Queue detections for the detection queue thread.
                 _detectionQueue.Add(packetHeader);
             }
         }
@@ -315,12 +332,29 @@ namespace tcpTrigger
             PacketHeader packetHeader = new PacketHeader(buffer, protocol, sourceIP, destination);
 
             packetHeader.MatchType = PacketMatcher.GetMatchTypeIPv6(packetHeader);
-
-            // Queue detections for the detection queue thread.
-            if (packetHeader.MatchType != PacketMatch.None)
+            if (packetHeader.MatchType == PacketMatch.None)
             {
-                packetHeader.Timestamp = DateTime.Now;
-                packetHeader.DestinationMac = Interface.MacAddress;
+                return;
+            }
+
+            // A detection that matches an ignore rule isn't queued. It's only written to the Ignored event log, and
+            // only if that log is enabled.
+            IgnoreRule ignoreRule = PacketMatcher.FindIgnoreRule(packetHeader);
+            if (ignoreRule != null && !Logger.IsIgnoredLogEnabled)
+            {
+                return;
+            }
+
+            packetHeader.Timestamp = DateTime.Now;
+            packetHeader.DestinationMac = Interface.MacAddress;
+
+            if (ignoreRule != null)
+            {
+                NotificationRunner.WriteIgnoredEventLog(packetHeader, ignoreRule);
+            }
+            else
+            {
+                // Queue detections for the detection queue thread.
                 _detectionQueue.Add(packetHeader);
             }
         }

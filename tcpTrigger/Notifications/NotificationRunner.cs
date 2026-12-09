@@ -248,8 +248,16 @@ namespace tcpTrigger
             }
         }
 
-        // Writes the detection to the tcpTrigger/Detections event log, with each detail in its own field.
-        private static void WriteEventLog(PacketHeader packetHeader)
+        // Writes a detection that matched an ignore rule to the tcpTrigger/Ignored event log. Called on the packet
+        // threads, and only while that log is enabled.
+        public static void WriteIgnoredEventLog(PacketHeader packetHeader, IgnoreRule rule)
+        {
+            WriteEventLog(packetHeader, string.IsNullOrEmpty(rule.Name) ? NoValue : rule.Name);
+        }
+
+        // Writes the detection to the tcpTrigger/Detections event log, with each detail in its own field. With
+        // `ignoreRule`, writes it to tcpTrigger/Ignored instead, with the rule's name.
+        private static void WriteEventLog(PacketHeader packetHeader, string ignoreRule = null)
         {
             string sourceIp = packetHeader.SourceIP.ToString();
             string destinationIp = packetHeader.DestinationIP.ToString();
@@ -257,16 +265,18 @@ namespace tcpTrigger
             switch (packetHeader.MatchType)
             {
                 case PacketMatch.IcmpRequest:
-                    Logger.WriteIcmpDetection(sourceIp, destinationIp, GetTtl(packetHeader), packetHeader.IcmpTypeName);
+                    Logger.WriteIcmpDetection(
+                        sourceIp, destinationIp, GetTtl(packetHeader), packetHeader.IcmpTypeName, ignoreRule);
                     break;
                 case PacketMatch.TcpConnect:
                     Logger.WriteTcpDetection(
                         sourceIp, packetHeader.SourcePort, destinationIp, packetHeader.DestinationPort,
-                        GetTtl(packetHeader), packetHeader.TcpFlagNames);
+                        GetTtl(packetHeader), packetHeader.TcpFlagNames, ignoreRule);
                     break;
                 case PacketMatch.UdpCommunication:
                     Logger.WriteUdpDetection(
-                        sourceIp, packetHeader.SourcePort, destinationIp, packetHeader.DestinationPort, GetTtl(packetHeader));
+                        sourceIp, packetHeader.SourcePort, destinationIp, packetHeader.DestinationPort, GetTtl(packetHeader),
+                        ignoreRule);
                     break;
                 case PacketMatch.NamePoison:
                     List<NamePoisonAnswer> answers = packetHeader.NamePoisonAnswers;
@@ -280,7 +290,8 @@ namespace tcpTrigger
                         packetHeader.NamePoisonLookupName,
                         string.Join(", ", answeredAddresses),
                         string.Join(", ", sourceIps),
-                        ttl.HasValue ? ttl.Value.ToString() : NoValue);
+                        ttl.HasValue ? ttl.Value.ToString() : NoValue,
+                        ignoreRule);
                     break;
             }
         }
