@@ -27,11 +27,9 @@ namespace tcpTrigger
         // Sends the message in one UDP packet.
         public static void SendUdp(string server, int port, int facility, string messageId, DateTime timestamp, string message)
         {
-            byte[] bytes = Encoding.UTF8.GetBytes(BuildMessage(facility, messageId, timestamp, message));
-            IPAddress address = GetAddress(server);
-            using (UdpClient client = new UdpClient(address.AddressFamily))
+            using (SyslogConnection connection = SyslogConnection.OpenUdp(server, port))
             {
-                client.Send(bytes, bytes.Length, new IPEndPoint(address, port));
+                connection.Send(facility, messageId, timestamp, message);
             }
         }
 
@@ -83,22 +81,34 @@ namespace tcpTrigger
         }
     }
 
-    // A TCP or TLS connection to a syslog server, for sending one or more messages. Each method throws an exception
-    // if it fails.
+    // A TCP, TLS, or UDP connection to a syslog server, for sending one or more messages. Each method throws an
+    // exception if it fails. UDP doesn't connect: it's a socket kept for sending to the server's address, which is
+    // looked up once.
     internal sealed class SyslogConnection : IDisposable
     {
-        // How long to wait to connect and to send.
+        // How long to wait to connect and to send over TCP and TLS.
         private const int TcpTimeoutMilliseconds = 3000;
 
-        private readonly TcpClient _client;
+        // For TCP and TLS. Null for UDP.
+        private readonly TcpClient _tcpClient;
         private readonly Stream _stream;
         private readonly bool _isTls;
 
-        private SyslogConnection(TcpClient client, Stream stream, bool isTls)
+        // For UDP. Null for TCP and TLS.
+        private readonly UdpClient _udpClient;
+        private readonly IPEndPoint _udpEndPoint;
+
+        private SyslogConnection(TcpClient tcpClient, Stream stream, bool isTls)
         {
-            _client = client;
+            _tcpClient = tcpClient;
             _stream = stream;
             _isTls = isTls;
+        }
+
+        private SyslogConnection(UdpClient udpClient, IPEndPoint udpEndPoint)
+        {
+            _udpClient = udpClient;
+            _udpEndPoint = udpEndPoint;
         }
 
         // Connects to the server. With useTls, also completes the TLS handshake. The server's certificate must be
@@ -121,11 +131,48 @@ namespace tcpTrigger
             }
         }
 
-        // Sends the message. Over TCP, each message ends with a line feed (RFC 6587). Over TLS, each message starts
-        // with its length in bytes and a space (RFC 5425). Either way, the server can tell where each message ends.
+        // Looks up the server's address and creates a UDP socket for sending to it.
+        public static SyslogConnection OpenUdp(string server, int port)
+        {
+            IPAddress address = SyslogSender.GetAddress(server);
+            return new SyslogConnection(new UdpClient(address.AddressFamily), new IPEndPoint(address, port));
+        }
+
+        // True if the server has closed the TCP or TLS connection. Syslog servers don't send anything back, so
+        // anything to read means the server is closing it. Always false for UDP.
+        public bool IsClosedByServer
+        {
+            get
+            {
+                if (_tcpClient == null)
+                {
+                    return false;
+                }
+
+                try
+                {
+                    return _tcpClient.Client.Poll(0, SelectMode.SelectRead);
+                }
+                catch (SocketException)
+                {
+                    return true;
+                }
+            }
+        }
+
+        // Sends the message. Over UDP, each message is one packet. Over TCP, each message ends with a line feed
+        // (RFC 6587). Over TLS, each message starts with its length in bytes and a space (RFC 5425). Either way, the
+        // server can tell where each message ends.
         public void Send(int facility, string messageId, DateTime timestamp, string message)
         {
             string text = SyslogSender.BuildMessage(facility, messageId, timestamp, message);
+            if (_udpClient != null)
+            {
+                byte[] packet = Encoding.UTF8.GetBytes(text);
+                _udpClient.Send(packet, packet.Length, _udpEndPoint);
+                return;
+            }
+
             byte[] bytes;
             if (_isTls)
             {
@@ -144,8 +191,9 @@ namespace tcpTrigger
 
         public void Dispose()
         {
-            _stream.Dispose();
-            _client.Close();
+            _stream?.Dispose();
+            _tcpClient?.Close();
+            _udpClient?.Close();
         }
 
         // Connects the client to the server, waiting at most TcpTimeoutMilliseconds. Also sets the client's send and

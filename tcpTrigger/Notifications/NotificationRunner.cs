@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
 using System.Threading.Tasks;
 
 namespace tcpTrigger
@@ -14,6 +15,10 @@ namespace tcpTrigger
         // How long syslog sends are paused after a failure. A server that can't be reached would otherwise make
         // every detection wait for a timeout, which holds up the detection queue.
         private static readonly TimeSpan s_syslogPause = TimeSpan.FromSeconds(60);
+
+        // How long a syslog connection stays open after its last detection, so detections a few seconds apart share
+        // one connection.
+        private static readonly TimeSpan s_syslogIdleTime = TimeSpan.FromSeconds(30);
 
         // The longest gap between messages for a source that keeps going.
         private static readonly TimeSpan s_maxBackoff = TimeSpan.FromHours(2);
@@ -76,18 +81,7 @@ namespace tcpTrigger
             {
                 foreach (string message in JsonLogLine.BuildLines(packetHeader))
                 {
-                    switch (syslog.Protocol)
-                    {
-                        case SyslogProtocol.Tcp:
-                            SyslogSender.SendTcp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                            break;
-                        case SyslogProtocol.Tls:
-                            SyslogSender.SendTls(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                            break;
-                        default:
-                            SyslogSender.SendUdp(syslog.Server, syslog.Port, (int)syslog.Facility, "detection", packetHeader.Timestamp, message);
-                            break;
-                    }
+                    SendSyslogMessage(syslog, packetHeader.Timestamp, message);
                 }
 
                 // Sending works again, so report what was missed while it didn't.
@@ -103,6 +97,7 @@ namespace tcpTrigger
             }
             catch (Exception ex)
             {
+                CloseSyslogConnection(syslog);
                 syslog.PausedUntil = DateTime.UtcNow + s_syslogPause;
                 syslog.MissedCount++;
                 Logger.WriteError(
@@ -111,6 +106,93 @@ namespace tcpTrigger
                     + $"{Environment.NewLine}{Environment.NewLine}Notification: {syslog.Name}"
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     Logger.EventCode.SyslogSendFailed);
+            }
+        }
+
+        // Sends the message over the notification's open connection, opening one first if needed. If a reused
+        // connection fails, such as after the server restarted, opens a new one and sends the message once more.
+        private static void SendSyslogMessage(NotificationSyslog syslog, DateTime timestamp, string message)
+        {
+            // The server closed the connection since the last detection.
+            if (syslog.Connection != null && syslog.Connection.IsClosedByServer)
+            {
+                CloseSyslogConnection(syslog);
+            }
+
+            if (syslog.Connection != null)
+            {
+                try
+                {
+                    syslog.Connection.Send((int)syslog.Facility, "detection", timestamp, message);
+                    syslog.LastSendUtc = DateTime.UtcNow;
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException || ex is SocketException)
+                {
+                    // Try once more below, with a new connection.
+                    CloseSyslogConnection(syslog);
+                }
+            }
+
+            syslog.Connection = OpenSyslogConnection(syslog);
+            syslog.Connection.Send((int)syslog.Facility, "detection", timestamp, message);
+            syslog.LastSendUtc = DateTime.UtcNow;
+        }
+
+        private static SyslogConnection OpenSyslogConnection(NotificationSyslog syslog)
+        {
+            switch (syslog.Protocol)
+            {
+                case SyslogProtocol.Tcp:
+                    return SyslogConnection.Open(syslog.Server, syslog.Port, useTls: false);
+                case SyslogProtocol.Tls:
+                    return SyslogConnection.Open(syslog.Server, syslog.Port, useTls: true);
+                default:
+                    return SyslogConnection.OpenUdp(syslog.Server, syslog.Port);
+            }
+        }
+
+        private static void CloseSyslogConnection(NotificationSyslog syslog)
+        {
+            try
+            {
+                syslog.Connection?.Dispose();
+            }
+            catch
+            {
+                // Closing can fail if the connection is already broken. Each message was sent when it was written,
+                // so there's nothing left to lose.
+            }
+            syslog.Connection = null;
+        }
+
+        // True if any syslog connection is open. The detection queue thread then checks once a second for idle ones
+        // to close.
+        public static bool HasOpenSyslogConnections =>
+            Settings.Notifications.OfType<NotificationSyslog>().Any(syslog => syslog.Connection != null);
+
+        // Closes each syslog connection that hasn't sent a detection for s_syslogIdleTime.
+        public static void CloseIdleSyslogConnections()
+        {
+            CloseSyslogConnections(s_syslogIdleTime);
+        }
+
+        // Closes every open syslog connection. Called when the detection queue stops.
+        public static void CloseAllSyslogConnections()
+        {
+            CloseSyslogConnections(TimeSpan.Zero);
+        }
+
+        // Closes each open syslog connection that hasn't sent a detection for at least `idleTime`.
+        private static void CloseSyslogConnections(TimeSpan idleTime)
+        {
+            DateTime now = DateTime.UtcNow;
+            foreach (NotificationSyslog syslog in Settings.Notifications.OfType<NotificationSyslog>())
+            {
+                if (syslog.Connection != null && now - syslog.LastSendUtc >= idleTime)
+                {
+                    CloseSyslogConnection(syslog);
+                }
             }
         }
 

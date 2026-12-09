@@ -12,8 +12,8 @@ namespace tcpTrigger
         // Maximum time Stop waits for queued detections to finish.
         private static readonly TimeSpan s_stopTimeout = TimeSpan.FromSeconds(10);
 
-        // How often the thread checks for batches that are due and log files that are idle, while any batches are
-        // waiting or any log files are open.
+        // How often the thread checks for batches that are due, and log files and syslog connections that are idle,
+        // while any batches are waiting or any log files or syslog connections are open.
         private static readonly TimeSpan s_checkInterval = TimeSpan.FromSeconds(1);
 
         // Maximum time to wait for the last batches to send when stopping. Less than s_stopTimeout.
@@ -70,8 +70,8 @@ namespace tcpTrigger
         }
 
         // Runs the notifications for each detection (on the background thread) in the order they were queued.
-        // Also sends the batches that are due and closes idle log files, checking once a second while any batches
-        // are waiting or any log files are open.
+        // Also sends the batches that are due and closes idle log files and syslog connections, checking once a
+        // second while any batches are waiting or any log files or syslog connections are open.
         private void RunNotifications()
         {
             // The loop ends once Stop is called and the queue is empty.
@@ -79,9 +79,11 @@ namespace tcpTrigger
             {
                 try
                 {
-                    // Wait for the next detection. If batches are waiting or log files are open, wake at least once a
-                    // second, so batches go out on time and idle log files are closed.
-                    bool hasWork = NotificationRunner.HasBatches || NotificationRunner.HasOpenLogFiles;
+                    // Wait for the next detection. If batches are waiting or log files or syslog connections are open,
+                    // wake at least once a second, so batches go out on time and idle ones are closed.
+                    bool hasWork = NotificationRunner.HasBatches
+                        || NotificationRunner.HasOpenLogFiles
+                        || NotificationRunner.HasOpenSyslogConnections;
                     TimeSpan timeout = hasWork ? s_checkInterval : Timeout.InfiniteTimeSpan;
                     if (_detections.TryTake(out PacketHeader detection, timeout))
                     {
@@ -93,6 +95,7 @@ namespace tcpTrigger
                     }
                     NotificationRunner.SendDueBatches();
                     NotificationRunner.CloseIdleLogFiles();
+                    NotificationRunner.CloseIdleSyslogConnections();
                 }
                 catch (Exception ex)
                 {
@@ -106,6 +109,7 @@ namespace tcpTrigger
             // Send the batches still waiting, so stopping or reloading doesn't lose them.
             Task.WaitAll(NotificationRunner.SendAllBatches(), s_lastBatchesTimeout);
             NotificationRunner.CloseAllLogFiles();
+            NotificationRunner.CloseAllSyslogConnections();
         }
 
         // Logs how many detections were dropped because the queue was full, if any, and resets the count.

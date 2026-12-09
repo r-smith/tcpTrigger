@@ -23,5 +23,13 @@ namespace tcpTrigger
         // Only used on the detection queue thread.
         public DateTime PausedUntil { get; set; }
         public int MissedCount { get; set; }
+
+        // The open connection while detections are arriving, or null. Opened by the next detection, and closed once
+        // none have been sent for 30 seconds, so it isn't held open between bursts.
+        // Only used on the detection queue thread.
+        public SyslogConnection Connection { get; set; }
+
+        // When a detection was last sent over Connection, in UTC. Only used on the detection queue thread.
+        public DateTime LastSendUtc { get; set; }
     }
 }
