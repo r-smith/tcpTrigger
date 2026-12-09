@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using System.Diagnostics.Eventing;
 
 namespace tcpTrigger
 {
-    // Writes to the tcpTrigger log in the Windows event log.
+    // Writes to the tcpTrigger event log: status events to tcpTrigger/Operational, and detections to
+    // tcpTrigger/Detections. Both are defined in EventLog\tcpTrigger.man.
     internal static class Logger
     {
         // Event IDs used in the tcpTrigger event log. The first digit gives the severity: 1 is information, 2 is a
@@ -13,6 +14,7 @@ namespace tcpTrigger
         // every severity, so webhook events are 1050, 3050, and 4050.
         // Topics: 00 service, 01 settings, 02 network, 03 log file, 04 email, 05 webhook, 06 syslog, 07 command,
         // 08 name poison, and 09 any notification.
+        // Each must match an event in EventLog\tcpTrigger.man.
         public enum EventCode
         {
             ServiceStarting = 1000,
@@ -62,15 +64,26 @@ namespace tcpTrigger
             NotificationFailed = 4090,
         }
 
-        // The event log rejects messages longer than 31,839 bytes. Leave room for the message.
+        // An event can't be larger than 64 KB. At 2 bytes per character, this leaves room for the rest of the event.
         private const int MaxMessageLength = 31000;
 
-        private const string EventSource = "tcpTrigger";
+        // The provider's ID, from EventLog\tcpTrigger.man. Must match it exactly, and never change.
+        private static readonly Guid s_providerId = new Guid("D5775937-ABBA-4D71-ACD1-8C68F7AE8881");
 
-        // Reused for every write. Creating one per write is slow, since each one looks up the event source and opens a
-        // new handle. Null until the first write, and after a failed write.
-        private static EventLog s_eventLog;
-        private static readonly object s_eventLogLock = new object();
+        // Which channel an event goes to. Channels are numbered from 16 in the order tcpTrigger.man declares them, and
+        // each gets a keyword bit counting down from the top bit.
+        private const byte OperationalChannel = 0x10;
+        private const byte DetectionsChannel = 0x11;
+        private const long OperationalKeyword = unchecked((long)0x8000000000000000);
+        private const long DetectionsKeyword = 0x4000000000000000;
+
+        private const byte LevelError = 2;
+        private const byte LevelWarning = 3;
+        private const byte LevelInformational = 4;
+
+        // Registered on the first write. Null until then, and while registering fails, so the next write tries again.
+        private static EventProvider s_provider;
+        private static readonly object s_providerLock = new object();
 
         // Errors that can repeat for every detection. Each is written at most once every 5 minutes.
         private static readonly HashSet<EventCode> s_repeatingErrors = new HashSet<EventCode>
@@ -92,12 +105,12 @@ namespace tcpTrigger
 
         public static void Write(string message, EventCode eventCode)
         {
-            WriteEventLog(message, EventLogEntryType.Information, eventCode);
+            WriteStatus(message, LevelInformational, eventCode);
         }
 
         public static void WriteWarning(string message, EventCode eventCode)
         {
-            WriteEventLog(message, EventLogEntryType.Warning, eventCode);
+            WriteStatus(message, LevelWarning, eventCode);
         }
 
         public static void WriteError(string message, EventCode eventCode)
@@ -116,44 +129,87 @@ namespace tcpTrigger
                 message += $"{Environment.NewLine}{Environment.NewLine}If this error repeats, it won't be logged again for 5 minutes.";
             }
 
-            WriteEventLog(message, EventLogEntryType.Error, eventCode);
+            WriteStatus(message, LevelError, eventCode);
         }
 
-        private static void WriteEventLog(string message, EventLogEntryType type, EventCode eventCode)
+        public static void WriteIcmpDetection(string sourceIp, string destinationIp, string ttl, string icmpType)
+        {
+            WriteDetection(EventCode.DetectedIcmp, sourceIp, destinationIp, ttl, icmpType);
+        }
+
+        public static void WriteTcpDetection(
+            string sourceIp, ushort sourcePort, string destinationIp, ushort destinationPort, string ttl, string tcpFlags)
+        {
+            WriteDetection(EventCode.DetectedTcp, sourceIp, sourcePort, destinationIp, destinationPort, ttl, tcpFlags);
+        }
+
+        public static void WriteUdpDetection(
+            string sourceIp, ushort sourcePort, string destinationIp, ushort destinationPort, string ttl)
+        {
+            WriteDetection(EventCode.DetectedUdp, sourceIp, sourcePort, destinationIp, destinationPort, ttl);
+        }
+
+        public static void WriteNamePoisonDetection(
+            string protocol, string sourceIp, string destinationIp, string lookupName, string answeredWith,
+            string allSourceIps, string ttl)
+        {
+            WriteDetection(
+                EventCode.DetectedNamePoison, protocol, sourceIp, destinationIp, lookupName, answeredWith, allSourceIps, ttl);
+        }
+
+        // Writes a status event to tcpTrigger/Operational, with the message as its one field.
+        private static void WriteStatus(string message, byte level, EventCode eventCode)
         {
             if (message.Length > MaxMessageLength)
             {
                 message = message.Substring(0, MaxMessageLength) + $"{Environment.NewLine}{Environment.NewLine}(Message truncated.)";
             }
 
-            lock (s_eventLogLock)
-            {
-                // A failed write can mean the handle stopped working, such as after the Windows Event Log service
-                // restarted. Try once more with a new one.
-                if (!TryWriteEntry(message, type, eventCode))
-                {
-                    TryWriteEntry(message, type, eventCode);
-                }
-            }
-        }
-
-        // Returns false if the write failed. The EventLog is then discarded, so the next write opens a new one.
-        private static bool TryWriteEntry(string message, EventLogEntryType type, EventCode eventCode)
-        {
+            EventDescriptor descriptor = new EventDescriptor(
+                (int)eventCode, 0, OperationalChannel, level, 0, 0, OperationalKeyword);
             try
             {
-                if (s_eventLog == null)
-                {
-                    s_eventLog = new EventLog { Source = EventSource };
-                }
-                s_eventLog.WriteEntry(message, type, (int)eventCode);
-                return true;
+                GetProvider()?.WriteEvent(ref descriptor, message);
             }
             catch
             {
-                s_eventLog?.Dispose();
-                s_eventLog = null;
-                return false;
+                // The event log couldn't be written.
+            }
+        }
+
+        // Writes a detection to tcpTrigger/Detections. The fields must be in the order, and have the types, that the
+        // event's template in tcpTrigger.man declares.
+        private static void WriteDetection(EventCode eventCode, params object[] fields)
+        {
+            EventDescriptor descriptor = new EventDescriptor(
+                (int)eventCode, 0, DetectionsChannel, LevelInformational, 0, 0, DetectionsKeyword);
+            try
+            {
+                GetProvider()?.WriteEvent(ref descriptor, fields);
+            }
+            catch
+            {
+                // The event log couldn't be written.
+            }
+        }
+
+        // Returns the provider, registering it on the first call. Returns null if registering fails.
+        private static EventProvider GetProvider()
+        {
+            lock (s_providerLock)
+            {
+                if (s_provider == null)
+                {
+                    try
+                    {
+                        s_provider = new EventProvider(s_providerId);
+                    }
+                    catch
+                    {
+                        // Try again on the next write.
+                    }
+                }
+                return s_provider;
             }
         }
     }

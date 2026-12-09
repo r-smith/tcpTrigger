@@ -34,6 +34,9 @@ namespace tcpTrigger
         // detections, short enough that it isn't held open between bursts.
         private static readonly TimeSpan s_logFileIdleTime = TimeSpan.FromSeconds(5);
 
+        // The event log's TTL field when there's no TTL to show.
+        private const string UnknownTtl = "Unknown";
+
         // Writes the detection to the event log, then runs each notification.
         public static void Run(PacketHeader packetHeader)
         {
@@ -245,68 +248,47 @@ namespace tcpTrigger
             }
         }
 
-        // Writes the detection's details to the event log.
+        // Writes the detection to the tcpTrigger/Detections event log, with each detail in its own field.
         private static void WriteEventLog(PacketHeader packetHeader)
         {
+            string sourceIp = packetHeader.SourceIP.ToString();
+            string destinationIp = packetHeader.DestinationIP.ToString();
+
             switch (packetHeader.MatchType)
             {
                 case PacketMatch.IcmpRequest:
-                    Logger.Write(
-                        $"ICMP {packetHeader.IcmpTypeName} request from {packetHeader.SourceIP}.{Environment.NewLine}{Environment.NewLine}"
-                        + $"Protocol: ICMP{Environment.NewLine}"
-                        + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
-                        + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}{Environment.NewLine}"
-                        + GetTtlLine(packetHeader)
-                        + $"ICMP type: {packetHeader.IcmpTypeName}",
-                        Logger.EventCode.DetectedIcmp);
+                    Logger.WriteIcmpDetection(sourceIp, destinationIp, GetTtl(packetHeader), packetHeader.IcmpTypeName);
                     break;
                 case PacketMatch.TcpConnect:
-                    Logger.Write(
-                        $"TCP connection attempt to port {packetHeader.DestinationPort} from {packetHeader.SourceIP}.{Environment.NewLine}{Environment.NewLine}"
-                        + $"Protocol: TCP{Environment.NewLine}"
-                        + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
-                        + $"Source port: {packetHeader.SourcePort}{Environment.NewLine}"
-                        + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}"
-                        + $"Destination port: {packetHeader.DestinationPort}{Environment.NewLine}{Environment.NewLine}"
-                        + GetTtlLine(packetHeader)
-                        + $"TCP flags: {packetHeader.TcpFlagNames}",
-                        Logger.EventCode.DetectedTcp);
+                    Logger.WriteTcpDetection(
+                        sourceIp, packetHeader.SourcePort, destinationIp, packetHeader.DestinationPort,
+                        GetTtl(packetHeader), packetHeader.TcpFlagNames);
                     break;
                 case PacketMatch.UdpCommunication:
-                    Logger.Write(
-                        $"UDP packet to port {packetHeader.DestinationPort} from {packetHeader.SourceIP}.{Environment.NewLine}{Environment.NewLine}"
-                        + $"Protocol: UDP{Environment.NewLine}"
-                        + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
-                        + $"Source port: {packetHeader.SourcePort}{Environment.NewLine}"
-                        + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}"
-                        + $"Destination port: {packetHeader.DestinationPort}{Environment.NewLine}{Environment.NewLine}"
-                        + $"TTL: {packetHeader.Ttl}",
-                        Logger.EventCode.DetectedUdp);
+                    Logger.WriteUdpDetection(
+                        sourceIp, packetHeader.SourcePort, destinationIp, packetHeader.DestinationPort, GetTtl(packetHeader));
                     break;
                 case PacketMatch.NamePoison:
                     List<NamePoisonAnswer> answers = packetHeader.NamePoisonAnswers;
                     IEnumerable<IPAddress> answeredAddresses = answers.SelectMany(answer => answer.Addresses).Distinct();
                     IEnumerable<IPAddress> sourceIps = new[] { packetHeader.SourceIP }.Concat(answers.Select(answer => answer.Source)).Distinct();
                     byte? ttl = packetHeader.NamePoisonSourceTtl;
-                    Logger.Write(
-                        $"Name poison from {packetHeader.SourceIP}, which answered a lookup for {packetHeader.NamePoisonLookupName}."
-                        + $"{Environment.NewLine}{Environment.NewLine}"
-                        + $"Protocol: {string.Join(", ", packetHeader.NamePoisonProtocolNames)}{Environment.NewLine}"
-                        + $"Source IP: {packetHeader.SourceIP}{Environment.NewLine}"
-                        + $"Destination IP: {packetHeader.DestinationIP}{Environment.NewLine}{Environment.NewLine}"
-                        + $"Lookup name: {packetHeader.NamePoisonLookupName}{Environment.NewLine}"
-                        + $"Answered with: {string.Join(", ", answeredAddresses)}{Environment.NewLine}"
-                        + $"All source IPs: {string.Join(", ", sourceIps)}"
-                        + (ttl.HasValue ? $"{Environment.NewLine}TTL: {ttl}" : string.Empty),
-                        Logger.EventCode.DetectedNamePoison);
+                    Logger.WriteNamePoisonDetection(
+                        string.Join(", ", packetHeader.NamePoisonProtocolNames),
+                        sourceIp,
+                        destinationIp,
+                        packetHeader.NamePoisonLookupName,
+                        string.Join(", ", answeredAddresses),
+                        string.Join(", ", sourceIps),
+                        ttl.HasValue ? ttl.Value.ToString() : UnknownTtl);
                     break;
             }
         }
 
-        // The event log's TTL line, with its line ending. Empty for IPv6, since the hop limit isn't captured.
-        private static string GetTtlLine(PacketHeader packetHeader)
+        // The TTL as text. Unknown for IPv6, since the hop limit isn't captured.
+        private static string GetTtl(PacketHeader packetHeader)
         {
-            return packetHeader.IsIPv6 ? string.Empty : $"TTL: {packetHeader.Ttl}{Environment.NewLine}";
+            return packetHeader.IsIPv6 ? UnknownTtl : packetHeader.Ttl.ToString();
         }
 
         // Runs the command, with any variables in its arguments replaced.

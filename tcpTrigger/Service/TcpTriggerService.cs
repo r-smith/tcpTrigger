@@ -53,8 +53,6 @@ namespace tcpTrigger
         public TcpTriggerService()
         {
             InitializeComponent();
-
-            EventLog.Log = "tcpTrigger";
         }
 
         // Runs the service in a console window for debugging.
