@@ -24,6 +24,7 @@ tcpTrigger writes to its own event log, shown in Event Viewer under Applications
 
 - **Operational:** service status, warnings, and errors. Each event has one Message field.
 - **Detections:** detections. Each event has a named field for each line of its message, such as SourceIp and DestinationPort.
+- **Ignored:** detections that matched an ignore rule. Each event has the same fields as its detection, plus IgnoreRule, the rule's name. This channel is on by default. An admin can turn it off in Event Viewer or with `wevtutil sl tcpTrigger/Ignored /e:false`.
 
 The event log is defined by a manifest. Its compiled resources are embedded in `tcpTrigger.exe`, where Event Viewer reads the event definitions and messages. The installer installs the manifest next to `tcpTrigger.exe` and registers it.
 
@@ -57,7 +58,7 @@ Both print nothing when they succeed. Then rebuild the `tcpTrigger` project and 
 
 - **Event IDs** in the manifest must match `Logger.EventCode` in the service. Every event the service writes must be defined in the manifest, or Event Viewer can't display it.
 - **Channel order** sets each channel's number and keyword, which `Logger` uses to route events to the right channel. Channels are numbered from 16 in the order the manifest declares them, and each gets a keyword bit counting down from the top bit. Reordering the channels changes both values.
-- **Detection fields** must be written in the order and with the types their template declares.
+- **Detection fields**, including those of ignored detections, must be written in the order and with the types their template declares.
 
 ### Testing the event log without the installer
 
