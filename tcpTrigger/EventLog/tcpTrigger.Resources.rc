@@ -1,0 +1,46 @@
+// Resources embedded in tcpTrigger.exe: its version info, and the event log resources that mc.exe compiles from
+// tcpTrigger.man.
+//
+// Embedding a resource file replaces the version info the compiler would generate from AssemblyInfo.cs, so it's set
+// here instead. Keep the version and the other values in step with AssemblyInfo.cs.
+//
+// After changing this file or tcpTrigger.man, run these in this folder from Developer PowerShell for VS, then commit
+// the new tcpTrigger.res:
+//   mc tcpTrigger.man
+//   rc /fo tcpTrigger.res tcpTrigger.Resources.rc
+
+// Read this file as UTF-8, for the copyright sign. Save it as UTF-8 without a byte order mark.
+#pragma code_page(65001)
+
+1 VERSIONINFO
+FILEVERSION 1,4,0,0
+PRODUCTVERSION 1,4,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L     // VOS_NT_WINDOWS32
+FILETYPE 0x1L       // VFT_APP
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "000004b0"
+        BEGIN
+            VALUE "FileDescription", "tcpTrigger Service"
+            VALUE "FileVersion", "1.4.0.0"
+            VALUE "InternalName", "tcpTrigger.exe"
+            VALUE "LegalCopyright", "Copyright © 2026 Ryan Smith"
+            VALUE "OriginalFilename", "tcpTrigger.exe"
+            VALUE "ProductName", "tcpTrigger"
+            VALUE "ProductVersion", "1.4.0.0"
+            VALUE "Assembly Version", "1.4.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0, 1200
+    END
+END
+
+// The event definitions and messages, from the .rc file mc.exe generates. Included last, since it sets the language
+// for the resources after it.
+#include "tcpTrigger.rc"

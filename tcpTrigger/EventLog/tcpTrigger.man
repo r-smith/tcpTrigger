@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	Defines the tcpTrigger event log: the tcpTrigger provider, its channels, and every event the service writes.
+	Shown in Event Viewer under Applications and Services Logs as a tcpTrigger folder with Operational and Detections.
+
+	Keep in step with the service:
+	- Event IDs match Logger.EventCode.
+	- The channel order sets each channel's number and keyword, which Logger uses. Channels are numbered from 16 in
+	  the order below, and each gets a keyword bit counting down from the top bit. Reordering them changes both.
+	- To change this file, see BUILDING.md in the tcpTrigger repository.
+
+	The installer registers this file. resourceFileName and messageFileName are set to the installed tcpTrigger.exe,
+	which holds the compiled resources.
+-->
+<instrumentationManifest xmlns="http://schemas.microsoft.com/win/2004/08/events"
+						 xmlns:win="http://manifests.microsoft.com/win/2004/08/windows/events"
+						 xmlns:xs="http://www.w3.org/2001/XMLSchema">
+	<instrumentation>
+		<events>
+			<provider name="tcpTrigger"
+					  guid="{D5775937-ABBA-4D71-ACD1-8C68F7AE8881}"
+					  symbol="TcpTriggerProvider"
+					  resourceFileName="tcpTrigger.exe"
+					  messageFileName="tcpTrigger.exe">
+
+				<!--
+					Operational holds every status event (information, warnings, and errors). Detections holds detections.
+					Both use the same permissions:
+					- SYSTEM                       Read, write, clear
+					- Administrators               Read, write, clear
+					- NT SERVICE\tcpTrigger        Read, write
+					- Interactive users, services, batch jobs, Event Log Readers   Read
+					Detections uses Custom isolation, so these permissions also control who can write to it, and no one else
+					can add fake detections. Operational uses the default Application isolation, where these permissions only
+					control reading and clearing. Custom isolation takes one of Windows' 64 event tracing sessions, so it's only
+					used for Detections.
+				-->
+				<channels>
+					<channel chid="Operational"
+							 name="tcpTrigger/Operational"
+							 type="Operational"
+							 enabled="true"
+							 access="O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x3;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x1;;;IU)(A;;0x1;;;SU)(A;;0x1;;;S-1-5-3)(A;;0x1;;;S-1-5-32-573)">
+						<logging>
+							<maxSize>10485760</maxSize>
+						</logging>
+					</channel>
+					<channel chid="Detections"
+							 name="tcpTrigger/Detections"
+							 type="Operational"
+							 enabled="true"
+							 isolation="Custom"
+							 access="O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x3;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x1;;;IU)(A;;0x1;;;SU)(A;;0x1;;;S-1-5-3)(A;;0x1;;;S-1-5-32-573)">
+						<logging>
+							<maxSize>26214400</maxSize>
+						</logging>
+					</channel>
+				</channels>
+
+				<!-- Status events carry one Message field. Each detection carries a field for each line of its message. -->
+				<templates>
+					<template tid="MessageTemplate">
+						<data name="Message" inType="win:UnicodeString"/>
+					</template>
+					<template tid="IcmpDetectionTemplate">
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+						<data name="IcmpType" inType="win:UnicodeString"/>
+					</template>
+					<template tid="TcpDetectionTemplate">
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="SourcePort" inType="win:UInt16"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="DestinationPort" inType="win:UInt16"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+						<data name="TcpFlags" inType="win:UnicodeString"/>
+					</template>
+					<template tid="UdpDetectionTemplate">
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="SourcePort" inType="win:UInt16"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="DestinationPort" inType="win:UInt16"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+					</template>
+					<template tid="NamePoisonDetectionTemplate">
+						<data name="Protocol" inType="win:UnicodeString"/>
+						<data name="SourceIp" inType="win:UnicodeString"/>
+						<data name="DestinationIp" inType="win:UnicodeString"/>
+						<data name="LookupName" inType="win:UnicodeString"/>
+						<data name="AnsweredWith" inType="win:UnicodeString"/>
+						<data name="AllSourceIps" inType="win:UnicodeString"/>
+						<data name="Ttl" inType="win:UnicodeString"/>
+					</template>
+				</templates>
+
+				<!-- The level follows the first digit of the event ID: 1 is information, 2 is a detection, 3 is a warning, 4 is an error. -->
+				<events>
+					<event value="200" symbol="DetectedIcmp" level="win:Informational" channel="Detections" template="IcmpDetectionTemplate" message="$(string.DetectedIcmp)"/>
+					<event value="201" symbol="DetectedTcp" level="win:Informational" channel="Detections" template="TcpDetectionTemplate" message="$(string.DetectedTcp)"/>
+					<event value="202" symbol="DetectedUdp" level="win:Informational" channel="Detections" template="UdpDetectionTemplate" message="$(string.DetectedUdp)"/>
+					<event value="203" symbol="DetectedNamePoison" level="win:Informational" channel="Detections" template="NamePoisonDetectionTemplate" message="$(string.DetectedNamePoison)"/>
+					<event value="1000" symbol="ServiceStarting" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1001" symbol="ServiceStopped" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1010" symbol="ConfigurationApplied" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1011" symbol="ConfigurationReloading" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1020" symbol="NetworkChangeDetected" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1021" symbol="NetworkInterfaces" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1030" symbol="LogRotated" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1040" symbol="EmailSent" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1050" symbol="WebhookSent" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3010" symbol="IgnoreRuleInvalid" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3030" symbol="LogPathInaccessible" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3040" symbol="EmailSettingsIncomplete" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3041" symbol="EmailRecipientsRejected" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3042" symbol="ClientSecretExpiring" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3050" symbol="WebhookSettingsIncomplete" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3060" symbol="SyslogSettingsIncomplete" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3061" symbol="SyslogDetectionsMissed" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3070" symbol="CommandPathMissing" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3090" symbol="NotificationSourcesSkipped" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4000" symbol="StartFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4001" symbol="ServiceStoppedOnError" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4002" symbol="QueuedDetectionsDropped" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4003" symbol="DetectionQueueFull" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4010" symbol="ReloadFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4020" symbol="InterfaceBindFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4021" symbol="InterfaceMonitoringStopped" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4022" symbol="NoInterfacesMonitored" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4023" symbol="NetworkCheckFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4024" symbol="PacketProcessingFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4030" symbol="LogWriteFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4031" symbol="LogRotationFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4040" symbol="EmailSendFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4041" symbol="ClientSecretCheckFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4050" symbol="WebhookSendFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4060" symbol="SyslogSendFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4070" symbol="CommandFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4080" symbol="NamePoisonLookupFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4090" symbol="NotificationFailed" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+				</events>
+			</provider>
+		</events>
+	</instrumentation>
+
+	<!-- The text Event Viewer shows. %1, %2, ... are the event's fields, in template order. %n is a new line. -->
+	<localization>
+		<resources culture="en-US">
+			<stringTable>
+				<string id="Message" value="%1"/>
+				<string id="DetectedIcmp" value="ICMP %4 request from %1.%n%nProtocol: ICMP%nSource IP: %1%nDestination IP: %2%n%nTTL: %3%nICMP type: %4"/>
+				<string id="DetectedTcp" value="TCP connection attempt to port %4 from %1.%n%nProtocol: TCP%nSource IP: %1%nSource port: %2%nDestination IP: %3%nDestination port: %4%n%nTTL: %5%nTCP flags: %6"/>
+				<string id="DetectedUdp" value="UDP packet to port %4 from %1.%n%nProtocol: UDP%nSource IP: %1%nSource port: %2%nDestination IP: %3%nDestination port: %4%n%nTTL: %5"/>
+				<string id="DetectedNamePoison" value="Name poison from %2, which answered a lookup for %4.%n%nProtocol: %1%nSource IP: %2%nDestination IP: %3%n%nLookup name: %4%nAnswered with: %5%nAll source IPs: %6%nTTL: %7"/>
+			</stringTable>
+		</resources>
+	</localization>
+</instrumentationManifest>

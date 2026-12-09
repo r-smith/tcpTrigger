@@ -59,6 +59,9 @@
   <PropertyGroup>
     <StartupObject />
   </PropertyGroup>
+  <PropertyGroup>
+    <Win32Resource>C:\Users\smithr\Documents\Code\Repos\tcptrigger\tcpTrigger\EventLog\tcpTrigger.res</Win32Resource>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -127,6 +130,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="app.config" />
+    <None Include="EventLog\tcpTrigger.man" />
+    <None Include="EventLog\tcpTrigger.Resources.rc" />
   </ItemGroup>
   <ItemGroup>
     <BootstrapperPackage Include=".NETFramework,Version=v4.8">
