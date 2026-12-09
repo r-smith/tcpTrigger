@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Security;
@@ -23,9 +24,6 @@ namespace tcpTrigger
         // ISO 8601 with UTC offset, such as 2026-11-27T21:56:03.512-08:00.
         private const string TimeFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz";
 
-        // How long to wait to connect and to send over TCP and TLS.
-        private const int TcpTimeoutMilliseconds = 3000;
-
         // Sends the message in one UDP packet.
         public static void SendUdp(string server, int port, int facility, string messageId, DateTime timestamp, string message)
         {
@@ -40,16 +38,9 @@ namespace tcpTrigger
         // Connects to the server, sends the message, and closes the connection.
         public static void SendTcp(string server, int port, int facility, string messageId, DateTime timestamp, string message)
         {
-            // Each message ends with a line feed, so the server can tell where it ends (RFC 6587).
-            byte[] bytes = Encoding.UTF8.GetBytes(BuildMessage(facility, messageId, timestamp, message) + "\n");
-            IPAddress address = GetAddress(server);
-            using (TcpClient client = new TcpClient(address.AddressFamily))
+            using (SyslogConnection connection = SyslogConnection.Open(server, port, useTls: false))
             {
-                Connect(client, address, port);
-                using (NetworkStream stream = client.GetStream())
-                {
-                    stream.Write(bytes, 0, bytes.Length);
-                }
+                connection.Send(facility, messageId, timestamp, message);
             }
         }
 
@@ -57,53 +48,104 @@ namespace tcpTrigger
         // must be trusted on this computer, and match the server's name.
         public static void SendTls(string server, int port, int facility, string messageId, DateTime timestamp, string message)
         {
-            // Over TLS, each message starts with its length in bytes and a space, so the server can tell where it
-            // ends (RFC 5425).
-            byte[] body = Encoding.UTF8.GetBytes(BuildMessage(facility, messageId, timestamp, message));
-            byte[] length = Encoding.ASCII.GetBytes(body.Length.ToString(CultureInfo.InvariantCulture) + " ");
+            using (SyslogConnection connection = SyslogConnection.Open(server, port, useTls: true))
+            {
+                connection.Send(facility, messageId, timestamp, message);
+            }
+        }
 
+        // Returns the message as an RFC 5424 syslog line, with the facility's code, such as 16 for local0.
+        // messageId tells the kind of message apart, such as "detection" or "test".
+        internal static string BuildMessage(int facility, string messageId, DateTime timestamp, string message)
+        {
+            // <PRI>VERSION TIMESTAMP HOSTNAME APP-NAME PROCID MSGID STRUCTURED-DATA MSG
+            // There's no process ID or structured data, so those are "-".
+            return $"<{facility * 8 + Severity}>1 "
+                + timestamp.ToString(TimeFormat, CultureInfo.InvariantCulture)
+                + $" {Environment.MachineName} tcpTrigger - {messageId} - {message}";
+        }
+
+        // Returns the server's IP address, looking it up in DNS if it's a hostname. Prefers IPv4.
+        internal static IPAddress GetAddress(string server)
+        {
             string name = server.Trim();
-            IPAddress address = GetAddress(name);
-            using (TcpClient client = new TcpClient(address.AddressFamily))
+            if (IPAddress.TryParse(name, out IPAddress address))
+            {
+                return address;
+            }
+
+            IPAddress[] addresses = Dns.GetHostAddresses(name);
+            if (addresses.Length == 0)
+            {
+                throw new SocketException((int)SocketError.HostNotFound);
+            }
+            return addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? addresses[0];
+        }
+    }
+
+    // A TCP or TLS connection to a syslog server, for sending one or more messages. Each method throws an exception
+    // if it fails.
+    internal sealed class SyslogConnection : IDisposable
+    {
+        // How long to wait to connect and to send.
+        private const int TcpTimeoutMilliseconds = 3000;
+
+        private readonly TcpClient _client;
+        private readonly Stream _stream;
+        private readonly bool _isTls;
+
+        private SyslogConnection(TcpClient client, Stream stream, bool isTls)
+        {
+            _client = client;
+            _stream = stream;
+            _isTls = isTls;
+        }
+
+        // Connects to the server. With useTls, also completes the TLS handshake. The server's certificate must be
+        // trusted on this computer, and match the server's name.
+        public static SyslogConnection Open(string server, int port, bool useTls)
+        {
+            string name = server.Trim();
+            IPAddress address = SyslogSender.GetAddress(name);
+            TcpClient client = new TcpClient(address.AddressFamily);
+            try
             {
                 Connect(client, address, port);
-
-                // Keep what's wrong with the certificate, to explain it if the handshake fails.
-                SslPolicyErrors certificateErrors = SslPolicyErrors.None;
-                X509ChainStatusFlags chainErrors = X509ChainStatusFlags.NoError;
-                X509Certificate2 certificate = null;
-                bool ValidateCertificate(object sender, X509Certificate serverCertificate, X509Chain chain, SslPolicyErrors errors)
-                {
-                    certificateErrors = errors;
-                    if (chain != null)
-                    {
-                        foreach (X509ChainStatus status in chain.ChainStatus)
-                        {
-                            chainErrors |= status.Status;
-                        }
-                    }
-                    if (serverCertificate != null)
-                    {
-                        certificate = new X509Certificate2(serverCertificate);
-                    }
-                    return errors == SslPolicyErrors.None;
-                }
-
-                using (SslStream stream = new SslStream(client.GetStream(), false, ValidateCertificate))
-                {
-                    try
-                    {
-                        stream.AuthenticateAsClient(name);
-                    }
-                    catch (AuthenticationException) when (certificateErrors != SslPolicyErrors.None)
-                    {
-                        throw new AuthenticationException(GetCertificateError(name, certificateErrors, chainErrors, certificate));
-                    }
-
-                    stream.Write(length, 0, length.Length);
-                    stream.Write(body, 0, body.Length);
-                }
+                Stream stream = useTls ? (Stream)Authenticate(client, name) : client.GetStream();
+                return new SyslogConnection(client, stream, useTls);
             }
+            catch
+            {
+                client.Close();
+                throw;
+            }
+        }
+
+        // Sends the message. Over TCP, each message ends with a line feed (RFC 6587). Over TLS, each message starts
+        // with its length in bytes and a space (RFC 5425). Either way, the server can tell where each message ends.
+        public void Send(int facility, string messageId, DateTime timestamp, string message)
+        {
+            string text = SyslogSender.BuildMessage(facility, messageId, timestamp, message);
+            byte[] bytes;
+            if (_isTls)
+            {
+                byte[] body = Encoding.UTF8.GetBytes(text);
+                byte[] length = Encoding.ASCII.GetBytes(body.Length.ToString(CultureInfo.InvariantCulture) + " ");
+                bytes = new byte[length.Length + body.Length];
+                length.CopyTo(bytes, 0);
+                body.CopyTo(bytes, length.Length);
+            }
+            else
+            {
+                bytes = Encoding.UTF8.GetBytes(text + "\n");
+            }
+            _stream.Write(bytes, 0, bytes.Length);
+        }
+
+        public void Dispose()
+        {
+            _stream.Dispose();
+            _client.Close();
         }
 
         // Connects the client to the server, waiting at most TcpTimeoutMilliseconds. Also sets the client's send and
@@ -128,6 +170,49 @@ namespace tcpTrigger
 
             client.SendTimeout = TcpTimeoutMilliseconds;
             client.ReceiveTimeout = TcpTimeoutMilliseconds;
+        }
+
+        // Completes the TLS handshake and returns the stream to send over. If the server's certificate isn't
+        // accepted, the exception explains why.
+        private static SslStream Authenticate(TcpClient client, string name)
+        {
+            // Keep what's wrong with the certificate, to explain it if the handshake fails.
+            SslPolicyErrors certificateErrors = SslPolicyErrors.None;
+            X509ChainStatusFlags chainErrors = X509ChainStatusFlags.NoError;
+            X509Certificate2 certificate = null;
+            bool ValidateCertificate(object sender, X509Certificate serverCertificate, X509Chain chain, SslPolicyErrors errors)
+            {
+                certificateErrors = errors;
+                if (chain != null)
+                {
+                    foreach (X509ChainStatus status in chain.ChainStatus)
+                    {
+                        chainErrors |= status.Status;
+                    }
+                }
+                if (serverCertificate != null)
+                {
+                    certificate = new X509Certificate2(serverCertificate);
+                }
+                return errors == SslPolicyErrors.None;
+            }
+
+            SslStream stream = new SslStream(client.GetStream(), false, ValidateCertificate);
+            try
+            {
+                stream.AuthenticateAsClient(name);
+                return stream;
+            }
+            catch (AuthenticationException) when (certificateErrors != SslPolicyErrors.None)
+            {
+                stream.Dispose();
+                throw new AuthenticationException(GetCertificateError(name, certificateErrors, chainErrors, certificate));
+            }
+            catch
+            {
+                stream.Dispose();
+                throw;
+            }
         }
 
         // Returns a plain explanation of why the server's certificate wasn't accepted. Each problem is in its
@@ -170,34 +255,6 @@ namespace tcpTrigger
             }
 
             return string.Join(Environment.NewLine + Environment.NewLine, problems);
-        }
-
-        // Returns the message as an RFC 5424 syslog line, with the facility's code, such as 16 for local0.
-        // messageId tells the kind of message apart, such as "detection" or "test".
-        private static string BuildMessage(int facility, string messageId, DateTime timestamp, string message)
-        {
-            // <PRI>VERSION TIMESTAMP HOSTNAME APP-NAME PROCID MSGID STRUCTURED-DATA MSG
-            // There's no process ID or structured data, so those are "-".
-            return $"<{facility * 8 + Severity}>1 "
-                + timestamp.ToString(TimeFormat, CultureInfo.InvariantCulture)
-                + $" {Environment.MachineName} tcpTrigger - {messageId} - {message}";
-        }
-
-        // Returns the server's IP address, looking it up in DNS if it's a hostname. Prefers IPv4.
-        private static IPAddress GetAddress(string server)
-        {
-            string name = server.Trim();
-            if (IPAddress.TryParse(name, out IPAddress address))
-            {
-                return address;
-            }
-
-            IPAddress[] addresses = Dns.GetHostAddresses(name);
-            if (addresses.Length == 0)
-            {
-                throw new SocketException((int)SocketError.HostNotFound);
-            }
-            return addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork) ?? addresses[0];
         }
     }
 }
