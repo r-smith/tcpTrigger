@@ -12,6 +12,9 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8251C5E7-50D1-4FA7-BCA4-C67256DEAD7D}"
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
+		.gitignore = .gitignore
+		BUILDING.md = BUILDING.md
+		README.md = README.md
 	EndProjectSection
 EndProject
 Global
