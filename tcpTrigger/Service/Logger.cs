@@ -81,6 +81,10 @@ namespace tcpTrigger
         private const byte LevelWarning = 3;
         private const byte LevelInformational = 4;
 
+        // Status events' tasks, shown in Event Viewer's Task Category column, are this plus the event ID's topic, so
+        // 4050 is 105, Webhook. Detections' tasks are their event IDs. tcpTrigger.man gives each event the same task.
+        private const int StatusTaskBase = 100;
+
         // Registered on the first write. Null until then, and while registering fails, so the next write tries again.
         private static EventProvider s_provider;
         private static readonly object s_providerLock = new object();
@@ -165,8 +169,9 @@ namespace tcpTrigger
                 message = message.Substring(0, MaxMessageLength) + $"{Environment.NewLine}{Environment.NewLine}(Message truncated.)";
             }
 
+            int task = StatusTaskBase + (int)eventCode / 10 % 100;
             EventDescriptor descriptor = new EventDescriptor(
-                (int)eventCode, 0, OperationalChannel, level, 0, 0, OperationalKeyword);
+                (int)eventCode, 0, OperationalChannel, level, 0, task, OperationalKeyword);
             try
             {
                 GetProvider()?.WriteEvent(ref descriptor, message);
@@ -182,7 +187,7 @@ namespace tcpTrigger
         private static void WriteDetection(EventCode eventCode, params object[] fields)
         {
             EventDescriptor descriptor = new EventDescriptor(
-                (int)eventCode, 0, DetectionsChannel, LevelInformational, 0, 0, DetectionsKeyword);
+                (int)eventCode, 0, DetectionsChannel, LevelInformational, 0, (int)eventCode, DetectionsKeyword);
             try
             {
                 GetProvider()?.WriteEvent(ref descriptor, fields);
