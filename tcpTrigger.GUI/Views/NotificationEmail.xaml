@@ -205,40 +205,99 @@
                                  Grid.Column="1"/>
                     </Grid>
 
-                    <!-- Client secret -->
+                    <!-- Sign-in method -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="Client secret"/>
-                        <controls:SecretBox x:Name="ClientSecret"
-                                            MaxLength="2048"
-                                            Grid.Column="1"/>
+                        <TextBlock Text="Sign in with"/>
+                        <Border Grid.Column="1" Style="{StaticResource SegmentGroup}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="SignInWithSecret"
+                                             Content="Client secret"
+                                             IsChecked="True"
+                                             Style="{StaticResource SegmentButton}"/>
+                                <RadioButton x:Name="SignInWithCertificate"
+                                             Content="Certificate"
+                                             Style="{StaticResource SegmentButton}"/>
+                            </StackPanel>
+                        </Border>
                     </Grid>
 
-                    <!-- Client secret expiry date -->
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Secret expires"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <TextBox x:Name="ClientSecretExpires"
-                                     Tag="(optional)"
-                                     Width="140"
-                                     MaxLength="10"/>
-                            <TextBlock Text="yyyy-mm-dd. A reminder is sent 7 days before."
-                                       Style="{StaticResource HintText}"
-                                       Margin="12,0,0,0"
-                                       VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Grid>
+                    <!-- Client secret settings -->
+                    <StackPanel Visibility="{Binding IsChecked, ElementName=SignInWithSecret, Converter={StaticResource TrueToVisible}}">
+                        <!-- Client secret -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Client secret"/>
+                            <controls:SecretBox x:Name="ClientSecret"
+                                                MaxLength="2048"
+                                                Grid.Column="1"/>
+                        </Grid>
+
+                        <!-- Client secret expiry date -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Secret expires"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBox x:Name="ClientSecretExpires"
+                                         Tag="(optional)"
+                                         Width="140"
+                                         MaxLength="10"/>
+                                <TextBlock Text="yyyy-mm-dd. A reminder is sent 7 days before."
+                                           Style="{StaticResource HintText}"
+                                           Margin="12,0,0,0"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Certificate settings -->
+                    <StackPanel Visibility="{Binding IsChecked, ElementName=SignInWithCertificate, Converter={StaticResource TrueToVisible}}">
+                        <!-- Certificate -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Certificate"/>
+                            <ComboBox x:Name="CertificateList"
+                                      Grid.Column="1"
+                                      Padding="10,8.5"
+                                      SelectionChanged="CertificateList_SelectionChanged"/>
+                            <StackPanel Grid.Row="1"
+                                        Grid.Column="1"
+                                        Orientation="Horizontal">
+                                <TextBlock Text="Certificates in Local Computer &gt; Personal that have a private key"
+                                           Style="{StaticResource HintText}"/>
+                                <Button Content="Refresh"
+                                        Style="{StaticResource LinkButton}"
+                                        Click="RefreshCertificates_Click"
+                                        Margin="12,5,0,0"
+                                        VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Certificate setup -->
+                        <ContentControl Style="{StaticResource InfoBox}"
+                                        Margin="0,16,0,0"
+                                        Content="Upload the certificate to the app registration's Certificates &amp; secrets. Then give NT SERVICE\tcpTrigger Read access to its private key: in certlm.msc, right-click the certificate, then select All Tasks &gt; Manage Private Keys."/>
+                    </StackPanel>
 
                     <!-- Microsoft 365 requirements -->
                     <ContentControl Style="{StaticResource InfoBox}"

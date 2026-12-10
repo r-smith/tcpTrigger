@@ -66,9 +66,20 @@ namespace tcpTrigger.GUI.Models
         public string Username { get; set; }
         public string Password { get; set; }
 
-        // Used when sending with Microsoft 365.
+        // Used when sending with Microsoft 365. It signs in with either a client secret or a certificate.
         public string TenantId { get; set; }
         public string ClientId { get; set; }
+        private EmailAuthMethod _authMethod;
+        public EmailAuthMethod AuthMethod
+        {
+            get { return _authMethod; }
+            set
+            {
+                _authMethod = value;
+                OnSecretBadgeChanged();
+            }
+        }
+        public string CertificateThumbprint { get; set; }
         public string ClientSecret { get; set; }
         private DateTime? _clientSecretExpires;
         public DateTime? ClientSecretExpires
@@ -117,10 +128,11 @@ namespace tcpTrigger.GUI.Models
 
         public override string ErrorBadge => GetSecretDaysLeft() < 0 ? "Secret expired" : null;
 
-        // Returns the days until the Microsoft 365 client secret expires, or null if there's no expiry date.
+        // Returns the days until the Microsoft 365 client secret expires, or null if it doesn't sign in with a client
+        // secret or there's no expiry date.
         private int? GetSecretDaysLeft()
         {
-            if (SendMethod != EmailSendMethod.Microsoft365 || !ClientSecretExpires.HasValue)
+            if (SendMethod != EmailSendMethod.Microsoft365 || AuthMethod != EmailAuthMethod.ClientSecret || !ClientSecretExpires.HasValue)
             {
                 return null;
             }

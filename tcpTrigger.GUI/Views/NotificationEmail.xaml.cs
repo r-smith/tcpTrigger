@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -37,6 +40,12 @@ namespace tcpTrigger.GUI.Views
         // body can be edited and are checked.
         private readonly bool _isNamePoisonEnabled;
 
+        // The OID of an RSA public key. Microsoft 365 sign-in only works with RSA certificates.
+        private const string RsaKeyOid = "1.2.840.113549.1.1.1";
+
+        // The certificate list's entry for a saved thumbprint that isn't in the store, or null if there isn't one.
+        private ComboBoxItem _certificateNotFound;
+
         public NotificationEmail(bool isNamePoisonEnabled)
         {
             InitializeComponent();
@@ -52,6 +61,7 @@ namespace tcpTrigger.GUI.Views
                 NamePoisonSubject = Models.NotificationEmail.DefaultNamePoisonSubject,
                 NamePoisonBody = Models.NotificationEmail.DefaultNamePoisonBody
             };
+            LoadCertificates(null);
         }
 
         public NotificationEmail(Models.NotificationEmail notification, bool isNamePoisonEnabled)
@@ -65,10 +75,15 @@ namespace tcpTrigger.GUI.Views
             Password.Password = notification.Password;
             ClientSecret.Password = notification.ClientSecret;
             ClientSecretExpires.Text = notification.ClientSecretExpires?.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture);
+            LoadCertificates(notification.CertificateThumbprint);
 
             if (notification.SendMethod == EmailSendMethod.Microsoft365)
             {
                 SendWithMicrosoft365.IsSelected = true;
+            }
+            if (notification.AuthMethod == EmailAuthMethod.Certificate)
+            {
+                SignInWithCertificate.IsChecked = true;
             }
 
             switch (notification.Security)
@@ -156,6 +171,103 @@ namespace tcpTrigger.GUI.Views
             return SendWithMicrosoft365.IsSelected ? EmailSendMethod.Microsoft365 : EmailSendMethod.Smtp;
         }
 
+        private EmailAuthMethod GetSelectedAuthMethod()
+        {
+            return SignInWithCertificate.IsChecked == true ? EmailAuthMethod.Certificate : EmailAuthMethod.ClientSecret;
+        }
+
+        // Returns the selected certificate's thumbprint, or null if none is selected.
+        private string GetSelectedThumbprint()
+        {
+            return (CertificateList.SelectedItem as ComboBoxItem)?.Tag as string;
+        }
+
+        // Fills the certificate list with the RSA certificates in Local Computer > Personal that have a private key,
+        // and selects the one with `selectedThumbprint`. If that certificate isn't in the store, it's listed as not
+        // found, so the saved thumbprint is kept and shown.
+        private void LoadCertificates(string selectedThumbprint)
+        {
+            string selected = new string((selectedThumbprint ?? string.Empty).Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
+            ComboBoxItem selectedItem = null;
+            CertificateList.Items.Clear();
+            _certificateNotFound = null;
+
+            // Each certificate's entry, with its Issued To name and expiry date to sort by.
+            List<(string Name, DateTime Expires, ComboBoxItem Item)> entries = new List<(string Name, DateTime Expires, ComboBoxItem Item)>();
+            try
+            {
+                using (X509Store store = new X509Store(StoreName.My, StoreLocation.LocalMachine))
+                {
+                    store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+                    foreach (X509Certificate2 certificate in store.Certificates)
+                    {
+                        using (certificate)
+                        {
+                            if (!certificate.HasPrivateKey || certificate.PublicKey.Oid.Value != RsaKeyOid)
+                            {
+                                continue;
+                            }
+
+                            // The thumbprint is in the tooltip, for telling apart certificates with the same name and
+                            // expiry date.
+                            string name = certificate.GetNameInfo(X509NameType.SimpleName, false);
+                            string expiry = certificate.NotAfter < DateTime.Now ? "expired" : "expires";
+                            string thumbprint = certificate.Thumbprint;
+                            ComboBoxItem item = new ComboBoxItem
+                            {
+                                Content = $"{name} [{expiry} {certificate.NotAfter.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture)}]",
+                                ToolTip = $"Thumbprint: {thumbprint}",
+                                Tag = thumbprint
+                            };
+                            entries.Add((name, certificate.NotAfter, item));
+                            if (thumbprint == selected)
+                            {
+                                selectedItem = item;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (CryptographicException)
+            {
+                // The store couldn't be opened, so the list only has the saved thumbprint, if any.
+            }
+
+            // Sorted by Issued To name, then by expiry date.
+            foreach (ComboBoxItem item in entries
+                .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(entry => entry.Expires)
+                .Select(entry => entry.Item))
+            {
+                CertificateList.Items.Add(item);
+            }
+
+            if (selectedItem == null && selected.Length > 0)
+            {
+                _certificateNotFound = new ComboBoxItem
+                {
+                    Content = $"Not found on this computer: {selected}",
+                    ToolTip = $"Thumbprint: {selected}",
+                    Tag = selected
+                };
+                CertificateList.Items.Insert(0, _certificateNotFound);
+                selectedItem = _certificateNotFound;
+            }
+            CertificateList.SelectedItem = selectedItem;
+        }
+
+        private void RefreshCertificates_Click(object sender, RoutedEventArgs e)
+        {
+            LoadCertificates(GetSelectedThumbprint());
+        }
+
+        // Shows the selected certificate's thumbprint in the list's tooltip, so it can be seen while the list is
+        // closed.
+        private void CertificateList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            CertificateList.ToolTip = (CertificateList.SelectedItem as ComboBoxItem)?.ToolTip;
+        }
+
         // Returns the selected security option.
         private EmailSecurity GetSelectedSecurity()
         {
@@ -187,8 +299,18 @@ namespace tcpTrigger.GUI.Views
                 return;
             }
 
-            // Read the form now. The send runs on a background thread, which can't read it.
+            // Only the tcpTrigger service can read the certificate's private key, so the editor can't send a test with it.
             bool isMicrosoft365 = GetSelectedSendMethod() == EmailSendMethod.Microsoft365;
+            if (isMicrosoft365 && GetSelectedAuthMethod() == EmailAuthMethod.Certificate)
+            {
+                window.ShowMessage(
+                    "Test email",
+                    $"With a certificate, only the tcpTrigger service can send email, since only it can read the certificate's private key.{Environment.NewLine}{Environment.NewLine}"
+                    + "To test it, save the settings, then trigger a detection. The result appears on the Status tab.");
+                return;
+            }
+
+            // Read the form now. The send runs on a background thread, which can't read it.
             string server = Server.Text.Trim();
             EmailSecurity security = GetSelectedSecurity();
             string username = Username.Text;
@@ -309,6 +431,8 @@ namespace tcpTrigger.GUI.Views
             if (DataContext is Models.NotificationEmail notification)
             {
                 notification.SendMethod = GetSelectedSendMethod();
+                notification.AuthMethod = GetSelectedAuthMethod();
+                notification.CertificateThumbprint = GetSelectedThumbprint();
                 notification.Password = Password.Password;
                 notification.ClientSecret = ClientSecret.Password;
                 notification.ClientSecretExpires = EmailInput.TryParseDate(ClientSecretExpires.Text, out DateTime expires)
@@ -497,6 +621,11 @@ namespace tcpTrigger.GUI.Views
                     ClientId);
             }
 
+            if (GetSelectedAuthMethod() == EmailAuthMethod.Certificate)
+            {
+                return ValidateCertificateInputs();
+            }
+
             if (string.IsNullOrWhiteSpace(ClientSecret.Password))
             {
                 return ValidationOutcome.Invalid(
@@ -523,6 +652,29 @@ namespace tcpTrigger.GUI.Views
                         + "If the secret has expired, create a new one in Microsoft Entra and enter its expiry date. Leave it empty to skip reminders.",
                         ClientSecretExpires);
                 }
+            }
+
+            return ValidationOutcome.ValidResult;
+        }
+
+        // A certificate must be selected. While the notification is enabled, it must also be in the store. A disabled
+        // notification never sends, so it can keep a certificate that isn't on this computer.
+        private ValidationOutcome ValidateCertificateInputs()
+        {
+            if (CertificateList.SelectedItem == null)
+            {
+                return ValidationOutcome.Invalid(
+                    $"Please choose the certificate to sign in with.{Environment.NewLine}{Environment.NewLine}"
+                    + "It must be in Local Computer > Personal, with its private key. After importing or creating one, select Refresh.",
+                    CertificateList);
+            }
+
+            if (EnabledState.IsChecked == true && CertificateList.SelectedItem == _certificateNotFound)
+            {
+                return ValidationOutcome.Invalid(
+                    $"The selected certificate isn't in Local Computer > Personal on this computer.{Environment.NewLine}{Environment.NewLine}"
+                    + "Import it with its private key, then select Refresh. Or choose another certificate.",
+                    CertificateList);
             }
 
             return ValidationOutcome.ValidResult;

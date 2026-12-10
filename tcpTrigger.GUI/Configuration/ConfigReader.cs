@@ -134,6 +134,8 @@ namespace tcpTrigger.GUI.Configuration
                             Password = ReadCredential(node, "password"),
                             TenantId = ReadString(node, "tenantId"),
                             ClientId = ReadString(node, "clientId"),
+                            AuthMethod = ReadEmailAuthMethod(node, "authMethod"),
+                            CertificateThumbprint = ReadString(node, "certificateThumbprint")?.Trim(),
                             ClientSecret = ReadCredential(node, "clientSecret"),
                             ClientSecretExpires = ReadDate(node, "clientSecretExpires"),
                             Recipients = ReadList(node, "recipientList/address"),
@@ -427,6 +429,23 @@ namespace tcpTrigger.GUI.Configuration
             }
             throw new FormatException(
                 $"'{text}' isn't a valid way to send email. Use '{ConfigNames.EmailSendMethodSmtp}' or '{ConfigNames.EmailSendMethodMicrosoft365}'.");
+        }
+
+        // Returns the node at path as a Microsoft 365 sign-in method. A missing value is treated as a client secret.
+        // Throws for an unknown value.
+        private static EmailAuthMethod ReadEmailAuthMethod(XmlNode node, string path)
+        {
+            string text = ReadString(node, path);
+            if (string.IsNullOrWhiteSpace(text) || string.Equals(text, ConfigNames.EmailAuthMethodClientSecret, StringComparison.OrdinalIgnoreCase))
+            {
+                return EmailAuthMethod.ClientSecret;
+            }
+            if (string.Equals(text, ConfigNames.EmailAuthMethodCertificate, StringComparison.OrdinalIgnoreCase))
+            {
+                return EmailAuthMethod.Certificate;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid way to sign in to Microsoft 365. Use '{ConfigNames.EmailAuthMethodClientSecret}' or '{ConfigNames.EmailAuthMethodCertificate}'.");
         }
 
         // Returns the node at path as a webhook send method. A missing value is treated as a webhook URL.

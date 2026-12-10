@@ -165,16 +165,25 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("enabled", XmlConvert.ToString(email.IsEnabled));
             writer.WriteElementString("name", email.Name);
 
-            // Only the chosen send method's settings are written.
+            // Only the chosen send method's settings are written, and for Microsoft 365, the chosen sign-in method's.
             if (email.SendMethod == EmailSendMethod.Microsoft365)
             {
                 writer.WriteElementString("sendMethod", ConfigNames.EmailSendMethodMicrosoft365);
                 writer.WriteElementString("tenantId", email.TenantId);
                 writer.WriteElementString("clientId", email.ClientId);
-                WriteSecret(writer, "clientSecret", email.ClientSecret);
-                if (email.ClientSecretExpires.HasValue)
+                if (email.AuthMethod == EmailAuthMethod.Certificate)
                 {
-                    writer.WriteElementString("clientSecretExpires", XmlConvert.ToString(email.ClientSecretExpires.Value, ConfigNames.DateFormat));
+                    writer.WriteElementString("authMethod", ConfigNames.EmailAuthMethodCertificate);
+                    writer.WriteElementString("certificateThumbprint", email.CertificateThumbprint);
+                }
+                else
+                {
+                    writer.WriteElementString("authMethod", ConfigNames.EmailAuthMethodClientSecret);
+                    WriteSecret(writer, "clientSecret", email.ClientSecret);
+                    if (email.ClientSecretExpires.HasValue)
+                    {
+                        writer.WriteElementString("clientSecretExpires", XmlConvert.ToString(email.ClientSecretExpires.Value, ConfigNames.DateFormat));
+                    }
                 }
             }
             else
