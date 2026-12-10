@@ -16,6 +16,7 @@ namespace tcpTrigger
         // Custom service command to reload the configuration file. The GUI uses this value
         // to trigger a config reload.
         public const int ReloadConfigurationCommand = 128;
+        public const int SendTestEmailCommand = 129;
 
         // A running listener for each interface being monitored.
         private List<PacketListener> _listeners = new List<PacketListener>();
@@ -125,6 +126,31 @@ namespace tcpTrigger
             {
                 ReloadConfiguration();
             }
+            else if (command == SendTestEmailCommand)
+            {
+                SendTestEmail();
+            }
+        }
+
+        // Sends the test email the GUI wrote to the configuration's folder, and logs the result. Only the service can
+        // read a certificate's private key, so the GUI asks it to send the test for notifications that sign in with
+        // one.
+        private static void SendTestEmail()
+        {
+            string path = Path.Combine(Path.GetDirectoryName(Settings.Path), ConfigPaths.TestEmailFileName);
+            NotificationEmail email;
+            try
+            {
+                email = ConfigReader.ReadTestEmail(path);
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteError(
+                    $"The test email file '{path}' couldn't be read.{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    Logger.EventCode.TestEmailFailed);
+                return;
+            }
+            EmailNotifier.SendTest(email);
         }
 
         // Stops monitoring, loads the configuration file again, and restarts monitoring with the new settings.

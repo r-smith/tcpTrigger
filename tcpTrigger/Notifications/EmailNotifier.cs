@@ -93,6 +93,33 @@ namespace tcpTrigger
             }
         }
 
+        // Sends a test email the GUI asked for, and logs the result for the GUI to show. The notification's Subject and
+        // Body are the finished test message. Errors are logged, not thrown.
+        public static void SendTest(NotificationEmail email)
+        {
+            try
+            {
+                using (MailMessage message = CreateMessage(email))
+                {
+                    message.Subject = email.Subject ?? string.Empty;
+                    message.Body = email.Body ?? string.Empty;
+                    SendMessage(email, message);
+
+                    Logger.Write(
+                        $"Microsoft 365 accepted the test email for {string.Join(", ", message.To)}.",
+                        Logger.EventCode.TestEmailSent);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteError(
+                    "The test email failed to send through Microsoft 365."
+                    + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}"
+                    + (ex.InnerException != null ? $"{Environment.NewLine}{ex.InnerException.Message}" : string.Empty),
+                    Logger.EventCode.TestEmailFailed);
+            }
+        }
+
         // Returns a message from the notification's from address to its recipients, without a subject or body.
         private static MailMessage CreateMessage(NotificationEmail email)
         {

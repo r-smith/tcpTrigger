@@ -23,6 +23,34 @@ namespace tcpTrigger
         // Used to say which node caused an error when the file can't be parsed.
         private static string s_currentNode;
 
+        // Reads the test email the GUI asks the service to send. It holds a Microsoft 365 notification's sign-in
+        // settings and addresses, and the finished subject and body. Throws if the file can't be read.
+        public static NotificationEmail ReadTestEmail(string path)
+        {
+            XmlDocument xd = new XmlDocument();
+            using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                xd.Load(stream);
+            }
+
+            XmlNode node = xd.SelectSingleNode("/" + ConfigNames.TestEmailRoot)
+                ?? throw new FormatException($"'{path}' isn't a tcpTrigger test email file.");
+            return new NotificationEmail
+            {
+                Name = "Test email",
+                SendMethod = EmailSendMethod.Microsoft365,
+                AuthMethod = EmailAuthMethod.Certificate,
+                TenantId = ReadString(node, "tenantId"),
+                ClientId = ReadString(node, "clientId"),
+                CertificateThumbprint = ReadString(node, "certificateThumbprint")?.Trim(),
+                FromAddress = ReadString(node, "fromAddress"),
+                FromDisplayName = ReadString(node, "fromDisplayName"),
+                Recipients = ReadList(node, "recipientList/address"),
+                Subject = ReadString(node, "subject"),
+                Body = ReadString(node, "body"),
+            };
+        }
+
         // Loads all settings from the configuration file. Throws if the file is missing or can't be parsed.
         // A missing or unreadable file throws its own exception (e.g. FileNotFoundException), not FileLoadException.
         public static void Load()

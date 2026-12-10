@@ -25,6 +25,7 @@ namespace tcpTrigger
             NetworkInterfaces = 1021,
             LogRotated = 1030,
             EmailSent = 1040,
+            TestEmailSent = 1041,
             WebhookSent = 1050,
 
             DetectedIcmp = 200,
@@ -64,6 +65,7 @@ namespace tcpTrigger
             LogRotationFailed = 4031,
             EmailSendFailed = 4040,
             CredentialCheckFailed = 4041,
+            TestEmailFailed = 4042,
             WebhookSendFailed = 4050,
             SyslogSendFailed = 4060,
             CommandFailed = 4070,

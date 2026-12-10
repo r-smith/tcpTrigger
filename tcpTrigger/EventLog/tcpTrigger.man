@@ -184,6 +184,7 @@
 					<event value="1021" symbol="NetworkInterfaces" task="Network" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1030" symbol="LogRotated" task="LogFile" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1040" symbol="EmailSent" task="Email" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1041" symbol="TestEmailSent" task="Email" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1050" symbol="WebhookSent" task="Webhook" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3010" symbol="IgnoreRuleInvalid" task="Settings" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3030" symbol="LogPathInaccessible" task="LogFile" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
@@ -211,6 +212,7 @@
 					<event value="4031" symbol="LogRotationFailed" task="LogFile" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="4040" symbol="EmailSendFailed" task="Email" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="4041" symbol="CredentialCheckFailed" task="Email" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="4042" symbol="TestEmailFailed" task="Email" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="4050" symbol="WebhookSendFailed" task="Webhook" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="4060" symbol="SyslogSendFailed" task="Syslog" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="4070" symbol="CommandFailed" task="Command" level="win:Error" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
