@@ -42,7 +42,8 @@ namespace tcpTrigger.GUI
         {
             return arg == CommandLineArgs.StartService
                 || arg == CommandLineArgs.StopService
-                || arg == CommandLineArgs.SettingsHelper;
+                || arg == CommandLineArgs.SettingsHelper
+                || arg == CommandLineArgs.CreateCertificate;
         }
 
         // Runs the administrator task in args[1]. Returns an exit code, which the GUI checks.
@@ -63,6 +64,10 @@ namespace tcpTrigger.GUI
                     return args.Length > 4 && int.TryParse(args[3], out int guiProcessId)
                         ? SettingsHelper.Run(args[2], guiProcessId, args[4])
                         : CommandLineArgs.ExitFailure;
+                case CommandLineArgs.CreateCertificate:
+                    return args.Length > 4
+                        ? CertificateCreator.RunElevated(args[2], args[3], args[4])
+                        : CommandLineArgs.ExitFailure;
                 default:
                     return CommandLineArgs.ExitUnknownCommand;
             }
@@ -70,7 +75,7 @@ namespace tcpTrigger.GUI
 
         // True if this process is running with administrator rights. An administrator
         // account that hasn't been elevated by UAC returns false.
-        private static bool IsElevated()
+        internal static bool IsElevated()
         {
             using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
             {

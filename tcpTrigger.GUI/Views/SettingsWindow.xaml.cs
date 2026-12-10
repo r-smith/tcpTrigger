@@ -369,6 +369,48 @@ namespace tcpTrigger.GUI.Views
             return _helper != null ? Task.Run(() => _helper.StopService()) : ElevatedServiceControl.StopAsync();
         }
 
+        // Creates a certificate for Microsoft 365 sign-in with `serialNumber`, which needs administrator rights:
+        // through the settings helper if there is one, directly if this GUI is elevated, or else in an elevated copy,
+        // which shows a UAC prompt. Returns whether it was created, and if it wasn't, why, or null if the prompt was
+        // declined.
+        internal async Task<(bool Created, string Error)> CreateCertificateAsync(
+            string name, int years, string serialNumber)
+        {
+            try
+            {
+                if (_helper != null)
+                {
+                    await Task.Run(() => _helper.CreateCertificate(name, years, serialNumber));
+                    return (true, null);
+                }
+                if (Program.IsElevated())
+                {
+                    await Task.Run(() => CertificateCreator.Create(name, years, serialNumber));
+                    return (true, null);
+                }
+
+                string arguments = CertificateCreator.BuildArguments(name, years, serialNumber);
+                ElevatedResult result = await Task.Run(() => ElevatedCommand.Run(arguments));
+                switch (result)
+                {
+                    case ElevatedResult.Succeeded:
+                        return (true, null);
+                    case ElevatedResult.Cancelled:
+                        return (false, null);
+                    case ElevatedResult.NotElevated:
+                        return (false, "Windows didn't give the command administrator rights.");
+                    case ElevatedResult.TimedOut:
+                        return (false, "Creating the certificate didn't finish in time. Select Refresh in a moment to check for it.");
+                    default:
+                        return (false, "The certificate couldn't be created.");
+                }
+            }
+            catch (Exception ex)
+            {
+                return (false, ex.Message);
+            }
+        }
+
         // Has the service send a certificate test email, through the settings helper if there is one. Returns whether
         // it was sent, and the message to show. Throws IOException if the helper stopped.
         internal Task<(bool Sent, string Message)> SendTestEmailAsync(TestEmailFile test)

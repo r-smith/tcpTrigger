@@ -9,6 +9,7 @@
         public const string StartService = "--start-service";
         public const string StopService = "--stop-service";
         public const string SettingsHelper = "--settings-helper"; // Followed by the pipe name, GUI process ID, and user SID.
+        public const string CreateCertificate = "--create-certificate"; // Followed by the base64 name, years, and serial.
         public const string Minimized = "--minimized";
 
         public const int ExitSuccess = 0;

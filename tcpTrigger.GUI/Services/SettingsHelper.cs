@@ -10,17 +10,20 @@ namespace tcpTrigger.GUI.Services
 {
     // The elevated side of Settings. When the GUI can't change the configuration file itself, Settings starts an
     // elevated copy of this application with CommandLineArgs.SettingsHelper, which takes one UAC prompt. Settings then
-    // loads, saves, starts and stops the service, and sends certificate test emails through it until Settings closes.
+    // loads, saves, starts and stops the service, sends certificate test emails, and creates certificates through it
+    // until Settings closes.
     // The two talk over a named pipe that only the GUI process can use. SettingsHelperClient is the GUI's side.
     internal static class SettingsHelper
     {
         // Requests, each one byte. Save is followed by the configuration file's contents: their length, then the bytes.
-        // SendTestEmail is followed by the test email (TestEmailFile.WriteTo).
+        // SendTestEmail is followed by the test email (TestEmailFile.WriteTo). CreateCertificate is followed by the
+        // certificate's name, years, and serial number.
         public const byte LoadRequest = 1;
         public const byte SaveRequest = 2;
         public const byte StartServiceRequest = 3;
         public const byte StopServiceRequest = 4;
         public const byte SendTestEmailRequest = 5;
+        public const byte CreateCertificateRequest = 6;
 
         // Replies, each one byte. A successful load is followed by the file's contents, and a failure by its reason.
         public const byte Succeeded = 0;
@@ -85,6 +88,9 @@ namespace tcpTrigger.GUI.Services
                                     break;
                                 case SendTestEmailRequest:
                                     SendTestEmail(reader, writer);
+                                    break;
+                                case CreateCertificateRequest:
+                                    CreateCertificate(reader, writer);
                                     break;
                                 default:
                                     return CommandLineArgs.ExitUnknownCommand;
@@ -198,6 +204,30 @@ namespace tcpTrigger.GUI.Services
             (bool Sent, string Message) result = TcpTriggerService.SendTestEmail(test);
             writer.Write(result.Sent ? Succeeded : TestEmailFailed);
             writer.Write(result.Message ?? string.Empty);
+        }
+
+        // Creates the certificate the GUI asked for, after checking that the request is one the GUI would make.
+        private static void CreateCertificate(BinaryReader reader, BinaryWriter writer)
+        {
+            string name = reader.ReadString();
+            int years = reader.ReadInt32();
+            string serialNumber = reader.ReadString();
+            if (!CertificateCreator.IsValidRequest(name, years, serialNumber))
+            {
+                WriteFailed(writer, "The certificate request sent to the helper wasn't valid.");
+                return;
+            }
+
+            try
+            {
+                CertificateCreator.Create(name, years, serialNumber);
+            }
+            catch (Exception ex)
+            {
+                WriteFailed(writer, ex.Message);
+                return;
+            }
+            writer.Write(Succeeded);
         }
 
         private static void WriteFailed(BinaryWriter writer, string reason)

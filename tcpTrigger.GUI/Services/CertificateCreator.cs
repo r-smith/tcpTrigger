@@ -3,11 +3,15 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
+using System.Text;
 
 namespace tcpTrigger.GUI.Services
 {
     // Creates a self-signed certificate for Microsoft 365 sign-in, in Local Computer > Personal. Its private key can't
-    // be exported, and the tcpTrigger service can read it. Needs administrator rights.
+    // be exported, and the tcpTrigger service can read it. Creating needs administrator rights, so the GUI runs it
+    // through the settings helper, directly if it's elevated, or in an elevated copy
+    // (CommandLineArgs.CreateCertificate). The GUI picks the certificate's serial number, then finds the new
+    // certificate in the store by it.
     internal static class CertificateCreator
     {
         // Microsoft 365 sign-in only accepts RSA keys, of at least 2048 bits.
@@ -30,9 +34,37 @@ namespace tcpTrigger.GUI.Services
         // The name to suggest: tcpTrigger and this computer's name, to tell apart certificates from several computers.
         public static string DefaultName => "tcpTrigger " + Environment.MachineName;
 
-        // Creates the certificate, valid for `years`, and returns it without its private key: the .cer to upload to
-        // the app registration. If any step fails, the key is deleted, so nothing is left behind.
-        public static byte[] Create(string name, int years)
+        // The validity periods the GUI offers, in years.
+        public static readonly int[] ValidYears = { 1, 2, 3, 5, 7 };
+
+        // Returns a new random serial number, as hex. Its first byte is 01 to 7F, so the certificate stores it exactly
+        // as written: positive, as serial numbers must be, with no leading zero to drop.
+        public static string NewSerialNumber()
+        {
+            byte[] serialNumber = new byte[16];
+            using (RandomNumberGenerator random = RandomNumberGenerator.Create())
+            {
+                random.GetBytes(serialNumber);
+            }
+            serialNumber[0] = (byte)((serialNumber[0] & 0x7F) | 0x01);
+            return BitConverter.ToString(serialNumber).Replace("-", string.Empty);
+        }
+
+        // True if the request is one the GUI would make. The settings helper and the elevated copy check this, since
+        // the request comes from the unelevated GUI.
+        public static bool IsValidRequest(string name, int years, string serialNumber)
+        {
+            return !string.IsNullOrWhiteSpace(name)
+                && name.Length <= 200
+                && Array.IndexOf(ValidYears, years) >= 0
+                && serialNumber != null
+                && serialNumber.Length == 32
+                && Array.TrueForAll(serialNumber.ToCharArray(), Uri.IsHexDigit);
+        }
+
+        // Creates the certificate, valid for `years`, with `serialNumber` (hex). If any step fails, the key is deleted,
+        // so nothing is left behind.
+        public static void Create(string name, int years, string serialNumber)
         {
             CngKeyCreationParameters parameters = new CngKeyCreationParameters
             {
@@ -64,15 +96,14 @@ namespace tcpTrigger.GUI.Services
 
                     // Starts a few minutes back, in case Microsoft's clock is slightly behind this computer's.
                     DateTimeOffset now = DateTimeOffset.UtcNow;
-                    using (X509Certificate2 certificate =
-                        request.CreateSelfSigned(now.AddMinutes(-5), now.AddYears(years)))
+                    X509SignatureGenerator signer = X509SignatureGenerator.CreateForRSA(rsa, RSASignaturePadding.Pkcs1);
+                    using (X509Certificate2 publicOnly = request.Create(
+                        request.SubjectName, signer, now.AddMinutes(-5), now.AddYears(years), HexToBytes(serialNumber)))
+                    using (X509Certificate2 certificate = publicOnly.CopyWithPrivateKey(rsa))
+                    using (X509Store store = new X509Store(StoreName.My, StoreLocation.LocalMachine))
                     {
-                        using (X509Store store = new X509Store(StoreName.My, StoreLocation.LocalMachine))
-                        {
-                            store.Open(OpenFlags.ReadWrite);
-                            store.Add(certificate);
-                        }
-                        return certificate.Export(X509ContentType.Cert);
+                        store.Open(OpenFlags.ReadWrite);
+                        store.Add(certificate);
                     }
                 }
             }
@@ -85,6 +116,43 @@ namespace tcpTrigger.GUI.Services
             {
                 key.Dispose();
             }
+        }
+
+        // Returns the arguments for an elevated copy that creates the certificate. The name is base64-encoded, so
+        // spaces and quotes in it survive the command line.
+        public static string BuildArguments(string name, int years, string serialNumber)
+        {
+            string encodedName = Convert.ToBase64String(Encoding.UTF8.GetBytes(name));
+            return $"{CommandLineArgs.CreateCertificate} {encodedName} {years} {serialNumber}";
+        }
+
+        // Runs in the elevated copy, with the arguments after CommandLineArgs.CreateCertificate. Returns an exit code.
+        public static int RunElevated(string encodedName, string yearsText, string serialNumber)
+        {
+            try
+            {
+                string name = Encoding.UTF8.GetString(Convert.FromBase64String(encodedName));
+                if (!int.TryParse(yearsText, out int years) || !IsValidRequest(name, years, serialNumber))
+                {
+                    return CommandLineArgs.ExitFailure;
+                }
+                Create(name, years, serialNumber);
+                return CommandLineArgs.ExitSuccess;
+            }
+            catch (Exception)
+            {
+                return CommandLineArgs.ExitFailure;
+            }
+        }
+
+        private static byte[] HexToBytes(string hex)
+        {
+            byte[] bytes = new byte[hex.Length / 2];
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                bytes[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
+            }
+            return bytes;
         }
 
         // Gives the tcpTrigger service Read access to the key, keeping the access it already has.

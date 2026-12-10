@@ -146,6 +146,18 @@ namespace tcpTrigger.GUI.Services
             }, reply => (reply == SettingsHelper.Succeeded, _reader.ReadString()));
         }
 
+        // Creates a certificate for Microsoft 365 sign-in with `serialNumber`.
+        public void CreateCertificate(string name, int years, string serialNumber)
+        {
+            Send(() =>
+            {
+                _writer.Write(SettingsHelper.CreateCertificateRequest);
+                _writer.Write(name);
+                _writer.Write(years);
+                _writer.Write(serialNumber);
+            }, reply => true);
+        }
+
         // Sends a request and reads the reply. A Failed reply throws IOException with the helper's reason.
         // Any other reply is passed to `readReply`.
         private T Send<T>(Action writeRequest, Func<byte, T> readReply)
