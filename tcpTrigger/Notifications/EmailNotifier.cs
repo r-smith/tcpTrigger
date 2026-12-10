@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Net;
 using System.Net.Mail;
 
@@ -64,29 +63,20 @@ namespace tcpTrigger
             }
         }
 
-        // Sends a reminder that the notification's Microsoft 365 client secret is about to expire, through the
-        // notification itself. timeLeft says how soon: "in 7 days", "tomorrow", or "today". expires is the date it
-        // expires. Errors are logged, not thrown.
-        public static void SendSecretReminder(NotificationEmail email, string timeLeft, DateTime expires)
+        // Sends a reminder that the notification's Microsoft 365 client secret or certificate is about to expire,
+        // through the notification itself. Errors are logged, not thrown.
+        public static void SendReminder(NotificationEmail email, string subject, string body)
         {
             try
             {
                 using (MailMessage message = CreateMessage(email))
                 {
-                    message.Subject = $"tcpTrigger: Microsoft 365 client secret expiring {timeLeft}";
-                    message.Body =
-                        $"The Microsoft 365 client secret for the tcpTrigger notification '{email.Name}' on {Environment.MachineName} is expiring {timeLeft}."
-                        + $"{Environment.NewLine}{Environment.NewLine}"
-                        + "Create a new client secret for the app registration in Microsoft Entra. Then update the notification "
-                        + "in tcpTrigger with the new secret and its expiry date."
-                        + $"{Environment.NewLine}{Environment.NewLine}"
-                        + $"Expiration date: {expires.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture)}{Environment.NewLine}"
-                        + $"Tenant ID: {email.TenantId}{Environment.NewLine}"
-                        + $"Client ID: {email.ClientId}";
+                    message.Subject = subject;
+                    message.Body = body;
                     SendMessage(email, message);
 
                     Logger.Write(
-                        "A client secret reminder email was sent through Microsoft 365."
+                        "A Microsoft 365 expiry reminder email was sent."
                         + $"{Environment.NewLine}{Environment.NewLine}"
                         + $"Notification: {email.Name}{Environment.NewLine}"
                         + $"Recipients: {string.Join(", ", message.To)}",
@@ -96,7 +86,7 @@ namespace tcpTrigger
             catch (Exception ex)
             {
                 Logger.WriteError(
-                    "tcpTrigger failed to send the client secret reminder email through Microsoft 365."
+                    "tcpTrigger failed to send the Microsoft 365 expiry reminder email."
                     + $"{Environment.NewLine}{Environment.NewLine}Notification: {email.Name}"
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     Logger.EventCode.EmailSendFailed);

@@ -38,7 +38,7 @@ namespace tcpTrigger
         private DetectionQueue _detectionQueue;
 
         // Reminds about Microsoft 365 client secrets that are about to expire.
-        private ClientSecretReminder _clientSecretReminder;
+        private CredentialReminder _credentialReminder;
 
         // Runs name poison lookups. Null when name poison detection is off.
         private NamePoisonDetector _namePoisonDetector;
@@ -379,8 +379,8 @@ namespace tcpTrigger
                 _detectionQueue.Start();
 
                 // Check for expiring client secrets now, then every day.
-                _clientSecretReminder = new ClientSecretReminder(Settings.Notifications);
-                _clientSecretReminder.Start();
+                _credentialReminder = new CredentialReminder(Settings.Notifications);
+                _credentialReminder.Start();
 
                 // Start name poison detection. It gets the interfaces to send lookups on when the listeners start.
                 if (Settings.IsDetectNamePoisonEnabled)
@@ -429,7 +429,7 @@ namespace tcpTrigger
                     listener.Stop();
                 }
 
-                _clientSecretReminder.Stop();
+                _credentialReminder.Stop();
 
                 // Let detections already queued finish before stopping.
                 _detectionQueue.Stop();
