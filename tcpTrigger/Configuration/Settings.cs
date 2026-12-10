@@ -158,9 +158,18 @@ namespace tcpTrigger
                             sb.AppendLine("  Send with: Microsoft 365");
                             sb.AppendLine($"  Tenant ID: {email.TenantId}");
                             sb.AppendLine($"  Client ID: {email.ClientId}");
-                            if (email.ClientSecretExpires.HasValue)
+                            if (email.AuthMethod == EmailAuthMethod.Certificate)
                             {
-                                sb.AppendLine($"  Client secret expires: {email.ClientSecretExpires.Value.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture)}");
+                                sb.AppendLine("  Sign in with: Certificate");
+                                sb.AppendLine($"  Certificate thumbprint: {email.CertificateThumbprint}");
+                            }
+                            else
+                            {
+                                sb.AppendLine("  Sign in with: Client secret");
+                                if (email.ClientSecretExpires.HasValue)
+                                {
+                                    sb.AppendLine($"  Client secret expires: {email.ClientSecretExpires.Value.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture)}");
+                                }
                             }
                         }
                         else

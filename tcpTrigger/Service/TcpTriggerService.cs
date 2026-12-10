@@ -261,7 +261,14 @@ namespace tcpTrigger
                         {
                             missing.Add("Microsoft 365 client ID");
                         }
-                        if (string.IsNullOrWhiteSpace(email.ClientSecret))
+                        if (email.AuthMethod == EmailAuthMethod.Certificate)
+                        {
+                            if (string.IsNullOrWhiteSpace(email.CertificateThumbprint))
+                            {
+                                missing.Add("Microsoft 365 certificate thumbprint");
+                            }
+                        }
+                        else if (string.IsNullOrWhiteSpace(email.ClientSecret))
                         {
                             missing.Add("Microsoft 365 client secret");
                         }
@@ -282,6 +289,23 @@ namespace tcpTrigger
                             + "Update your tcpTrigger configuration with the missing settings.",
                             Logger.EventCode.EmailSettingsIncomplete);
                         return false;
+                    }
+
+                    // Warn about a certificate problem, but leave the notification on. Once the problem is fixed,
+                    // emails send again without a reload.
+                    if (email.SendMethod == EmailSendMethod.Microsoft365 && email.AuthMethod == EmailAuthMethod.Certificate)
+                    {
+                        try
+                        {
+                            Microsoft365Sender.CheckCertificate(email.CertificateThumbprint);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.WriteWarning(
+                                $"{name} can't use its Microsoft 365 certificate, so its emails will fail until this is fixed."
+                                + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                                Logger.EventCode.EmailCertificateUnusable);
+                        }
                     }
                     return true;
                 case NotificationSyslog syslog:

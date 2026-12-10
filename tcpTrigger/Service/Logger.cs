@@ -42,6 +42,7 @@ namespace tcpTrigger
             EmailSettingsIncomplete = 3040,
             EmailRecipientsRejected = 3041,
             ClientSecretExpiring = 3042,
+            EmailCertificateUnusable = 3043,
             WebhookSettingsIncomplete = 3050,
             SyslogSettingsIncomplete = 3060,
             SyslogDetectionsMissed = 3061,

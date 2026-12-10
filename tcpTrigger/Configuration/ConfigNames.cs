@@ -26,6 +26,10 @@
         public const string EmailSendMethodSmtp = "smtp";
         public const string EmailSendMethodMicrosoft365 = "microsoft365";
 
+        // Values of the <authMethod> element in email notifications that send with Microsoft 365.
+        public const string EmailAuthMethodClientSecret = "clientSecret";
+        public const string EmailAuthMethodCertificate = "certificate";
+
         // Format of dates, such as <clientSecretExpires> in email notifications.
         public const string DateFormat = "yyyy-MM-dd";
 

@@ -28,6 +28,7 @@ namespace tcpTrigger
             {
                 if (notification is NotificationEmail email
                     && email.SendMethod == EmailSendMethod.Microsoft365
+                    && email.AuthMethod == EmailAuthMethod.ClientSecret
                     && email.ClientSecretExpires.HasValue)
                 {
                     _notifications.Add(email);

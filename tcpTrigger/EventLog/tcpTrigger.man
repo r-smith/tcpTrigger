@@ -190,6 +190,7 @@
 					<event value="3040" symbol="EmailSettingsIncomplete" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3041" symbol="EmailRecipientsRejected" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3042" symbol="ClientSecretExpiring" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3044" symbol="EmailCertificateUnusable" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3050" symbol="WebhookSettingsIncomplete" task="Webhook" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3060" symbol="SyslogSettingsIncomplete" task="Syslog" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3061" symbol="SyslogDetectionsMissed" task="Syslog" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>

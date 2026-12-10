@@ -25,11 +25,13 @@ namespace tcpTrigger
         public string Username { get; set; }
         public string Password { get; set; }
 
-        // Used when sending with Microsoft 365.
+        // Used when sending with Microsoft 365. It signs in with either a client secret or a certificate.
         public string TenantId { get; set; }
         public string ClientId { get; set; }
+        public EmailAuthMethod AuthMethod { get; set; }
         public string ClientSecret { get; set; }
         public DateTime? ClientSecretExpires { get; set; }
+        public string CertificateThumbprint { get; set; }
 
         public List<string> Recipients { get; set; } = new List<string>();
         public string FromAddress { get; set; }

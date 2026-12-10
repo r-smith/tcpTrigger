@@ -128,8 +128,10 @@ namespace tcpTrigger
                             Password = ReadCredential(node, "password"),
                             TenantId = ReadString(node, "tenantId"),
                             ClientId = ReadString(node, "clientId"),
+                            AuthMethod = ReadEmailAuthMethod(node, "authMethod"),
                             ClientSecret = ReadCredential(node, "clientSecret"),
                             ClientSecretExpires = ReadDate(node, "clientSecretExpires"),
+                            CertificateThumbprint = ReadString(node, "certificateThumbprint")?.Trim(),
                             Recipients = ReadList(node, "recipientList/address"),
                             FromAddress = ReadString(node, "fromAddress"),
                             FromDisplayName = ReadString(node, "fromDisplayName"),
@@ -418,6 +420,22 @@ namespace tcpTrigger
             }
             throw new FormatException(
                 $"'{text}' isn't a valid way to send email. Use '{ConfigNames.EmailSendMethodSmtp}' or '{ConfigNames.EmailSendMethodMicrosoft365}'.");
+        }
+
+        // Returns how a Microsoft 365 email notification signs in. A client secret if the node is missing or empty.
+        private static EmailAuthMethod ReadEmailAuthMethod(XmlNode node, string path)
+        {
+            string text = ReadString(node, path);
+            if (string.IsNullOrWhiteSpace(text) || string.Equals(text, ConfigNames.EmailAuthMethodClientSecret, StringComparison.OrdinalIgnoreCase))
+            {
+                return EmailAuthMethod.ClientSecret;
+            }
+            if (string.Equals(text, ConfigNames.EmailAuthMethodCertificate, StringComparison.OrdinalIgnoreCase))
+            {
+                return EmailAuthMethod.Certificate;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid way to sign in to Microsoft 365. Use '{ConfigNames.EmailAuthMethodClientSecret}' or '{ConfigNames.EmailAuthMethodCertificate}'.");
         }
 
         // Returns the node at path as a webhook send method. A missing value is treated as a webhook URL.

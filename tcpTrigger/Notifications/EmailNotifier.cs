@@ -128,7 +128,14 @@ namespace tcpTrigger
         {
             if (email.SendMethod == EmailSendMethod.Microsoft365)
             {
-                Microsoft365Sender.Send(email.TenantId, email.ClientId, email.ClientSecret, message);
+                if (email.AuthMethod == EmailAuthMethod.Certificate)
+                {
+                    Microsoft365Sender.SendWithCertificate(email.TenantId, email.ClientId, email.CertificateThumbprint, message);
+                }
+                else
+                {
+                    Microsoft365Sender.Send(email.TenantId, email.ClientId, email.ClientSecret, message);
+                }
                 return new List<string>();
             }
             return SmtpSender.Send(email.SmtpServer, email.Port, email.Security, email.Username, email.Password, message);
