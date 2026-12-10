@@ -200,9 +200,6 @@ namespace tcpTrigger
         // next detection, and closed by CloseIdleLogFiles once detections stop.
         private static void WriteLog(PacketHeader packetHeader, NotificationLogFile logFile)
         {
-            // Log files have a defined maximum file size and will rotate one time if reached.
-            const int MaxFileSizeInBytes = 15 * 1024 * 1024;
-
             if (logFile.HasFailed)
             {
                 return;
@@ -217,11 +214,11 @@ namespace tcpTrigger
                         logFile.Writer = OpenLogFile(logFile.Path);
                     }
 
-                    if (logFile.Writer.BaseStream.Length >= MaxFileSizeInBytes)
+                    if (logFile.Writer.BaseStream.Length >= (long)logFile.MaxSizeMB * 1024 * 1024)
                     {
                         // Close the file to rotate it, then open the emptied file for this detection.
                         CloseLogFile(logFile);
-                        if (!RotateLogFile(logFile, MaxFileSizeInBytes))
+                        if (!RotateLogFile(logFile))
                         {
                             return;
                         }
@@ -247,21 +244,38 @@ namespace tcpTrigger
             }
         }
 
-        // Moves the log file's contents to a .1 copy, replacing any previous copy, and empties the log file. Returns
-        // false if that fails, after turning off logging to the file. The file must be closed first.
-        private static bool RotateLogFile(NotificationLogFile logFile, int maxFileSizeInBytes)
+        // Moves the log file's contents to a .1 copy and empties the log file. Older copies move up one, to .2 and so
+        // on, keeping logFile.Rotations copies. The oldest is replaced. Copies above that count, such as those left
+        // after the count was lowered, are never touched. Returns false if rotating fails, after turning off logging
+        // to the file. The file must be closed first.
+        private static bool RotateLogFile(NotificationLogFile logFile)
         {
             try
             {
+                // Move each copy up one, starting with the oldest kept, so none is overwritten before it moves.
+                for (int i = logFile.Rotations - 1; i >= 1; i--)
+                {
+                    string copy = $"{logFile.Path}.{i}";
+                    if (File.Exists(copy))
+                    {
+                        string nextCopy = $"{logFile.Path}.{i + 1}";
+                        File.Delete(nextCopy);
+                        File.Move(copy, nextCopy);
+                    }
+                }
+
                 File.Copy(logFile.Path, logFile.Path + ".1", true);
                 using (FileStream fileStream = File.Open(logFile.Path, FileMode.Open))
                 {
                     fileStream.SetLength(0);
                 }
 
+                string copies = logFile.Rotations == 1
+                    ? ", replacing any previous copy."
+                    : $". Older copies moved up one number, keeping the newest {logFile.Rotations}.";
                 Logger.Write(
-                    $"The log file '{logFile.Path}' reached its {maxFileSizeInBytes / 1024 / 1024} MB limit. "
-                    + $"Its contents were moved to '{logFile.Path}.1', replacing any previous copy.",
+                    $"The log file '{logFile.Path}' reached its {logFile.MaxSizeMB} MB limit. "
+                    + $"Its contents were moved to '{logFile.Path}.1'{copies}",
                     Logger.EventCode.LogRotated);
                 return true;
             }
@@ -270,7 +284,7 @@ namespace tcpTrigger
                 logFile.HasFailed = true;
                 Logger.WriteError(
                     $"Logging to the file '{logFile.Path}' has been disabled because it "
-                    + $"reached its {maxFileSizeInBytes / 1024 / 1024} MB limit and failed to rotate."
+                    + $"reached its {logFile.MaxSizeMB} MB limit and failed to rotate."
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
                     Logger.EventCode.LogRotationFailed);
                 return false;

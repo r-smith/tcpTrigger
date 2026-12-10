@@ -147,6 +147,9 @@ namespace tcpTrigger
                         {
                             Name = ReadString(node, "name"),
                             Path = ReadString(node, "path"),
+                            // Values outside the allowed range are clamped to it.
+                            MaxSizeMB = Math.Min(Math.Max(1, ReadInt(node, "maxSizeMB", NotificationLogFile.DefaultMaxSizeMB)), NotificationLogFile.MaxSizeMBLimit),
+                            Rotations = Math.Min(Math.Max(1, ReadInt(node, "rotations", NotificationLogFile.DefaultRotations)), NotificationLogFile.RotationsLimit),
                         });
                         break;
                     case ConfigNames.NotificationTypeCommand:

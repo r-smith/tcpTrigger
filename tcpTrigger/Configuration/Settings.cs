@@ -143,6 +143,8 @@ namespace tcpTrigger
                     case NotificationLogFile logFile:
                         sb.AppendLine("  Type: Log file");
                         sb.AppendLine($"  Path: {logFile.Path}");
+                        sb.AppendLine($"  Maximum size: {logFile.MaxSizeMB} MB");
+                        sb.AppendLine($"  Rotations: {logFile.Rotations}");
                         break;
                     case NotificationCommand command:
                         sb.AppendLine("  Type: Command");
