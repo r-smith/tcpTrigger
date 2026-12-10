@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace tcpTrigger.GUI.Models
 {
@@ -45,8 +47,8 @@ namespace tcpTrigger.GUI.Models
             WaitSeconds = DefaultWaitSeconds;
         }
 
-        // How many days before the client secret expires to show a badge in the settings list.
-        private const int SecretBadgeDays = 30;
+        // How many days before the client secret or certificate expires to show a badge in the settings list.
+        private const int ExpiryBadgeDays = 30;
 
         private EmailSendMethod _sendMethod;
         public EmailSendMethod SendMethod
@@ -55,7 +57,7 @@ namespace tcpTrigger.GUI.Models
             set
             {
                 _sendMethod = value;
-                OnSecretBadgeChanged();
+                OnBadgeChanged();
             }
         }
 
@@ -76,10 +78,24 @@ namespace tcpTrigger.GUI.Models
             set
             {
                 _authMethod = value;
-                OnSecretBadgeChanged();
+                OnBadgeChanged();
             }
         }
-        public string CertificateThumbprint { get; set; }
+        private string _certificateThumbprint;
+        public string CertificateThumbprint
+        {
+            get { return _certificateThumbprint; }
+            set
+            {
+                _certificateThumbprint = value;
+                _certificateExpires = GetCertificateExpiry(value);
+                OnBadgeChanged();
+            }
+        }
+
+        // The certificate's expiry date, or null if it isn't found. Looked up when the thumbprint is set, so drawing
+        // the badges doesn't read the certificate store. Not saved to the configuration.
+        private DateTime? _certificateExpires;
         public string ClientSecret { get; set; }
         private DateTime? _clientSecretExpires;
         public DateTime? ClientSecretExpires
@@ -88,7 +104,7 @@ namespace tcpTrigger.GUI.Models
             set
             {
                 _clientSecretExpires = value;
-                OnSecretBadgeChanged();
+                OnBadgeChanged();
             }
         }
 
@@ -109,37 +125,78 @@ namespace tcpTrigger.GUI.Models
         {
             get
             {
-                int? daysLeft = GetSecretDaysLeft();
-                if (daysLeft == null || daysLeft < 0 || daysLeft > SecretBadgeDays)
+                int? daysLeft = GetDaysLeft();
+                if (daysLeft == null || daysLeft < 0 || daysLeft > ExpiryBadgeDays)
                 {
                     return null;
                 }
+                string credential = UsesCertificate ? "Certificate" : "Secret";
                 if (daysLeft == 0)
                 {
-                    return "Secret expires today";
+                    return $"{credential} expires today";
                 }
                 if (daysLeft == 1)
                 {
-                    return "Secret expires tomorrow";
+                    return $"{credential} expires tomorrow";
                 }
-                return $"Secret expires in {daysLeft} days";
+                return $"{credential} expires in {daysLeft} days";
             }
         }
 
-        public override string ErrorBadge => GetSecretDaysLeft() < 0 ? "Secret expired" : null;
-
-        // Returns the days until the Microsoft 365 client secret expires, or null if it doesn't sign in with a client
-        // secret or there's no expiry date.
-        private int? GetSecretDaysLeft()
+        public override string ErrorBadge
         {
-            if (SendMethod != EmailSendMethod.Microsoft365 || AuthMethod != EmailAuthMethod.ClientSecret || !ClientSecretExpires.HasValue)
+            get
+            {
+                if (UsesCertificate && !_certificateExpires.HasValue)
+                {
+                    return "Certificate not found";
+                }
+                if (GetDaysLeft() < 0)
+                {
+                    return UsesCertificate ? "Certificate expired" : "Secret expired";
+                }
+                return null;
+            }
+        }
+
+        // True if it sends with Microsoft 365 and signs in with a certificate.
+        private bool UsesCertificate =>
+            SendMethod == EmailSendMethod.Microsoft365 && AuthMethod == EmailAuthMethod.Certificate;
+
+        // Returns the days until the Microsoft 365 client secret or certificate expires, or null if it doesn't send
+        // with Microsoft 365, the secret has no expiry date, or the certificate isn't found.
+        private int? GetDaysLeft()
+        {
+            if (SendMethod != EmailSendMethod.Microsoft365)
             {
                 return null;
             }
-            return (int)(ClientSecretExpires.Value.Date - DateTime.Today).TotalDays;
+            DateTime? expires = UsesCertificate ? _certificateExpires : ClientSecretExpires;
+            return expires.HasValue ? (int)(expires.Value.Date - DateTime.Today).TotalDays : (int?)null;
         }
 
-        private void OnSecretBadgeChanged()
+        // Returns the expiry date of the certificate with this thumbprint in Local Computer > Personal, or null if
+        // it isn't there or has no private key. Only its public details are read, so no admin rights are needed.
+        private static DateTime? GetCertificateExpiry(string thumbprint)
+        {
+            if (string.IsNullOrWhiteSpace(thumbprint))
+            {
+                return null;
+            }
+            try
+            {
+                using (X509Certificate2 certificate = Microsoft365Sender.FindCertificate(thumbprint))
+                {
+                    return certificate.NotAfter;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is CryptographicException)
+            {
+                return null;
+            }
+        }
+
+        private void OnBadgeChanged()
         {
             OnPropertyChanged(nameof(WarningBadge));
             OnPropertyChanged(nameof(ErrorBadge));
