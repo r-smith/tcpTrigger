@@ -37,7 +37,7 @@
                 <!-- Shown when a file's legacy port lists is converted to ignore rules -->
                 <ContentControl x:Name="PortListsConverted"
                                 Style="{StaticResource InfoBox}"
-                                Content="Port settings from an earlier version were converted to ignore rules. You'll find them on the Ignore page."
+                                Content="Port settings from an earlier version were converted to ignore rules. You'll find them on the Ignore tab."
                                 Margin="0,0,0,25"
                                 Visibility="Collapsed"/>
 

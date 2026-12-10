@@ -22,7 +22,7 @@ namespace tcpTrigger.GUI.Views
             ApplySettingsToGUI();
 
             UdpRuleAdded.Content = $"Added the ignore rule \"{ExpectedUdpTrafficRule.Name}\" for UDP ports "
-                + $"{string.Join(", ", ExpectedUdpTrafficRule.Ports)}. You can change it on the Ignore page.";
+                + $"{string.Join(", ", ExpectedUdpTrafficRule.Ports)}. You can change it on the Ignore tab.";
         }
 
         // Whether name poisoning is checked, including before it's saved.
