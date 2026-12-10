@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Reflection;
 using System.Security.Principal;
+using tcpTrigger.GUI.Configuration;
 
 namespace tcpTrigger.GUI.Services
 {
@@ -133,6 +134,16 @@ namespace tcpTrigger.GUI.Services
             {
                 return ex.Message;
             }
+        }
+
+        // Has the service send the test email. Returns whether it was sent, and the message to show.
+        public (bool Sent, string Message) SendTestEmail(TestEmailFile test)
+        {
+            return Send(() =>
+            {
+                _writer.Write(SettingsHelper.SendTestEmailRequest);
+                test.WriteTo(_writer);
+            }, reply => (reply == SettingsHelper.Succeeded, _reader.ReadString()));
         }
 
         // Sends a request and reads the reply. A Failed reply throws IOException with the helper's reason.

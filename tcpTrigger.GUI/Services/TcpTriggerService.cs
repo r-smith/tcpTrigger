@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.ServiceProcess;
 using System.Threading;
+using tcpTrigger.GUI.Configuration;
 using tcpTrigger.GUI.Interop;
 
 namespace tcpTrigger.GUI.Services
@@ -19,15 +20,29 @@ namespace tcpTrigger.GUI.Services
         // Must match TcpTriggerService.ReloadConfigurationCommand in the tcpTrigger service.
         private const int ReloadConfigurationCommand = 128;
 
+        // Custom service command that tells the service to send the test email in ConfigPaths.TestEmailFileName.
+        // Must match TcpTriggerService.SendTestEmailCommand in the tcpTrigger service.
+        private const int SendTestEmailCommand = 129;
+
         private static readonly TimeSpan s_serviceTimeout = TimeSpan.FromSeconds(15);
 
         // Events the service writes when it finishes reloading: the applied configuration, or that the reload failed.
         private const int ConfigurationAppliedEventId = 1010;
         private const int ReloadFailedEventId = 4010;
 
-        // How long to wait for the service to log whether a reload worked, and how often to check.
+        // Events the service writes when it finishes a test email.
+        private const int TestEmailSentEventId = 1041;
+        private const int TestEmailFailedEventId = 4042;
+
+        // How long to wait for the service to log a test email's result. Signing in and sending can each take up to
+        // a minute when Microsoft 365 is slow.
+        private static readonly TimeSpan s_testEmailResultWait = TimeSpan.FromMinutes(2);
+
+        // How long to wait for the service to log whether a reload worked.
         private static readonly TimeSpan s_reloadResultWait = TimeSpan.FromSeconds(5);
-        private static readonly TimeSpan s_reloadCheckInterval = TimeSpan.FromMilliseconds(100);
+
+        // How often to check the event log while waiting for a result.
+        private static readonly TimeSpan s_resultCheckInterval = TimeSpan.FromMilliseconds(100);
 
         // How long to watch for the service stopping after a reload, which means the reload failed. Only used when
         // the event log can't tell.
@@ -188,6 +203,47 @@ namespace tcpTrigger.GUI.Services
             }
         }
 
+        // Has the service send `test`, which needs write access to the configuration's folder and the right to send the
+        // service commands. Blocks until the service logs the result, so call it from a background thread. Returns
+        // whether the email was sent, and the message to show: the service's result, or why there isn't one.
+        public static (bool Sent, string Message) SendTestEmail(TestEmailFile test)
+        {
+            try
+            {
+                using (ServiceController service = new ServiceController(ServiceName))
+                {
+                    if (service.Status != ServiceControllerStatus.Running)
+                    {
+                        return (false, "The tcpTrigger service isn't running, so it can't send the test email. Start the service, then try again.");
+                    }
+
+                    test.Save();
+                    long? newestRecordId = GetNewestRecordId();
+                    service.ExecuteCommand(SendTestEmailCommand);
+
+                    EventRecord result = newestRecordId == null
+                        ? null
+                        : WaitForEvent(newestRecordId.Value, TestEmailSentEventId, TestEmailFailedEventId, s_testEmailResultWait);
+                    if (result == null)
+                    {
+                        return (false, "The tcpTrigger service didn't report whether the test email was sent. Check the Status tab.");
+                    }
+                    using (result)
+                    {
+                        return (result.Id == TestEmailSentEventId, result.Properties[0].Value as string);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return (false, $"The test email couldn't be handed to the tcpTrigger service.{Environment.NewLine}{Environment.NewLine}{ex.Message}");
+            }
+            finally
+            {
+                TestEmailFile.Delete();
+            }
+        }
+
         // Returns the ID of the newest event in the tcpTrigger log, 0 if it's empty, or null if it can't be read.
         private static long? GetNewestRecordId()
         {
@@ -211,22 +267,31 @@ namespace tcpTrigger.GUI.Services
         // read.
         private static bool? WaitForReloadResult(long afterRecordId)
         {
+            using (EventRecord record = WaitForEvent(afterRecordId, ConfigurationAppliedEventId, ReloadFailedEventId, s_reloadResultWait))
+            {
+                return record == null ? (bool?)null : record.Id == ConfigurationAppliedEventId;
+            }
+        }
+
+        // Watches the event log for an event with either ID, written after afterRecordId. Returns the newest one, so
+        // a failure logged after a success wins, or null if neither appears within `wait` or the log can't be read.
+        private static EventRecord WaitForEvent(long afterRecordId, int firstId, int secondId, TimeSpan wait)
+        {
             string queryText = $"*[System[Provider[@Name='tcpTrigger'] and "
-                + $"(EventID={ConfigurationAppliedEventId} or EventID={ReloadFailedEventId}) and EventRecordID > {afterRecordId}]]";
+                + $"(EventID={firstId} or EventID={secondId}) and EventRecordID > {afterRecordId}]]";
 
             Stopwatch stopwatch = Stopwatch.StartNew();
-            while (stopwatch.Elapsed < s_reloadResultWait)
+            while (stopwatch.Elapsed < wait)
             {
                 try
                 {
-                    // Newest first, so a failure logged after the applied configuration wins.
                     EventLogQuery query = new EventLogQuery(LogName, PathType.LogName, queryText) { ReverseDirection = true };
                     using (EventLogReader reader = new EventLogReader(query))
-                    using (EventRecord record = reader.ReadEvent())
                     {
+                        EventRecord record = reader.ReadEvent();
                         if (record != null)
                         {
-                            return record.Id == ConfigurationAppliedEventId;
+                            return record;
                         }
                     }
                 }
@@ -234,7 +299,7 @@ namespace tcpTrigger.GUI.Services
                 {
                     return null;
                 }
-                Thread.Sleep(s_reloadCheckInterval);
+                Thread.Sleep(s_resultCheckInterval);
             }
             return null;
         }

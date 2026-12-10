@@ -369,6 +369,15 @@ namespace tcpTrigger.GUI.Views
             return _helper != null ? Task.Run(() => _helper.StopService()) : ElevatedServiceControl.StopAsync();
         }
 
+        // Has the service send a certificate test email, through the settings helper if there is one. Returns whether
+        // it was sent, and the message to show. Throws IOException if the helper stopped.
+        internal Task<(bool Sent, string Message)> SendTestEmailAsync(TestEmailFile test)
+        {
+            return _helper != null
+                ? Task.Run(() => _helper.SendTestEmail(test))
+                : Task.Run(() => TcpTriggerService.SendTestEmail(test));
+        }
+
         // Saves the configuration, then tells the service to reload it.
         private async Task<SaveOutcome> SaveAndReloadAsync()
         {

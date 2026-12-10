@@ -8,6 +8,15 @@ namespace tcpTrigger.GUI.Configuration
     {
         public const string FileName = "tcpTrigger.xml";
 
+        // A test email the GUI asks the service to send, in the same folder as the configuration. Must match
+        // ConfigPaths.TestEmailFileName in the service.
+        public const string TestEmailFileName = "tcpTrigger-test.xml";
+
+        // Where the test email file goes: next to the configuration the service loaded, which GetLoadPath finds the
+        // same way the service does.
+        public static string TestEmailPath =>
+            Path.Combine(Path.GetDirectoryName(GetLoadPath()), TestEmailFileName);
+
         // In the executable's directory. Used if it exists.
         public static string LocalPath =>
             Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FileName);

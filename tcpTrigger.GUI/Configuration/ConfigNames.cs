@@ -30,6 +30,9 @@
         public const string EmailAuthMethodClientSecret = "clientSecret";
         public const string EmailAuthMethodCertificate = "certificate";
 
+        // The root element of the test email file (ConfigPaths.TestEmailFileName). Must match the service.
+        public const string TestEmailRoot = "emailTest";
+
         // Format of dates, such as <clientSecretExpires> in email notifications.
         public const string DateFormat = "yyyy-MM-dd";
 

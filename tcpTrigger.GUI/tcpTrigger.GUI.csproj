@@ -90,6 +90,7 @@
     <Compile Include="Configuration\IgnoreRuleTransfer.cs" />
     <Compile Include="Configuration\PortListConversion.cs" />
     <Compile Include="Configuration\ServiceConfig.cs" />
+    <Compile Include="Configuration\TestEmailFile.cs" />
     <Compile Include="Interop\NativeMethods.cs" />
     <Compile Include="Interop\WindowInterop.cs" />
     <Compile Include="Models\DetectionEvent.cs" />

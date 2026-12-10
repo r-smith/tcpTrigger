@@ -10,21 +10,24 @@ namespace tcpTrigger.GUI.Services
 {
     // The elevated side of Settings. When the GUI can't change the configuration file itself, Settings starts an
     // elevated copy of this application with CommandLineArgs.SettingsHelper, which takes one UAC prompt. Settings then
-    // loads, saves, and starts and stops the service through it until Settings closes. The two talk over a named pipe that only
-    // the GUI process can use. SettingsHelperClient is the GUI's side.
+    // loads, saves, starts and stops the service, and sends certificate test emails through it until Settings closes.
+    // The two talk over a named pipe that only the GUI process can use. SettingsHelperClient is the GUI's side.
     internal static class SettingsHelper
     {
         // Requests, each one byte. Save is followed by the configuration file's contents: their length, then the bytes.
+        // SendTestEmail is followed by the test email (TestEmailFile.WriteTo).
         public const byte LoadRequest = 1;
         public const byte SaveRequest = 2;
         public const byte StartServiceRequest = 3;
         public const byte StopServiceRequest = 4;
+        public const byte SendTestEmailRequest = 5;
 
         // Replies, each one byte. A successful load is followed by the file's contents, and a failure by its reason.
         public const byte Succeeded = 0;
         public const byte NotFound = 1;      // Load: there's no configuration file yet.
         public const byte Failed = 2;
         public const byte ReloadFailed = 3;  // Save: saved, but the service couldn't apply it.
+        public const byte TestEmailFailed = 4;  // SendTestEmail: not sent. Followed by the message to show, as is a success.
 
         // The largest configuration file accepted. Far larger than any real one.
         public const int MaxConfigLength = 16 * 1024 * 1024;
@@ -79,6 +82,9 @@ namespace tcpTrigger.GUI.Services
                                     break;
                                 case StopServiceRequest:
                                     StopService(writer);
+                                    break;
+                                case SendTestEmailRequest:
+                                    SendTestEmail(reader, writer);
                                     break;
                                 default:
                                     return CommandLineArgs.ExitUnknownCommand;
@@ -172,6 +178,26 @@ namespace tcpTrigger.GUI.Services
             {
                 WriteFailed(writer, "Check the Windows event log for details.");
             }
+        }
+
+        // Has the service send the test email the GUI sent, then replies with the result and the message to show.
+        // The file always goes next to the configuration, so its destination never comes from the GUI.
+        private static void SendTestEmail(BinaryReader reader, BinaryWriter writer)
+        {
+            TestEmailFile test;
+            try
+            {
+                test = TestEmailFile.ReadFrom(reader);
+            }
+            catch (IOException ex) when (!(ex is EndOfStreamException))
+            {
+                WriteFailed(writer, ex.Message);
+                return;
+            }
+
+            (bool Sent, string Message) result = TcpTriggerService.SendTestEmail(test);
+            writer.Write(result.Sent ? Succeeded : TestEmailFailed);
+            writer.Write(result.Message ?? string.Empty);
         }
 
         private static void WriteFailed(BinaryWriter writer, string reason)

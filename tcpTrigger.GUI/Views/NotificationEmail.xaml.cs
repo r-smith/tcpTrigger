@@ -299,18 +299,9 @@ namespace tcpTrigger.GUI.Views
                 return;
             }
 
-            // Only the tcpTrigger service can read the certificate's private key, so the editor can't send a test with it.
-            bool isMicrosoft365 = GetSelectedSendMethod() == EmailSendMethod.Microsoft365;
-            if (isMicrosoft365 && GetSelectedAuthMethod() == EmailAuthMethod.Certificate)
-            {
-                window.ShowMessage(
-                    "Test email",
-                    $"With a certificate, only the tcpTrigger service can send email, since only it can read the certificate's private key.{Environment.NewLine}{Environment.NewLine}"
-                    + "To test it, save the settings, then trigger a detection. The result appears on the Status tab.");
-                return;
-            }
-
             // Read the form now. The send runs on a background thread, which can't read it.
+            bool isMicrosoft365 = GetSelectedSendMethod() == EmailSendMethod.Microsoft365;
+            bool useCertificate = isMicrosoft365 && GetSelectedAuthMethod() == EmailAuthMethod.Certificate;
             string server = Server.Text.Trim();
             EmailSecurity security = GetSelectedSecurity();
             string username = Username.Text;
@@ -318,6 +309,7 @@ namespace tcpTrigger.GUI.Views
             string tenantId = TenantId.Text.Trim();
             string clientId = ClientId.Text.Trim();
             string clientSecret = ClientSecret.Password;
+            string thumbprint = GetSelectedThumbprint();
             string acceptedBy = isMicrosoft365 ? "Microsoft 365" : "The mail server";
 
             // Keep the button's width while it shows the shorter "Sending..." text.
@@ -330,6 +322,13 @@ namespace tcpTrigger.GUI.Views
             {
                 using (MailMessage message = CreateTestMessage(isNamePoison))
                 {
+                    // Only the tcpTrigger service can read the certificate's private key, so it sends this test.
+                    if (useCertificate)
+                    {
+                        await SendCertificateTestAsync(window, message, tenantId, clientId, thumbprint);
+                        return;
+                    }
+
                     // Microsoft 365 doesn't report rejected recipients when sending.
                     List<string> rejected;
                     if (isMicrosoft365)
@@ -369,6 +368,35 @@ namespace tcpTrigger.GUI.Views
                 TestButton.Content = buttonContent;
                 TestButton.MinWidth = buttonMinWidth;
                 TestButton.IsEnabled = true;
+            }
+        }
+
+        // Has the tcpTrigger service send the test message with the certificate, then shows the result.
+        private static async Task SendCertificateTestAsync(
+            EditorWindow window, MailMessage message, string tenantId, string clientId, string thumbprint)
+        {
+            TestEmailFile test = new TestEmailFile
+            {
+                TenantId = tenantId,
+                ClientId = clientId,
+                CertificateThumbprint = thumbprint,
+                FromAddress = message.From.Address,
+                FromDisplayName = message.From.DisplayName,
+                Recipients = message.To.Select(address => address.Address).ToList(),
+                Subject = message.Subject,
+                Body = message.Body
+            };
+
+            (bool Sent, string Message) result = await SettingsWindow.Instance.SendTestEmailAsync(test);
+            if (result.Sent)
+            {
+                window.ShowMessage(
+                    "Test email sent",
+                    $"{result.Message}{Environment.NewLine}{Environment.NewLine}If it doesn't arrive, check the spam or junk folder.");
+            }
+            else
+            {
+                window.ShowMessage("Test email failed", result.Message, result.Message);
             }
         }
 
