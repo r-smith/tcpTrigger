@@ -142,6 +142,8 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("enabled", XmlConvert.ToString(log.IsEnabled));
             writer.WriteElementString("name", log.Name);
             writer.WriteElementString("path", log.Path);
+            writer.WriteElementString("maxSizeMB", XmlConvert.ToString(log.MaxSizeMB));
+            writer.WriteElementString("rotations", XmlConvert.ToString(log.Rotations));
             writer.WriteEndElement(); // End: notification
         }
 

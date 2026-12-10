@@ -107,6 +107,9 @@ namespace tcpTrigger.GUI.Configuration
                             IsEnabled = ReadBool(node, "enabled", false),
                             Name = ReadString(node, "name"),
                             Path = ReadString(node, "path"),
+                            // Values outside the allowed range are clamped to it, as the service does.
+                            MaxSizeMB = Math.Min(Math.Max(LogFileInput.MinSizeMB, ReadInt(node, "maxSizeMB", NotificationLogFile.DefaultMaxSizeMB)), LogFileInput.MaxSizeMBLimit),
+                            Rotations = Math.Min(Math.Max(LogFileInput.MinRotations, ReadInt(node, "rotations", NotificationLogFile.DefaultRotations)), LogFileInput.MaxRotations),
                         });
                         break;
                     case ConfigNames.NotificationTypeCommand:

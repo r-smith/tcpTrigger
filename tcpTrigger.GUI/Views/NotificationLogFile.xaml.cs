@@ -43,6 +43,17 @@ namespace tcpTrigger.GUI.Views
             EnabledState.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateSource();
             FriendlyName.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             Path.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+
+            // ValidateInputs has already checked that these are valid numbers.
+            Models.NotificationLogFile notification = (Models.NotificationLogFile)DataContext;
+            if (int.TryParse(MaxSizeMB.Text, out int maxSize))
+            {
+                notification.MaxSizeMB = maxSize;
+            }
+            if (int.TryParse(Rotations.Text, out int rotations))
+            {
+                notification.Rotations = rotations;
+            }
         }
 
         private void Browse_Click(object sender, RoutedEventArgs e)
@@ -126,6 +137,22 @@ namespace tcpTrigger.GUI.Views
             if (!PathInput.IsValidFilePath(Path.Text))
             {
                 return ValidationOutcome.Invalid("Please enter a valid path name.", Path);
+            }
+
+            if (!LogFileInput.IsValidMaxSize(MaxSizeMB.Text))
+            {
+                return ValidationOutcome.Invalid(
+                    $"Please enter the log file's maximum size, between {LogFileInput.MinSizeMB} and {LogFileInput.MaxSizeMBLimit} MB.{Environment.NewLine}{Environment.NewLine}"
+                    + $"The default is {Models.NotificationLogFile.DefaultMaxSizeMB} MB.",
+                    MaxSizeMB);
+            }
+
+            if (!LogFileInput.IsValidRotations(Rotations.Text))
+            {
+                return ValidationOutcome.Invalid(
+                    $"Please enter how many older copies to keep, between {LogFileInput.MinRotations} and {LogFileInput.MaxRotations}.{Environment.NewLine}{Environment.NewLine}"
+                    + $"The default is {Models.NotificationLogFile.DefaultRotations}.",
+                    Rotations);
             }
 
             return ValidationOutcome.ValidResult;
