@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -95,7 +96,12 @@ namespace tcpTrigger.GUI.Views
             int port = int.Parse(Port.Text.Trim());
             SyslogProtocol protocol = GetSelectedProtocol();
             int facility = (int)GetSelectedFacility();
-            string message = "{\"message\":\"This is a test message from tcpTrigger.\"}";
+
+            // The time makes each test message unique, so a syslog server that folds repeated messages into one
+            // still shows every test.
+            DateTime timestamp = DateTime.Now;
+            string time = timestamp.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture);
+            string message = $"{{\"time\":\"{time}\",\"message\":\"This is a test message from tcpTrigger.\"}}";
 
             // Keep the button's width while it shows the shorter "Sending..." text.
             object buttonContent = TestButton.Content;
@@ -108,13 +114,13 @@ namespace tcpTrigger.GUI.Views
                 switch (protocol)
                 {
                     case SyslogProtocol.Tcp:
-                        await Task.Run(() => SyslogSender.SendTcp(server, port, facility, "test", DateTime.Now, message));
+                        await Task.Run(() => SyslogSender.SendTcp(server, port, facility, "test", timestamp, message));
                         break;
                     case SyslogProtocol.Tls:
-                        await Task.Run(() => SyslogSender.SendTls(server, port, facility, "test", DateTime.Now, message));
+                        await Task.Run(() => SyslogSender.SendTls(server, port, facility, "test", timestamp, message));
                         break;
                     default:
-                        await Task.Run(() => SyslogSender.SendUdp(server, port, facility, "test", DateTime.Now, message));
+                        await Task.Run(() => SyslogSender.SendUdp(server, port, facility, "test", timestamp, message));
                         break;
                 }
                 window.ShowMessage(
