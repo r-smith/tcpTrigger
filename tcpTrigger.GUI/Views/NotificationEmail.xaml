@@ -302,7 +302,7 @@
                     <!-- Microsoft 365 requirements -->
                     <ContentControl Style="{StaticResource InfoBox}"
                                     Margin="0,16,0,0"
-                                    Content="The From address must be a mailbox in this tenant. The app registration needs the Mail.Send application permission, with admin consent."/>
+                                    Content="The From address must be a mailbox in this tenant, and the app registration must be allowed to send from it. Microsoft Graph's Mail.Send application permission, with admin consent, allows sending from any mailbox. To allow only this mailbox, use an Exchange Online RBAC for Applications role assignment instead."/>
                 </StackPanel>
             </StackPanel>
 
