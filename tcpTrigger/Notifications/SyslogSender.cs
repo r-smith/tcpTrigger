@@ -89,6 +89,9 @@ namespace tcpTrigger
         // How long to wait to connect and to send over TCP and TLS.
         private const int TcpTimeoutMilliseconds = 3000;
 
+        // How long to wait for the server to close its end of a TCP or TLS connection.
+        private const int CloseTimeoutMilliseconds = 1000;
+
         // For TCP and TLS. Null for UDP.
         private readonly TcpClient _tcpClient;
         private readonly Stream _stream;
@@ -191,9 +194,59 @@ namespace tcpTrigger
 
         public void Dispose()
         {
+            if (_tcpClient != null)
+            {
+                CloseGracefully();
+            }
             _stream?.Dispose();
             _tcpClient?.Close();
             _udpClient?.Close();
+        }
+
+        // Tells the server the connection is ending, so it reads every message before closing. Over TLS, sends TLS's
+        // close message first. Then reads and discards what the server sent, such as a TLS session ticket, until the
+        // server closes its end. Closing with unread data resets the connection, and a reset can make the server lose
+        // messages it hasn't read yet.
+        private void CloseGracefully()
+        {
+            Socket socket = _tcpClient.Client;
+
+            // Each step has its own try, so a failed TLS close message doesn't skip ending the connection normally.
+            if (_stream is SslStream sslStream)
+            {
+                try
+                {
+                    sslStream.ShutdownAsync().Wait(TcpTimeoutMilliseconds);
+                }
+                catch
+                {
+                    // TLS's close message couldn't be sent. The connection still ends normally below.
+                }
+            }
+
+            try
+            {
+                socket.Shutdown(SocketShutdown.Send);
+            }
+            catch
+            {
+                // The connection is already broken. Dispose closes it.
+                return;
+            }
+
+            try
+            {
+                socket.ReceiveTimeout = CloseTimeoutMilliseconds;
+                byte[] buffer = new byte[4096];
+                while (socket.Receive(buffer) > 0)
+                {
+                    // Discard it.
+                }
+            }
+            catch
+            {
+                // The server didn't close its end in time, or the connection broke. Dispose closes it either way.
+            }
         }
 
         // Connects the client to the server, waiting at most TcpTimeoutMilliseconds. Also sets the client's send and
