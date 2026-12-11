@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using tcpTrigger.GUI.Models;
 using tcpTrigger.GUI.Services;
@@ -70,25 +71,42 @@ namespace tcpTrigger.GUI.Views
             AutomationProperties.SetHelpText(ServiceList, s_serviceFormatHelp);
         }
 
-        // Shows this computer's addresses under the destination box. Hidden if none are found.
+        // Fills the local IP address link's menu with this computer's addresses. The link is hidden if none are found.
         private void ShowLocalAddresses()
         {
             List<string> addresses = LocalAddresses.GetAll();
+            ContextMenu menu = LocalAddressLink.ContextMenu;
             foreach (string address in addresses)
             {
-                Button button = new Button
-                {
-                    Content = address,
-                    Style = (Style)FindResource("VariableButton")
-                };
-                button.Click += (sender, e) => AddDestination(address);
-                LocalAddressButtons.Children.Add(button);
+                MenuItem item = new MenuItem { Header = address };
+                item.Click += (sender, e) => AddDestination(address);
+                menu.Items.Add(item);
             }
 
             if (addresses.Count == 0)
             {
-                LocalAddressButtons.Visibility = Visibility.Collapsed;
+                LocalAddressLink.Visibility = Visibility.Collapsed;
             }
+        }
+
+        // Opens the menu of this computer's addresses below the link.
+        private void LocalAddressLink_Click(object sender, RoutedEventArgs e)
+        {
+            ContextMenu menu = LocalAddressLink.ContextMenu;
+            menu.PlacementTarget = LocalAddressLink;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+
+        // While the menu is open, the link ignores clicks, so clicking it again just closes the menu.
+        private void LocalAddressMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            LocalAddressLink.IsHitTestVisible = false;
+        }
+
+        private void LocalAddressMenu_Closed(object sender, RoutedEventArgs e)
+        {
+            LocalAddressLink.IsHitTestVisible = true;
         }
 
         // Adds an address to the end of the destination box after a comma, unless it's already listed.

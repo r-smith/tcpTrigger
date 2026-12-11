@@ -152,17 +152,29 @@
                           Margin="-4,0,0,0"
                           Checked="LimitDestinations_Checked"/>
             <StackPanel Visibility="{Binding IsChecked, ElementName=LimitDestinations, Converter={StaticResource TrueToVisible}}">
-                <TextBlock Text="Only needed when this computer has more than one IP address."
-                           Style="{StaticResource HintText}"
-                           Margin="0,6,0,6"/>
+                <!-- Hint, and a link to this computer's addresses on the same line -->
+                <DockPanel Margin="0,6,0,6">
+                    <!-- Its menu lists this computer's addresses. Picking one adds it to the box. Filled in by code. -->
+                    <Button x:Name="LocalAddressLink"
+                            DockPanel.Dock="Right"
+                            Content="Local IP addresses"
+                            Style="{StaticResource LinkButton}"
+                            Click="LocalAddressLink_Click"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center">
+                        <Button.ContextMenu>
+                            <ContextMenu Opened="LocalAddressMenu_Opened" Closed="LocalAddressMenu_Closed"/>
+                        </Button.ContextMenu>
+                    </Button>
+                    <TextBlock Text="Only needed when this computer has more than one IP address."
+                               Style="{StaticResource HintText}"
+                               Margin="0"
+                               VerticalAlignment="Center"/>
+                </DockPanel>
                 <!-- One line, with the addresses separated by commas -->
                 <TextBox x:Name="DestinationList"
                          AutomationProperties.Name="Destination IP addresses"
                          DataObject.Pasting="DestinationList_Pasting"/>
-                <!-- This computer's addresses. Clicking one adds it to the box. Filled in by code. -->
-                <WrapPanel x:Name="LocalAddressButtons" Margin="0,8,0,0">
-                    <TextBlock Text="This computer:" Style="{StaticResource HintText}" Margin="0,0,8,4"/>
-                </WrapPanel>
             </StackPanel>
         </StackPanel>
     </Grid>
