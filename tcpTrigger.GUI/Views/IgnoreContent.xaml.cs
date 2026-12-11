@@ -99,7 +99,11 @@ namespace tcpTrigger.GUI.Views
         private void SetNotes(string notes)
         {
             _notes = notes;
-            NotesLink.ToolTip = notes.Length > 0 ? notes : null;
+            NotesLink.ToolTip = null;
+            if (notes.Length > 0)
+            {
+                NotesLink.ToolTip = new ToolTip { Content = notes, Style = (Style)FindResource("NotesToolTip") };
+            }
         }
 
         private void NotesLink_Click(object sender, RoutedEventArgs e)

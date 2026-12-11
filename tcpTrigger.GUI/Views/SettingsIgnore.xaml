@@ -13,6 +13,23 @@
         <convert:ListPreviewConverter x:Key="ServicesPreview" MaxItems="6" AnyText="Any destination" AnyTextWithDestinations="Any port"/>
         <convert:ListPreviewConverter x:Key="DestinationsPreview" MaxItems="3" HideAny="True"/>
 
+        <!-- Beside a rule's name when the rule has notes, in either view. Its tooltip shows the notes. -->
+        <Style x:Key="NotesGlyph" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Text" Value="&#xE70B;"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{StaticResource SettingsList.More.Foreground}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="AutomationProperties.Name" Value="Notes"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="100"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="60000"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Notes}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- A rule's row: its background and border, in either view -->
         <Style x:Key="RuleRow" TargetType="{x:Type Border}">
             <Setter Property="Focusable" Value="True"/>
@@ -91,6 +108,12 @@
                                    TextTrimming="CharacterEllipsis"
                                    Margin="0,0,0,4"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <!-- Notes glyph -->
+                            <TextBlock Style="{StaticResource NotesGlyph}" Margin="10,0,0,4">
+                                <TextBlock.ToolTip>
+                                    <ToolTip Style="{StaticResource NotesToolTip}" Content="{Binding Notes}"/>
+                                </TextBlock.ToolTip>
+                            </TextBlock>
                             <!-- Disabled badge -->
                             <ContentControl x:Name="DisabledTag"
                                             Style="{StaticResource DisabledBadge}"
@@ -201,6 +224,12 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <!-- Notes glyph -->
+                            <TextBlock Style="{StaticResource NotesGlyph}" Margin="10,0,0,0">
+                                <TextBlock.ToolTip>
+                                    <ToolTip Style="{StaticResource NotesToolTip}" Content="{Binding Notes}"/>
+                                </TextBlock.ToolTip>
+                            </TextBlock>
                             <!-- Disabled badge -->
                             <ContentControl Style="{StaticResource DisabledBadge}"
                                             Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"

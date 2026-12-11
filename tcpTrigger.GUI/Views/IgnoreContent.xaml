@@ -157,6 +157,8 @@
                         Content="Notes"
                         Style="{StaticResource LinkButton}"
                         FocusVisualStyle="{StaticResource ButtonFocusVisual}"
+                        ToolTipService.ShowDuration="60000"
+                        ToolTipService.InitialShowDelay="500"
                         Click="NotesLink_Click"
                         Margin="12,0,0,0"
                         HorizontalAlignment="Right"

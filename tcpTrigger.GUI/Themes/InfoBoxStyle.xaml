@@ -125,4 +125,18 @@
     <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource HelpToolTip}">
         <Setter Property="Padding" Value="8,6"/>
     </Style>
+
+    <!-- An ignore rule's notes. Set Content to the notes. The text wraps, so a long note doesn't stretch across the
+         screen. -->
+    <Style x:Key="NotesToolTip" TargetType="{x:Type ToolTip}" BasedOn="{StaticResource HelpToolTip}">
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}"
+                               TextWrapping="Wrap"
+                               MaxWidth="400"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>
