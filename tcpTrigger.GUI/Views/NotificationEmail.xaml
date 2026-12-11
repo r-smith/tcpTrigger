@@ -270,6 +270,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -280,23 +281,29 @@
                                       Grid.Column="1"
                                       Padding="10,8.5"
                                       SelectionChanged="CertificateList_SelectionChanged"/>
-                            <StackPanel Grid.Row="1"
-                                        Grid.Column="1"
-                                        Orientation="Horizontal">
-                                <TextBlock Text="Certificates in Local Computer &gt; Personal that have a private key"
-                                           Style="{StaticResource HintText}"/>
+                            <StackPanel Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
                                 <Button Content="Refresh"
                                         Style="{StaticResource LinkButton}"
                                         Click="RefreshCertificates_Click"
-                                        Margin="12,5,0,0"
-                                        VerticalAlignment="Center"/>
+                                        Margin="12,0,0,0"/>
+                                <Button Content="Create"
+                                        Style="{StaticResource LinkButton}"
+                                        Click="CreateCertificate_Click"
+                                        Margin="12,0,0,0"/>
                             </StackPanel>
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="1"
+                                       Grid.ColumnSpan="2"
+                                       Text="Certificates in Local Computer &gt; Personal that have a private key"
+                                       Style="{StaticResource HintText}"/>
                         </Grid>
 
                         <!-- Certificate setup -->
                         <ContentControl Style="{StaticResource InfoBox}"
                                         Margin="0,16,0,0"
-                                        Content="Upload the certificate to the app registration's Certificates &amp; secrets. Then give NT SERVICE\tcpTrigger Read access to its private key: in certlm.msc, right-click the certificate, then select All Tasks &gt; Manage Private Keys."/>
+                                        Content="Upload the certificate to the app registration's Certificates &amp; secrets. For a certificate that wasn't made with Create, also give NT SERVICE\tcpTrigger Read access to its private key: in certlm.msc, right-click the certificate, then select All Tasks &gt; Manage Private Keys."/>
                     </StackPanel>
 
                     <!-- Microsoft 365 requirements -->

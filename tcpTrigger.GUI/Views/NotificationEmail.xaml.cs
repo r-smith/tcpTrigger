@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Mail;
 using System.Security.Cryptography;
@@ -11,8 +12,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using tcpTrigger.GUI.Configuration;
 using tcpTrigger.GUI.Models;
+using tcpTrigger.GUI.Services;
 using tcpTrigger.GUI.Validation;
 using tcpTrigger.GUI.Views.Controls;
+using tcpTrigger.GUI.Views.Dialogs;
 
 namespace tcpTrigger.GUI.Views
 {
@@ -259,6 +262,73 @@ namespace tcpTrigger.GUI.Views
         private void RefreshCertificates_Click(object sender, RoutedEventArgs e)
         {
             LoadCertificates(GetSelectedThumbprint());
+        }
+
+        private void CreateCertificate_Click(object sender, RoutedEventArgs e)
+        {
+            EditorWindow window = (EditorWindow)Window.GetWindow(this);
+            DialogCreateCertificate dialog = new DialogCreateCertificate();
+            dialog.CancelClick += (s, args) => window.CloseOverlay();
+            dialog.CreateClick += async (s, args) => await CreateCertificateAsync(window, dialog);
+            window.ShowOverlay(dialog);
+        }
+
+        // Creates the certificate from the dialog's fields, saves its .cer as this user, then selects it and says
+        // what's left to do. If it isn't created, the dialog stays open with the reason, or without one if the UAC
+        // prompt was declined.
+        private async Task CreateCertificateAsync(EditorWindow window, DialogCreateCertificate dialog)
+        {
+            string name = dialog.NameText;
+            string cerPath = dialog.PathText;
+            string serialNumber = CertificateCreator.NewSerialNumber();
+
+            dialog.SetBusy(true);
+            (bool Created, string Error) result =
+                await SettingsWindow.Instance.CreateCertificateAsync(name, dialog.Years, serialNumber);
+            dialog.SetBusy(false);
+            if (!result.Created)
+            {
+                if (result.Error != null)
+                {
+                    dialog.ShowError(result.Error);
+                }
+                return;
+            }
+
+            // The certificate exists now, so the dialog closes whether or not the .cer can be saved.
+            window.CloseOverlay();
+            string thumbprint = null;
+            string saveError = null;
+            try
+            {
+                using (X509Certificate2 certificate = CertificateCreator.FindBySerialNumber(serialNumber))
+                {
+                    thumbprint = certificate.Thumbprint;
+                    File.WriteAllBytes(cerPath, certificate.Export(X509ContentType.Cert));
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException
+                || ex is InvalidOperationException || ex is CryptographicException)
+            {
+                saveError = ex.Message;
+            }
+
+            LoadCertificates(thumbprint ?? GetSelectedThumbprint());
+            if (saveError != null)
+            {
+                window.ShowMessage(
+                    "Certificate created",
+                    $"{name} was created, but its .cer file couldn't be saved.{Environment.NewLine}{Environment.NewLine}"
+                    + $"{saveError}{Environment.NewLine}{Environment.NewLine}"
+                    + "To get the .cer, export the certificate from certlm.msc without its private key.");
+                return;
+            }
+            window.ShowMessage(
+                "Certificate created",
+                $"{name} is selected, and the tcpTrigger service can read its private key.{Environment.NewLine}{Environment.NewLine}"
+                + $"Next, upload the .cer file to your app registration's Certificates & secrets:{Environment.NewLine}{Environment.NewLine}"
+                + cerPath,
+                cerPath);
         }
 
         // Shows the selected certificate's thumbprint in the list's tooltip, so it can be seen while the list is

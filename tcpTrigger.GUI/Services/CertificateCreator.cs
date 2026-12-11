@@ -118,6 +118,24 @@ namespace tcpTrigger.GUI.Services
             }
         }
 
+        // Returns the certificate created with `serialNumber`, from Local Computer > Personal. Reading it there doesn't
+        // need administrator rights. Throws InvalidOperationException if it isn't there.
+        public static X509Certificate2 FindBySerialNumber(string serialNumber)
+        {
+            using (X509Store store = new X509Store(StoreName.My, StoreLocation.LocalMachine))
+            {
+                store.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
+                X509Certificate2Collection found =
+                    store.Certificates.Find(X509FindType.FindBySerialNumber, serialNumber, false);
+                if (found.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        "The new certificate wasn't found in Local Computer > Personal.");
+                }
+                return found[0];
+            }
+        }
+
         // Returns the arguments for an elevated copy that creates the certificate. The name is base64-encoded, so
         // spaces and quotes in it survive the command line.
         public static string BuildArguments(string name, int years, string serialNumber)

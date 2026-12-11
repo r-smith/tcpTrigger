@@ -138,6 +138,9 @@
     <Compile Include="Views\Controls\SecretBox.xaml.cs">
       <DependentUpon>SecretBox.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\Dialogs\DialogCreateCertificate.xaml.cs">
+      <DependentUpon>DialogCreateCertificate.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\Dialogs\DialogMessage.xaml.cs">
       <DependentUpon>DialogMessage.xaml</DependentUpon>
     </Compile>
@@ -305,6 +308,10 @@
     <Page Include="Themes\WindowChrome.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Dialogs\DialogCreateCertificate.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\Dialogs\DialogMessage.xaml">
       <SubType>Designer</SubType>

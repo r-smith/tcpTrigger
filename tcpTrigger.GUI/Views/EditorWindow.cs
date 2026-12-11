@@ -13,8 +13,9 @@ namespace tcpTrigger.GUI.Views
     // Show these windows with ShowDialog().
     //
     // Provides the shared title bar behavior (dark title bar, drag to move, no minimize
-    // or maximize) and the in-window overlay used for validation errors, messages, and
-    // delete confirmation. Derived windows must contain a UserControl named "DialogOverlay".
+    // or maximize) and the in-window overlay used for validation errors, messages, delete
+    // confirmation, and other dialogs. Derived windows must contain a UserControl named
+    // "DialogOverlay".
     public class EditorWindow : Window
     {
         // True when the user confirmed deleting the rule being edited.
@@ -77,13 +78,14 @@ namespace tcpTrigger.GUI.Views
             ShowOverlay(dialog);
         }
 
-        private void ShowOverlay(UserControl dialog)
+        // Shows a dialog in the overlay. Close it with CloseOverlay.
+        internal void ShowOverlay(UserControl dialog)
         {
             Overlay.Content = dialog;
             Overlay.Visibility = Visibility.Visible;
         }
 
-        private void CloseOverlay()
+        internal void CloseOverlay()
         {
             Overlay.Content = null;
             Overlay.Visibility = Visibility.Collapsed;
