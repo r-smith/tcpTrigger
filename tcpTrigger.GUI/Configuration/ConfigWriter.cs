@@ -317,6 +317,10 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteElementString("name", rule.Name);
             writer.WriteElementString("created", ToIso8601(rule.Created));
             writer.WriteElementString("modified", ToIso8601(rule.Modified));
+            if (!string.IsNullOrEmpty(rule.Notes))
+            {
+                writer.WriteElementString("notes", rule.Notes);
+            }
 
             writer.WriteStartElement("sourceList");
             foreach (string source in rule.Sources)

@@ -31,6 +31,19 @@ namespace tcpTrigger.GUI.Models
             }
         }
 
+        // Why the rule exists, who made it, and how to tell whether it's still needed. Can be several lines.
+        // Empty if the rule has no notes.
+        private string _notes = "";
+        public string Notes
+        {
+            get { return _notes; }
+            set
+            {
+                _notes = value;
+                OnPropertyChanged();
+            }
+        }
+
         // True for a rule added by importing, until settings are saved. It isn't saved to the configuration.
         private bool _isImported;
         public bool IsImported
