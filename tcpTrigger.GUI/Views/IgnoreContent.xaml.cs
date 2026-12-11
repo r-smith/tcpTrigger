@@ -42,7 +42,7 @@ namespace tcpTrigger.GUI.Views
             if (rule.Destinations.Count > 0 && rule.Destinations[0] != "any")
             {
                 LimitDestinations.IsChecked = true;
-                DestinationList.Text = string.Join(Environment.NewLine, rule.Destinations);
+                DestinationList.Text = string.Join(", ", rule.Destinations);
             }
 
             if (rule.Services.Count > 0 && rule.Services[0] == "any")
@@ -91,8 +91,7 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // Adds an address to the end of the destination box on its own line, unless it's
-        // already listed.
+        // Adds an address to the end of the destination box after a comma, unless it's already listed.
         private void AddDestination(string address)
         {
             DestinationList.Focus();
@@ -101,11 +100,37 @@ namespace tcpTrigger.GUI.Views
                 return;
             }
 
+            // Replace any trailing spaces, so the address always follows a single ", ".
             string text = DestinationList.Text;
-            bool needsNewLine = text.Length > 0 && text[text.Length - 1] != '\n';
-            DestinationList.CaretIndex = text.Length;
-            DestinationList.SelectedText = (needsNewLine ? Environment.NewLine : "") + address;
+            string trimmed = text.TrimEnd();
+            string separator = "";
+            if (trimmed.Length > 0)
+            {
+                separator = trimmed.EndsWith(",") ? " " : ", ";
+            }
+            DestinationList.Select(trimmed.Length, text.Length - trimmed.Length);
+            DestinationList.SelectedText = separator + address;
             DestinationList.CaretIndex = DestinationList.Text.Length;
+        }
+
+        // A one-line box keeps only the first line of pasted text, so join pasted lines with commas instead.
+        private void DestinationList_Pasting(object sender, DataObjectPastingEventArgs e)
+        {
+            string text = e.SourceDataObject.GetData(DataFormats.UnicodeText, true) as string;
+            if (text == null)
+            {
+                return;
+            }
+
+            string[] lines = text.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            if (lines.Length < 2)
+            {
+                return;
+            }
+
+            DataObject data = new DataObject();
+            data.SetText(string.Join(", ", lines));
+            e.DataObject = data;
         }
 
         // Start with the name textbox selected.

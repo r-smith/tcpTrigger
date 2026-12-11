@@ -155,10 +155,10 @@
                 <TextBlock Text="Only needed when this computer has more than one IP address."
                            Style="{StaticResource HintText}"
                            Margin="0,6,0,6"/>
+                <!-- One line, with the addresses separated by commas -->
                 <TextBox x:Name="DestinationList"
-                         Height="60"
                          AutomationProperties.Name="Destination IP addresses"
-                         Style="{StaticResource ListInput}"/>
+                         DataObject.Pasting="DestinationList_Pasting"/>
                 <!-- This computer's addresses. Clicking one adds it to the box. Filled in by code. -->
                 <WrapPanel x:Name="LocalAddressButtons" Margin="0,8,0,0">
                     <TextBlock Text="This computer:" Style="{StaticResource HintText}" Margin="0,0,8,4"/>
