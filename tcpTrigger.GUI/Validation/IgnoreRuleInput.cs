@@ -9,16 +9,18 @@ using tcpTrigger.GUI.Models;
 namespace tcpTrigger.GUI.Validation
 {
     // Parsing and validation for the lists of an ignore rule: source IP addresses, destination
-    // IP addresses, and services (ports and protocols). Each list is entered one entry per line.
+    // IP addresses, and services (ports and protocols). Each list is entered one entry per line,
+    // or separated by commas.
     internal static class IgnoreRuleInput
     {
-        // Splits the text into lines, normalizes each entry, and removes blank lines and duplicates.
-        public static List<string> ParseLines(string text)
+        // Splits the text into entries at line breaks and commas, normalizes each entry, and removes blank entries and
+        // duplicates.
+        public static List<string> ParseEntries(string text)
         {
             return text
-                .Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => NormalizeLine(line))
-                .Where(line => line.Length > 0)
+                .Split(new[] { "\r\n", "\r", "\n", "," }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(entry => NormalizeEntry(entry))
+                .Where(entry => entry.Length > 0)
                 .Distinct()
                 .ToList();
         }
@@ -38,13 +40,13 @@ namespace tcpTrigger.GUI.Validation
         // Returns the first entry that isn't a valid IP address, or null if every entry is valid.
         public static string GetFirstInvalidAddress(string text)
         {
-            return ParseLines(text).FirstOrDefault(address => !IsValidAddress(address));
+            return ParseEntries(text).FirstOrDefault(address => !IsValidAddress(address));
         }
 
         // Returns the first entry that isn't a valid port or protocol, or null if every entry is valid.
         public static string GetFirstInvalidService(string text)
         {
-            return ParseLines(text).FirstOrDefault(service => !IsValidService(service));
+            return ParseEntries(text).FirstOrDefault(service => !IsValidService(service));
         }
 
         // Returns true if the rule's sources, destinations, and ports are all valid.
@@ -61,7 +63,7 @@ namespace tcpTrigger.GUI.Validation
         {
             return list != null
                 && list.Count > 0
-                && (IsAny(list) || list.All(entry => isValid(NormalizeLine(entry))));
+                && (IsAny(list) || list.All(entry => isValid(NormalizeEntry(entry))));
         }
 
         private static bool IsAny(List<string> list)
@@ -70,9 +72,9 @@ namespace tcpTrigger.GUI.Validation
         }
 
         // Lowercase, trim, and remove whitespace around a range's '-' or a CIDR's '/'.
-        private static string NormalizeLine(string line)
+        private static string NormalizeEntry(string entry)
         {
-            return Regex.Replace(line, @"\s*([-/])\s*", "$1").ToLowerInvariant().Trim();
+            return Regex.Replace(entry, @"\s*([-/])\s*", "$1").ToLowerInvariant().Trim();
         }
 
         private static bool IsValidAddress(string ip)

@@ -96,7 +96,7 @@ namespace tcpTrigger.GUI.Views
         private void AddDestination(string address)
         {
             DestinationList.Focus();
-            if (IgnoreRuleInput.ParseLines(DestinationList.Text).Contains(address))
+            if (IgnoreRuleInput.ParseEntries(DestinationList.Text).Contains(address))
             {
                 return;
             }
@@ -135,12 +135,12 @@ namespace tcpTrigger.GUI.Views
             }
             else
             {
-                _selectedIgnoreRule.Sources = IgnoreRuleInput.SortAddresses(IgnoreRuleInput.ParseLines(SourceList.Text));
+                _selectedIgnoreRule.Sources = IgnoreRuleInput.SortAddresses(IgnoreRuleInput.ParseEntries(SourceList.Text));
             }
 
             if (LimitDestinations.IsChecked == true)
             {
-                _selectedIgnoreRule.Destinations = IgnoreRuleInput.SortAddresses(IgnoreRuleInput.ParseLines(DestinationList.Text));
+                _selectedIgnoreRule.Destinations = IgnoreRuleInput.SortAddresses(IgnoreRuleInput.ParseEntries(DestinationList.Text));
             }
             else
             {
@@ -153,7 +153,7 @@ namespace tcpTrigger.GUI.Views
             }
             else
             {
-                _selectedIgnoreRule.Services = IgnoreRuleInput.SortServices(IgnoreRuleInput.ParseLines(ServiceList.Text));
+                _selectedIgnoreRule.Services = IgnoreRuleInput.SortServices(IgnoreRuleInput.ParseEntries(ServiceList.Text));
             }
         }
 
@@ -212,13 +212,13 @@ namespace tcpTrigger.GUI.Views
         private static readonly string s_paragraph = Environment.NewLine + Environment.NewLine;
 
         private static readonly string s_addressFormatHelp =
-            "Enter one per line, as:" + Environment.NewLine
+            "Enter one per line, or separate them with commas, as:" + Environment.NewLine
             + "- A single IP address, such as 192.168.0.1 or fe80::1" + Environment.NewLine
             + "- An IPv4 range, such as 192.168.0.1-100" + Environment.NewLine
             + "- CIDR notation, such as 192.168.0.0/24 or fd00::/8";
 
         private static readonly string s_serviceFormatHelp =
-            "Enter one per line, as:" + Environment.NewLine
+            "Enter one per line, or separate them with commas, as:" + Environment.NewLine
             + "- A protocol: tcp, icmp, or udp" + Environment.NewLine
             + "- Name poisoning: namepoison" + Environment.NewLine
             + "- A TCP port, such as 443" + Environment.NewLine

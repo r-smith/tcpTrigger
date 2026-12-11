@@ -21,7 +21,7 @@
             <Setter Property="Padding" Value="6,8"/>
             <Setter Property="FontFamily" Value="Consolas"/>
         </Style>
-        <!-- A multi-line box for one of the rule's lists, entered one entry per line -->
+        <!-- A multi-line box for one of the rule's lists, entered one entry per line or separated by commas -->
         <Style x:Key="ListInput" TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="Padding" Value="0,5,3,0"/>
