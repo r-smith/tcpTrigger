@@ -144,6 +144,9 @@
     <Compile Include="Views\Dialogs\DialogMessage.xaml.cs">
       <DependentUpon>DialogMessage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\Dialogs\DialogRuleNotes.xaml.cs">
+      <DependentUpon>DialogRuleNotes.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\Dialogs\DialogStartService.xaml.cs">
       <DependentUpon>DialogStartService.xaml</DependentUpon>
     </Compile>
@@ -318,6 +321,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\Dialogs\DialogRuleDelete.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Dialogs\DialogRuleNotes.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

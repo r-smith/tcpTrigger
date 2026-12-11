@@ -8,12 +8,16 @@ using System.Windows.Threading;
 using tcpTrigger.GUI.Models;
 using tcpTrigger.GUI.Services;
 using tcpTrigger.GUI.Validation;
+using tcpTrigger.GUI.Views.Dialogs;
 
 namespace tcpTrigger.GUI.Views
 {
     public partial class IgnoreContent : UserControl
     {
         private readonly IgnoreRule _selectedIgnoreRule;
+
+        // The notes as edited in the notes dialog. They're saved to the rule with the rest of its inputs.
+        private string _notes;
 
         // For creating a new rule.
         public IgnoreContent()
@@ -22,6 +26,7 @@ namespace tcpTrigger.GUI.Views
 
             _selectedIgnoreRule = new IgnoreRule { IsEnabled = true };
             DataContext = _selectedIgnoreRule;
+            SetNotes(_selectedIgnoreRule.Notes);
             ShowFormatHelp();
             ShowLocalAddresses();
         }
@@ -57,6 +62,7 @@ namespace tcpTrigger.GUI.Views
 
             _selectedIgnoreRule = rule;
             DataContext = _selectedIgnoreRule;
+            SetNotes(rule.Notes);
             ShowFormatHelp();
             ShowLocalAddresses();
         }
@@ -87,6 +93,26 @@ namespace tcpTrigger.GUI.Views
             {
                 LocalAddressLink.Visibility = Visibility.Collapsed;
             }
+        }
+
+        // Keeps the notes, and shows them in the notes link's tooltip.
+        private void SetNotes(string notes)
+        {
+            _notes = notes;
+            NotesLink.ToolTip = notes.Length > 0 ? notes : null;
+        }
+
+        private void NotesLink_Click(object sender, RoutedEventArgs e)
+        {
+            EditorWindow window = (EditorWindow)Window.GetWindow(this);
+            DialogRuleNotes dialog = new DialogRuleNotes(_notes);
+            dialog.CancelClick += (s, args) => window.CloseOverlay();
+            dialog.OkClick += (s, args) =>
+            {
+                SetNotes(IgnoreRuleInput.CleanNotes(dialog.Notes));
+                window.CloseOverlay();
+            };
+            window.ShowOverlay(dialog);
         }
 
         // Opens the menu of this computer's addresses below the link.
@@ -171,6 +197,7 @@ namespace tcpTrigger.GUI.Views
             EnabledState.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateSource();
 
             _selectedIgnoreRule.Modified = DateTime.Now;
+            _selectedIgnoreRule.Notes = _notes;
 
             if (MatchAnySource.IsSelected)
             {

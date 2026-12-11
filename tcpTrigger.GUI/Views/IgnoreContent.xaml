@@ -145,12 +145,23 @@
 
         <!-- Destination addresses, behind a link -->
         <StackPanel Grid.Row="3" Margin="0,14,0,22">
-            <ToggleButton x:Name="LimitDestinations"
-                          Content="Limit to specific destination IP addresses"
-                          Style="{StaticResource LinkToggleButton}"
-                          HorizontalAlignment="Left"
-                          Margin="-4,0,0,0"
-                          Checked="LimitDestinations_Checked"/>
+            <!-- The destinations link, and the notes link on the same line -->
+            <DockPanel>
+                <ToggleButton x:Name="LimitDestinations"
+                              DockPanel.Dock="Left"
+                              Content="Limit to specific destination IP addresses"
+                              Style="{StaticResource LinkToggleButton}"
+                              Margin="-4,0,0,0"
+                              Checked="LimitDestinations_Checked"/>
+                <Button x:Name="NotesLink"
+                        Content="Notes"
+                        Style="{StaticResource LinkButton}"
+                        FocusVisualStyle="{StaticResource ButtonFocusVisual}"
+                        Click="NotesLink_Click"
+                        Margin="12,0,0,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"/>
+            </DockPanel>
             <StackPanel Visibility="{Binding IsChecked, ElementName=LimitDestinations, Converter={StaticResource TrueToVisible}}">
                 <!-- Hint, and a link to this computer's addresses on the same line -->
                 <DockPanel Margin="0,6,0,6">
