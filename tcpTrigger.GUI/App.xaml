@@ -7,6 +7,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Colors.xaml"/>
+                <ResourceDictionary Source="Themes/TextBlockStyle.xaml"/>
                 <ResourceDictionary Source="Themes/WindowChrome.xaml"/>
                 <ResourceDictionary Source="Themes/Icons.xaml"/>
                 <ResourceDictionary Source="Themes/BadgeStyle.xaml"/>
@@ -21,7 +22,6 @@
                 <ResourceDictionary Source="Themes/ScrollBarStyle.xaml"/>
                 <ResourceDictionary Source="Themes/ScrollViewerStyle.xaml"/>
                 <ResourceDictionary Source="Themes/TabControlStyle.xaml"/>
-                <ResourceDictionary Source="Themes/TextBlockStyle.xaml"/>
                 <ResourceDictionary Source="Themes/TextBoxStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

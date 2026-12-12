@@ -47,7 +47,7 @@
                 <CheckBox x:Name="EnabledState"
                           Grid.Column="2"
                           IsChecked="{Binding IsEnabled, UpdateSourceTrigger=Explicit}"
-                          Content="Enabled"
+                          Content="_Enabled"
                           VerticalAlignment="Center"
                           Margin="18,0,0,0"/>
             </Grid>
