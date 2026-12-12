@@ -381,10 +381,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
                     <Border Background="Transparent" Padding="4,3">
-                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                   FontFamily="Segoe UI"
-                                   FontSize="13"
-                                   Foreground="{TemplateBinding Foreground}"/>
+                        <!-- Keeps a view's default TextBlock style off the text inside AccessText -->
+                        <Border.Resources>
+                            <Style TargetType="{x:Type TextBlock}"/>
+                        </Border.Resources>
+                        <AccessText Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                    FontFamily="Segoe UI"
+                                    FontSize="13"
+                                    Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
