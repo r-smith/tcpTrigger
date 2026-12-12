@@ -64,23 +64,71 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
             <TextBlock Text="Name"
                        Style="{StaticResource FieldLabel}"
                        Padding="0,0,12,0"/>
             <TextBox x:Name="FriendlyName"
                      Grid.Column="1"
                      MaxLength="100"
-                     Text="{Binding Name, UpdateSourceTrigger=Explicit}"/>
+                     Text="{Binding Name, UpdateSourceTrigger=Explicit}">
+                <!-- Extra right padding while the note glyph shows, so the name doesn't run under it -->
+                <TextBox.Style>
+                    <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Visibility, ElementName=NotesGlyph}" Value="Visible">
+                                <Setter Property="Padding" Value="6,8,36,8"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBox.Style>
+            </TextBox>
+            <!-- Shown inside the right end of the name box when the rule has notes. Its tooltip shows them, and clicking
+                 it opens the notes dialog. -->
+            <Control x:Name="NotesGlyph"
+                     Grid.Column="1"
+                     Style="{StaticResource NotesIconStyle}"
+                     Foreground="{StaticResource NotesGlyph.Foreground}"
+                     Width="23"
+                     Height="23"
+                     Cursor="Hand"
+                     HorizontalAlignment="Right"
+                     Margin="0,1,7,0"
+                     Visibility="Collapsed"
+                     MouseLeftButtonDown="NotesGlyph_MouseLeftButtonDown"/>
             <CheckBox x:Name="EnabledState"
                       Grid.Column="2"
                       IsChecked="{Binding IsEnabled, UpdateSourceTrigger=Explicit}"
                       Content="_Enabled"
                       VerticalAlignment="Center"
                       Margin="18,0,0,0"/>
+            <!-- The expiry badge, under the name. Shown only when the rule has an expiry. Clicking it opens the expiry
+                 dialog. Set by code. -->
+            <StackPanel x:Name="RuleDetails"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Grid.ColumnSpan="2"
+                        Orientation="Horizontal"
+                        Margin="0,8,0,0"
+                        Visibility="Collapsed">
+                <ContentControl x:Name="ExpiresBadge"
+                                Style="{StaticResource ExpiresBadge}"
+                                Cursor="Hand"
+                                MouseLeftButtonDown="ExpiryBadge_MouseLeftButtonDown"/>
+                <ContentControl x:Name="ExpiredBadge"
+                                Style="{StaticResource WarningBadge}"
+                                Cursor="Hand"
+                                MouseLeftButtonDown="ExpiryBadge_MouseLeftButtonDown"/>
+            </StackPanel>
         </Grid>
 
         <!-- What the rule matches: ignore traffic from... on port... -->
-        <TextBlock Grid.Row="1"
+        <!-- Its top margin is smaller while the expiry badge under the name is showing. Set by code. -->
+        <TextBlock x:Name="IgnoreTrafficHeading"
+                   Grid.Row="1"
                    Text="Ignore traffic"
                    Style="{StaticResource SectionHeading}"
                    Margin="0,32,0,0"/>
@@ -158,21 +206,16 @@
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center">
-                    <!-- Its tooltip shows the expiry, when the rule has one -->
                     <Button x:Name="ExpiryLink"
                             Content="E_xpiry"
                             Style="{StaticResource LinkButton}"
                             FocusVisualStyle="{StaticResource ButtonFocusVisual}"
-                            ToolTipService.ShowDuration="60000"
-                            ToolTipService.InitialShowDelay="500"
                             Click="ExpiryLink_Click"
                             Margin="12,0,0,0"/>
                     <Button x:Name="NotesLink"
                             Content="_Notes"
                             Style="{StaticResource LinkButton}"
                             FocusVisualStyle="{StaticResource ButtonFocusVisual}"
-                            ToolTipService.ShowDuration="60000"
-                            ToolTipService.InitialShowDelay="500"
                             Click="NotesLink_Click"
                             Margin="12,0,0,0"/>
                 </StackPanel>

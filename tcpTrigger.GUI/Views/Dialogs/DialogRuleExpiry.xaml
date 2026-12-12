@@ -70,15 +70,10 @@
                                           SelectionChanged="Custom_Changed"/>
                             </StackPanel>
                         </Grid>
-                        <!-- When the rule expires with the current choice -->
+                        <!-- When the rule expires with the current choice, or why OK can't use it -->
                         <TextBlock x:Name="ResultText"
                                    Style="{StaticResource DialogMessage}"
                                    Margin="30,16,0,0"/>
-                        <!-- Why the choice can't be used -->
-                        <TextBlock x:Name="ErrorText"
-                                   Style="{StaticResource DialogMessage}"
-                                   Foreground="{StaticResource ErrorBadge.Foreground}"
-                                   Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
                 <!-- Buttons -->

@@ -22,7 +22,7 @@
                         <TextBlock Text="Why the traffic is ignored, and anything else worth knowing."
                                    Style="{StaticResource DialogMessage}"/>
                         <TextBox x:Name="NotesText"
-                                 Height="160"
+                                 Height="200"
                                  Margin="30,10,0,0"
                                  Padding="3,5"
                                  MaxLength="4000"

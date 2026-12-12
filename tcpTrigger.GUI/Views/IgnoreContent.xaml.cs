@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using tcpTrigger.GUI.Models;
 using tcpTrigger.GUI.Services;
@@ -101,16 +102,26 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // Keeps the expiry, and shows it in the expiry link's tooltip.
+        // Keeps the expiry, and shows it in a badge under the name.
         private void SetExpiry(DateTime? expires)
         {
             _expires = expires;
-            ExpiryLink.ToolTip = null;
+            ExpiresBadge.Content = null;
+            ExpiredBadge.Content = null;
             if (expires.HasValue)
             {
-                string state = expires.Value <= DateTime.Now ? "Expired" : "Expires";
-                ExpiryLink.ToolTip = $"{state} {DialogRuleExpiry.FormatTime(expires.Value)}";
+                // Unlike the rules list's badges, these include the time.
+                string time = DialogRuleExpiry.FormatTime(expires.Value);
+                if (expires.Value <= DateTime.Now)
+                {
+                    ExpiredBadge.Content = "Expired " + time;
+                }
+                else
+                {
+                    ExpiresBadge.Content = "Expires " + time;
+                }
             }
+            UpdateRuleDetails();
         }
 
         private void ExpiryLink_Click(object sender, RoutedEventArgs e)
@@ -126,15 +137,39 @@ namespace tcpTrigger.GUI.Views
             window.ShowOverlay(dialog);
         }
 
-        // Keeps the notes, and shows them in the notes link's tooltip.
+        // Keeps the notes. When there are notes, shows the glyph in the name box, with the notes in its tooltip.
         private void SetNotes(string notes)
         {
             _notes = notes;
-            NotesLink.ToolTip = null;
+            NotesGlyph.ToolTip = null;
+            NotesGlyph.Visibility = notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (notes.Length > 0)
             {
-                NotesLink.ToolTip = new ToolTip { Content = notes, Style = (Style)FindResource("NotesToolTip") };
+                NotesGlyph.ToolTip = new ToolTip { Content = notes, Style = (Style)FindResource("NotesToolTip") };
             }
+        }
+
+        // Shows the row under the name only when the rule has an expiry. The heading below moves up a little while it
+        // shows, since the row already adds space.
+        private void UpdateRuleDetails()
+        {
+            bool hasExpiry = _expires.HasValue;
+            RuleDetails.Visibility = hasExpiry ? Visibility.Visible : Visibility.Collapsed;
+            IgnoreTrafficHeading.Margin = new Thickness(0, hasExpiry ? 20 : 32, 0, 0);
+        }
+
+        // The glyph and badges open their dialogs on mouse down. The window starts dragging on any mouse down that
+        // isn't handled, which would swallow the mouse up.
+        private void NotesGlyph_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            NotesLink_Click(sender, e);
+        }
+
+        private void ExpiryBadge_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            ExpiryLink_Click(sender, e);
         }
 
         private void NotesLink_Click(object sender, RoutedEventArgs e)

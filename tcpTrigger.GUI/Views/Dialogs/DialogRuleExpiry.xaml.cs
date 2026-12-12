@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using tcpTrigger.GUI.Configuration;
 
 namespace tcpTrigger.GUI.Views.Dialogs
@@ -38,9 +39,10 @@ namespace tcpTrigger.GUI.Views.Dialogs
                 ExpiryChoice.Items.Add(new ComboBoxItem { Content = preset.Text });
             }
             ExpiryChoice.Items.Add(new ComboBoxItem { Content = "Custom" });
+            // Hours in the region's time format, such as "6:00 PM" or "18:00".
             for (int hour = 0; hour < 24; hour++)
             {
-                HourList.Items.Add(new ComboBoxItem { Content = $"{hour:00}:00" });
+                HourList.Items.Add(new ComboBoxItem { Content = DateTime.Today.AddHours(hour).ToString("t") });
             }
 
             // Custom starts with the current expiry, or with this time tomorrow.
@@ -56,10 +58,12 @@ namespace tcpTrigger.GUI.Views.Dialogs
         // The chosen expiry, set when OK is selected. Null if the rule never expires.
         public DateTime? Expires { get; private set; }
 
-        // Such as "2026-12-31 21:00".
+        // Such as "2026-12-31 at 6:00 PM", or "2026-12-31 at 18:00" in a region that uses 24-hour time. The date is
+        // always year-month-day, like the date box.
         public static string FormatTime(DateTime time)
         {
-            return time.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            string date = time.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture);
+            return date + " at " + time.ToString("t");
         }
 
         private static DateTime RoundUpToHour(DateTime time)
@@ -93,13 +97,13 @@ namespace tcpTrigger.GUI.Views.Dialogs
             return true;
         }
 
-        // Shows the custom fields for Custom only, and when the rule would expire.
+        // Shows the custom fields for Custom only, and when the rule would expire. Clears any error from OK.
         private void UpdateResult()
         {
             bool isCustom = ExpiryChoice.SelectedIndex == s_customIndex;
             CustomLabel.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
             CustomFields.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
-            ErrorText.Visibility = Visibility.Collapsed;
+            ResultText.ClearValue(TextBlock.ForegroundProperty);
 
             if (!TryGetExpiry(out DateTime? expires, out _))
             {
@@ -136,10 +140,11 @@ namespace tcpTrigger.GUI.Views.Dialogs
 
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
+            // The error takes the result line's place, so the dialog doesn't grow.
             if (!TryGetExpiry(out DateTime? expires, out string error))
             {
-                ErrorText.Text = error;
-                ErrorText.Visibility = Visibility.Visible;
+                ResultText.Text = error;
+                ResultText.Foreground = (Brush)FindResource("ErrorBadge.Foreground");
                 return;
             }
             Expires = expires;

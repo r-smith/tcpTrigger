@@ -154,6 +154,9 @@
     <SolidColorBrush x:Key="HelpToolTip.Border" Color="#2A4A6B"/>
     <SolidColorBrush x:Key="HelpToolTip.Foreground" Color="#E0E0E0"/>
 
+    <!-- Note glyph: marks an ignore rule that has notes -->
+    <SolidColorBrush x:Key="NotesGlyph.Foreground" Color="#B8A672"/>
+
     <!-- Badges -->
     <SolidColorBrush x:Key="DisabledBadge.Background" Color="#1C1C1C"/>
     <SolidColorBrush x:Key="DisabledBadge.Border" Color="#4A4A4A"/>

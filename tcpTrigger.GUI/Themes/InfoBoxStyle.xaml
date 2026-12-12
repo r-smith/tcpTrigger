@@ -8,6 +8,9 @@
     </GeometryGroup>
     <PathGeometry x:Key="WarningIcon" Figures="M12,3 L22,21 L2,21 Z M12,10 L12,15 M12,18 L12,18.5"/>
 
+    <!-- A note with a folded corner, drawn on a 24 by 24 canvas -->
+    <Geometry x:Key="NotesIcon">M13,19.9991C12.9051,20,12.7986,20,12.677,20L7.19691,20C6.07899,20 5.5192,20 5.0918,19.7822 4.71547,19.5905 4.40973,19.2842 4.21799,18.9079 4,18.4801 4,17.9203 4,16.8002L4,7.2002C4,6.08009 4,5.51962 4.21799,5.0918 4.40973,4.71547 4.71547,4.40973 5.0918,4.21799 5.51962,4 6.08009,4 7.2002,4L16.8002,4C17.9203,4 18.4796,4 18.9074,4.21799 19.2837,4.40973 19.5905,4.71547 19.7822,5.0918 20,5.5192 20,6.07899 20,7.19691L20,12.6747C20,12.7973,20,12.9045,19.9991,13 M13,19.9991C13.2857,19.9966 13.4663,19.9862 13.6388,19.9448 13.8429,19.8958 14.0379,19.8147 14.2168,19.705 14.4186,19.5814 14.5916,19.4089 14.9375,19.063L19.063,14.9375C19.4089,14.5916 19.5809,14.4186 19.7046,14.2168 19.8142,14.0379 19.8953,13.8424 19.9443,13.6384 19.9857,13.4659 19.9964,13.2855 19.9991,13 M13,19.9991L13,14.6001C13,14.04 13,13.7598 13.109,13.5459 13.2049,13.3577 13.3577,13.2049 13.5459,13.109 13.7598,13 14.0396,13 14.5996,13L19.9991,13</Geometry>
+
     <!-- A boxed note with an icon. The styles below set the colors and the icon, which goes in Tag.
          The icon uses Foreground; the text color is the same for every callout. -->
     <Style x:Key="Callout" TargetType="{x:Type ContentControl}">
@@ -96,6 +99,35 @@
                 <Setter Property="Foreground" Value="{StaticResource HelpIcon.MouseOver.Foreground}"/>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Marks an ignore rule that has notes. Set Foreground for its color, and Width and Height for its size. -->
+    <Style x:Key="NotesIconStyle" TargetType="{x:Type Control}">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Width" Value="18"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="AutomationProperties.Name" Value="Notes"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="100"/>
+        <Setter Property="ToolTipService.ShowDuration" Value="60000"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Control}">
+                    <Border Background="Transparent">
+                        <Viewbox>
+                            <Canvas Width="24" Height="24">
+                                <Path Data="{StaticResource NotesIcon}"
+                                      Stroke="{TemplateBinding Foreground}"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- The tooltip a help icon shows -->
