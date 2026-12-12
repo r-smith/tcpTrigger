@@ -5,6 +5,12 @@
     <Style x:Key="Badge" TargetType="{x:Type ContentControl}">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <!-- Centered, a badge looks a little high beside the text it labels, so it's drawn 1 pixel lower -->
+        <Setter Property="RenderTransform">
+            <Setter.Value>
+                <TranslateTransform Y="1"/>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ContentControl}">
