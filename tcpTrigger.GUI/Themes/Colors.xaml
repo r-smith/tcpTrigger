@@ -256,6 +256,7 @@
     <!-- Save status next to the Save button. Set in code. -->
     <SolidColorBrush x:Key="SaveStatus.Normal" Color="#AAAAAA"/>
     <SolidColorBrush x:Key="SaveStatus.Warning" Color="#FFD43B"/>
+    <SolidColorBrush x:Key="SaveStatus.Unsaved" Color="#FFFFFF"/>
 
     <!-- Notification and ignore rule lists -->
     <SolidColorBrush x:Key="SettingsList.Item.Static.Background" Color="#0A0A0A"/>

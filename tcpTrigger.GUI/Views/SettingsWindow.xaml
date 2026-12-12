@@ -56,12 +56,21 @@
                                 Style="{StaticResource SecondaryButton}"
                                 IsCancel="True"/>
                     </StackPanel>
-                    <!-- Unsaved changes, or the result of the last save -->
-                    <TextBlock x:Name="SaveStatus"
-                               FontSize="14"
-                               Foreground="{StaticResource SaveStatus.Normal}"
-                               TextTrimming="CharacterEllipsis"
-                               Margin="0,0,15,0"/>
+                    <!-- Unsaved changes, or the result of the last save. The dot shows only for unsaved changes. -->
+                    <DockPanel Margin="0,0,15,0">
+                        <Ellipse x:Name="UnsavedDot"
+                                 DockPanel.Dock="Left"
+                                 Width="8"
+                                 Height="8"
+                                 Fill="{StaticResource Accent.Static.Background}"
+                                 VerticalAlignment="Center"
+                                 Margin="0,1,8,0"
+                                 Visibility="Collapsed"/>
+                        <TextBlock x:Name="SaveStatus"
+                                   FontSize="14"
+                                   Foreground="{StaticResource SaveStatus.Normal}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
                 </DockPanel>
             </Border>
         </Grid>

@@ -110,7 +110,7 @@ namespace tcpTrigger.GUI.Views
         {
             HasUnsavedChanges = true;
             SaveButton.IsEnabled = true;
-            SetSaveStatus("Unsaved changes", isWarning: false);
+            ShowUnsavedStatus();
         }
 
         private void Window_MouseDown(object sender, MouseButtonEventArgs e)
@@ -494,6 +494,15 @@ namespace tcpTrigger.GUI.Views
         {
             SaveStatus.Text = text;
             SaveStatus.Foreground = (Brush)FindResource(isWarning ? "SaveStatus.Warning" : "SaveStatus.Normal");
+            UnsavedDot.Visibility = Visibility.Collapsed;
+        }
+
+        // Shows "Unsaved changes", made to stand out more than the other messages.
+        private void ShowUnsavedStatus()
+        {
+            SaveStatus.Text = "Unsaved changes";
+            SaveStatus.Foreground = (Brush)FindResource("SaveStatus.Unsaved");
+            UnsavedDot.Visibility = Visibility.Visible;
         }
 
         private static bool IsServiceRunning()
