@@ -371,6 +371,12 @@ namespace tcpTrigger.GUI.Views
 
         private void SourceMatch_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            // Skip while the editor loads, so the name box keeps the focus and Tab wraps back to it.
+            if (!IsLoaded)
+            {
+                return;
+            }
+
             if (MatchAnySource?.IsSelected == true && MatchAnyService?.IsSelected == true && MatchSpecificServices != null)
             {
                 MatchSpecificServices.IsSelected = true;
@@ -401,6 +407,12 @@ namespace tcpTrigger.GUI.Views
 
         private void ServiceMatch_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            // Skip while the editor loads, so the name box keeps the focus and Tab wraps back to it.
+            if (!IsLoaded)
+            {
+                return;
+            }
+
             if (MatchAnyService?.IsSelected == true && MatchAnySource?.IsSelected == true && MatchSpecificSources != null)
             {
                 MatchSpecificSources.IsSelected = true;
