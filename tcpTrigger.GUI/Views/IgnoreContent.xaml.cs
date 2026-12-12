@@ -19,6 +19,10 @@ namespace tcpTrigger.GUI.Views
         // The notes as edited in the notes dialog. They're saved to the rule with the rest of its inputs.
         private string _notes;
 
+        // The expiry as set in the expiry dialog, or null if the rule never expires. Saved to the rule with the rest
+        // of its inputs.
+        private DateTime? _expires;
+
         // For creating a new rule.
         public IgnoreContent()
         {
@@ -27,6 +31,7 @@ namespace tcpTrigger.GUI.Views
             _selectedIgnoreRule = new IgnoreRule { IsEnabled = true };
             DataContext = _selectedIgnoreRule;
             SetNotes(_selectedIgnoreRule.Notes);
+            SetExpiry(_selectedIgnoreRule.Expires);
             ShowFormatHelp();
             ShowLocalAddresses();
         }
@@ -63,6 +68,7 @@ namespace tcpTrigger.GUI.Views
             _selectedIgnoreRule = rule;
             DataContext = _selectedIgnoreRule;
             SetNotes(rule.Notes);
+            SetExpiry(rule.Expires);
             ShowFormatHelp();
             ShowLocalAddresses();
         }
@@ -93,6 +99,31 @@ namespace tcpTrigger.GUI.Views
             {
                 LocalAddressLink.Visibility = Visibility.Collapsed;
             }
+        }
+
+        // Keeps the expiry, and shows it in the expiry link's tooltip.
+        private void SetExpiry(DateTime? expires)
+        {
+            _expires = expires;
+            ExpiryLink.ToolTip = null;
+            if (expires.HasValue)
+            {
+                string state = expires.Value <= DateTime.Now ? "Expired" : "Expires";
+                ExpiryLink.ToolTip = $"{state} {DialogRuleExpiry.FormatTime(expires.Value)}";
+            }
+        }
+
+        private void ExpiryLink_Click(object sender, RoutedEventArgs e)
+        {
+            EditorWindow window = (EditorWindow)Window.GetWindow(this);
+            DialogRuleExpiry dialog = new DialogRuleExpiry(_expires);
+            dialog.CancelClick += (s, args) => window.CloseOverlay();
+            dialog.OkClick += (s, args) =>
+            {
+                SetExpiry(dialog.Expires);
+                window.CloseOverlay();
+            };
+            window.ShowOverlay(dialog);
         }
 
         // Keeps the notes, and shows them in the notes link's tooltip.
@@ -205,6 +236,7 @@ namespace tcpTrigger.GUI.Views
 
             _selectedIgnoreRule.Modified = DateTime.Now;
             _selectedIgnoreRule.Notes = _notes;
+            _selectedIgnoreRule.Expires = _expires;
 
             if (MatchAnySource.IsSelected)
             {

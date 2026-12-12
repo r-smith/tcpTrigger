@@ -1,0 +1,100 @@
+﻿<UserControl x:Class="tcpTrigger.GUI.Views.Dialogs.DialogRuleExpiry"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800"
+             UseLayoutRounding="True">
+    <Grid Background="{StaticResource Dialog.Overlay}">
+        <ContentControl Style="{StaticResource DialogBox}" BorderBrush="{StaticResource Dialog.Accent}">
+            <StackPanel>
+                <!-- Heading, choices, and the resulting expiry -->
+                <Border Style="{StaticResource DialogBody}">
+                    <StackPanel Width="420">
+                        <StackPanel Orientation="Horizontal">
+                            <ContentControl Style="{StaticResource DialogIcon}"
+                                            Tag="{StaticResource InfoIcon}"
+                                            Foreground="{StaticResource Dialog.Accent}"/>
+                            <TextBlock Text="Expiry"
+                                       Style="{StaticResource DialogHeading}"/>
+                        </StackPanel>
+                        <TextBlock Text="An expired rule stays in the list, but no longer ignores traffic."
+                                   Style="{StaticResource DialogMessage}"/>
+                        <Grid Margin="30,16,0,0">
+                            <!-- Field labels -->
+                            <Grid.Resources>
+                                <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="FontSize" Value="14"/>
+                                    <Setter Property="Foreground" Value="{StaticResource Dialog.Message.Foreground}"/>
+                                </Style>
+                            </Grid.Resources>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Expires"
+                                       Margin="0,0,14,0"/>
+                            <ComboBox x:Name="ExpiryChoice"
+                                      Grid.Column="1"
+                                      Width="140"
+                                      HorizontalAlignment="Left"
+                                      Padding="10,8.5"
+                                      AutomationProperties.Name="Expires"
+                                      SelectionChanged="ExpiryChoice_SelectionChanged"/>
+                            <!-- Date and hour, shown for Custom -->
+                            <TextBlock x:Name="CustomLabel"
+                                       Grid.Row="1"
+                                       Text="On"
+                                       Margin="0,10,14,0"/>
+                            <StackPanel x:Name="CustomFields"
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Margin="0,10,0,0">
+                                <TextBox x:Name="DateText"
+                                         Width="140"
+                                         Padding="5,7"
+                                         MaxLength="10"
+                                         AutomationProperties.Name="Expiry date, as year-month-day"
+                                         TextChanged="Custom_Changed"/>
+                                <ComboBox x:Name="HourList"
+                                          Width="110"
+                                          Padding="10,8.5"
+                                          Margin="8,0,0,0"
+                                          AutomationProperties.Name="Expiry hour"
+                                          SelectionChanged="Custom_Changed"/>
+                            </StackPanel>
+                        </Grid>
+                        <!-- When the rule expires with the current choice -->
+                        <TextBlock x:Name="ResultText"
+                                   Style="{StaticResource DialogMessage}"
+                                   Margin="30,16,0,0"/>
+                        <!-- Why the choice can't be used -->
+                        <TextBlock x:Name="ErrorText"
+                                   Style="{StaticResource DialogMessage}"
+                                   Foreground="{StaticResource ErrorBadge.Foreground}"
+                                   Visibility="Collapsed"/>
+                    </StackPanel>
+                </Border>
+                <!-- Buttons -->
+                <Border Style="{StaticResource DialogFooter}">
+                    <StackPanel Style="{StaticResource DialogButtons}">
+                        <Button Content="_OK"
+                                Click="Ok_Click"
+                                IsDefault="True"
+                                Margin="0,0,10,0"/>
+                        <Button Content="Cancel"
+                                Style="{StaticResource SecondaryButton}"
+                                Click="Cancel_Click"
+                                IsCancel="True"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ContentControl>
+    </Grid>
+</UserControl>

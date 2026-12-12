@@ -145,7 +145,7 @@
 
         <!-- Destination addresses, behind a link -->
         <StackPanel Grid.Row="3" Margin="0,14,0,22">
-            <!-- The destinations link, and the notes link on the same line -->
+            <!-- The destinations link, and the expiry and notes links on the same line -->
             <DockPanel>
                 <ToggleButton x:Name="LimitDestinations"
                               DockPanel.Dock="Left"
@@ -153,16 +153,27 @@
                               Style="{StaticResource LinkToggleButton}"
                               Margin="-4,0,0,0"
                               Checked="LimitDestinations_Checked"/>
-                <Button x:Name="NotesLink"
-                        Content="Notes"
-                        Style="{StaticResource LinkButton}"
-                        FocusVisualStyle="{StaticResource ButtonFocusVisual}"
-                        ToolTipService.ShowDuration="60000"
-                        ToolTipService.InitialShowDelay="500"
-                        Click="NotesLink_Click"
-                        Margin="12,0,0,0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <!-- Its tooltip shows the expiry, when the rule has one -->
+                    <Button x:Name="ExpiryLink"
+                            Content="Expiry"
+                            Style="{StaticResource LinkButton}"
+                            FocusVisualStyle="{StaticResource ButtonFocusVisual}"
+                            ToolTipService.ShowDuration="60000"
+                            ToolTipService.InitialShowDelay="500"
+                            Click="ExpiryLink_Click"
+                            Margin="12,0,0,0"/>
+                    <Button x:Name="NotesLink"
+                            Content="Notes"
+                            Style="{StaticResource LinkButton}"
+                            FocusVisualStyle="{StaticResource ButtonFocusVisual}"
+                            ToolTipService.ShowDuration="60000"
+                            ToolTipService.InitialShowDelay="500"
+                            Click="NotesLink_Click"
+                            Margin="12,0,0,0"/>
+                </StackPanel>
             </DockPanel>
             <StackPanel Visibility="{Binding IsChecked, ElementName=LimitDestinations, Converter={StaticResource TrueToVisible}}">
                 <!-- Hint, and a link to this computer's addresses on the same line -->
