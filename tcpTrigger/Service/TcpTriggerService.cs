@@ -465,10 +465,43 @@ namespace tcpTrigger
             }
         }
 
-        // Checks for network changes every minute.
+        // Checks for expired ignore rules and network changes every minute.
         private void NetworkCheckTimer_Elapsed(object sender, System.Timers.ElapsedEventArgs e)
         {
+            RemoveExpiredIgnoreRules();
             CheckNetworkInterfaces();
+        }
+
+        // Stops using ignore rules that have expired, and logs an event for each.
+        private void RemoveExpiredIgnoreRules()
+        {
+            lock (_monitoringLock)
+            {
+                if (!_isMonitoring)
+                {
+                    return;
+                }
+
+                DateTime now = DateTime.UtcNow;
+                List<IgnoreRule> expired = Settings.IgnoreRules.Where(rule => rule.IsExpired(now)).ToList();
+                if (expired.Count == 0)
+                {
+                    return;
+                }
+
+                // Swap in a new list rather than changing the current one, which packets are being checked against on
+                // other threads.
+                Settings.IgnoreRules = Settings.IgnoreRules.Where(rule => !rule.IsExpired(now)).ToList();
+                foreach (IgnoreRule rule in expired)
+                {
+                    string ruleName = string.IsNullOrEmpty(rule.Name)
+                        ? "An unnamed ignore rule"
+                        : $"The ignore rule '{rule.Name}'";
+                    Logger.Write(
+                        $"{ruleName} has expired, so tcpTrigger no longer ignores the traffic it matched.",
+                        Logger.EventCode.IgnoreRuleExpired);
+                }
+            }
         }
 
         // Runs the network check a few seconds after Windows reports an IP address change.

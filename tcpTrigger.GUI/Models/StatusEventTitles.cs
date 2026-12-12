@@ -12,6 +12,7 @@ namespace tcpTrigger.GUI.Models
             [1001] = "Service stopped",
             [1010] = "Settings applied",
             [1011] = "Reloading settings",
+            [1012] = "Ignore rule expired",
             [1020] = "Network change detected",
             [1021] = "Monitoring network interfaces",
             [1030] = "Log file rotated",

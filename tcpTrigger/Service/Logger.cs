@@ -21,6 +21,7 @@ namespace tcpTrigger
             ServiceStopped = 1001,
             ConfigurationApplied = 1010,
             ConfigurationReloading = 1011,
+            IgnoreRuleExpired = 1012,
             NetworkChangeDetected = 1020,
             NetworkInterfaces = 1021,
             LogRotated = 1030,

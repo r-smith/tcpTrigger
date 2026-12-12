@@ -24,6 +24,9 @@ namespace tcpTrigger
         // Ports and protocols, such as "443", "tcp:8000-9000", "udp:53", "icmp", or "namepoison". Or just "any".
         public List<string> Services { get; }
 
+        // When the service stops using the rule, in UTC. Null if the rule never expires.
+        public DateTime? ExpiresUtc { get; }
+
         // Entries that aren't valid. They're skipped.
         public List<string> InvalidEntries { get; } = new List<string>();
 
@@ -41,9 +44,11 @@ namespace tcpTrigger
         private readonly List<IPv6Prefix> _destinationPrefixes = new List<IPv6Prefix>();
         private readonly List<ServiceRange> _serviceRanges;
 
-        public IgnoreRule(string name, List<string> sources, List<string> destinations, List<string> services)
+        public IgnoreRule(string name, List<string> sources, List<string> destinations, List<string> services,
+            DateTime? expiresUtc = null)
         {
             Name = name;
+            ExpiresUtc = expiresUtc;
             Sources = sources;
             Destinations = destinations.Count == 0 ? new List<string> { Any } : destinations;
             Services = services;
@@ -51,6 +56,12 @@ namespace tcpTrigger
             ParseAddresses(Sources, _sourceRanges, _sourcePrefixes);
             ParseAddresses(Destinations, _destinationRanges, _destinationPrefixes);
             _serviceRanges = ParseServices(Services);
+        }
+
+        // Returns true if the rule has an expiry and `nowUtc` is at or past it.
+        public bool IsExpired(DateTime nowUtc)
+        {
+            return ExpiresUtc.HasValue && nowUtc >= ExpiresUtc.Value;
         }
 
         // Returns true if the packet matches this rule.

@@ -221,6 +221,10 @@ namespace tcpTrigger
                     sb.AppendLine($"  Sources: {ListEntries(rule.Sources)}");
                     sb.AppendLine($"  Destinations: {ListEntries(rule.Destinations)}");
                     sb.AppendLine($"  Services: {ListEntries(rule.Services)}");
+                    if (rule.ExpiresUtc.HasValue)
+                    {
+                        sb.AppendLine($"  Expires: {rule.ExpiresUtc.Value.ToLocalTime():yyyy-MM-dd HH:mm}");
+                    }
                 }
             }
 

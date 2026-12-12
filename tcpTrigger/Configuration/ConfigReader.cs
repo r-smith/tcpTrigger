@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -241,11 +242,25 @@ namespace tcpTrigger
                     continue;
                 }
 
+                // Rules that have already expired are skipped, without an event. The running service logs an event
+                // only when it sees a rule expire.
+                DateTime? expiresUtc = null;
+                if (DateTime.TryParse(ReadString(node, "expires"), CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal, out DateTime expires))
+                {
+                    expiresUtc = expires;
+                }
+                if (expiresUtc.HasValue && DateTime.UtcNow >= expiresUtc.Value)
+                {
+                    continue;
+                }
+
                 Settings.IgnoreRules.Add(new IgnoreRule(
                     name: ReadString(node, "name"),
                     sources: ReadList(node, "sourceList/source"),
                     destinations: ReadList(node, "destinationList/destination"),
-                    services: ReadList(node, "serviceList/service")));
+                    services: ReadList(node, "serviceList/service"),
+                    expiresUtc: expiresUtc));
             }
         }
 

@@ -180,6 +180,7 @@
 					<event value="1001" symbol="ServiceStopped" task="Service" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1010" symbol="ConfigurationApplied" task="Settings" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1011" symbol="ConfigurationReloading" task="Settings" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="1012" symbol="IgnoreRuleExpired" task="Settings" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1020" symbol="NetworkChangeDetected" task="Network" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1021" symbol="NetworkInterfaces" task="Network" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="1030" symbol="LogRotated" task="LogFile" level="win:Informational" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
