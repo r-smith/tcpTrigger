@@ -383,7 +383,7 @@
                     <Border Background="Transparent" Padding="4,3">
                         <!-- Keeps a view's default TextBlock style off the text inside AccessText -->
                         <Border.Resources>
-                            <Style TargetType="{x:Type TextBlock}"/>
+                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}"/>
                         </Border.Resources>
                         <AccessText Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
                                     FontFamily="Segoe UI"
