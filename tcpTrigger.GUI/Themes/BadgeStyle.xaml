@@ -16,12 +16,14 @@
                 <ControlTemplate TargetType="{x:Type ContentControl}">
                     <Border Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1"
+                            BorderThickness="2"
                             CornerRadius="9"
-                            Padding="8,1">
+                            Padding="8,0">
                         <ContentPresenter TextElement.FontFamily="Segoe UI"
                                           TextElement.FontSize="12"
-                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                          TextElement.FontWeight="SemiBold"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"
+                                          Margin="0,0,0,1"/>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>

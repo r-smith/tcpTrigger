@@ -167,9 +167,9 @@
     <SolidColorBrush x:Key="ImportedBadge.Background" Color="#0E1F14"/>
     <SolidColorBrush x:Key="ImportedBadge.Border" Color="#2A6B3E"/>
     <SolidColorBrush x:Key="ImportedBadge.Foreground" Color="#6FD98C"/>
-    <SolidColorBrush x:Key="ExpiresBadge.Background" Color="#0D1724"/>
-    <SolidColorBrush x:Key="ExpiresBadge.Border" Color="#2A4A6B"/>
-    <SolidColorBrush x:Key="ExpiresBadge.Foreground" Color="#61B8FF"/>
+    <SolidColorBrush x:Key="ExpiresBadge.Background" Color="#1F1B14"/>
+    <SolidColorBrush x:Key="ExpiresBadge.Border" Color="#6B5D3F"/>
+    <SolidColorBrush x:Key="ExpiresBadge.Foreground" Color="#D9C9A3"/>
     <SolidColorBrush x:Key="WarningBadge.Background" Color="#1E1A0B"/>
     <SolidColorBrush x:Key="WarningBadge.Border" Color="#6B5A1A"/>
     <SolidColorBrush x:Key="WarningBadge.Foreground" Color="#FFD43B"/>
