@@ -111,6 +111,7 @@
                                  Padding="5,7"
                                  MaxLength="4"/>
                         <TextBlock Text="MB"
+                                   Foreground="{StaticResource HintText.Foreground}"
                                    Padding="11,0,0,0"
                                    VerticalAlignment="Center"/>
                     </StackPanel>
@@ -132,6 +133,7 @@
                                  Padding="5,7"
                                  MaxLength="2"/>
                         <TextBlock Text="older copies to keep, named .1, .2, and so on"
+                                   Foreground="{StaticResource HintText.Foreground}"
                                    Padding="11,0,0,0"
                                    VerticalAlignment="Center"/>
                     </StackPanel>

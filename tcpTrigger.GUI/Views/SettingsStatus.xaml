@@ -113,6 +113,7 @@
                 <Button Content="Open Windows Services"
                         Click="OpenServices_Click"
                         Style="{StaticResource LinkButton}"
+                        FocusVisualStyle="{StaticResource SmallButtonFocusVisual}"
                         HorizontalAlignment="Right"
                         Margin="0,2,-4,0"/>
             </StackPanel>
@@ -144,7 +145,8 @@
             <Button DockPanel.Dock="Right"
                     Content="Open in Event Viewer"
                     Click="OpenEventViewer_Click"
-                    Style="{StaticResource LinkButton}"/>
+                    Style="{StaticResource LinkButton}"
+                    FocusVisualStyle="{StaticResource SmallButtonFocusVisual}"/>
         </DockPanel>
 
         <!-- Event list, newest first -->

@@ -167,6 +167,29 @@
         </Setter>
     </Style>
 
+    <!-- Segment button focus visual -->
+    <Style x:Key="SegmentButtonFocusVisual">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Grid>
+                        <Rectangle SnapsToDevicePixels="true"
+                               Stroke="{StaticResource FocusVisual.Border}"
+                               StrokeThickness="2"
+                               RadiusX="5"
+                               RadiusY="5"/>
+                        <Rectangle SnapsToDevicePixels="true"
+                               Stroke="{StaticResource Window.Background}"
+                               StrokeThickness="1"
+                               Margin="2"
+                               RadiusX="3"
+                               RadiusY="3"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Compact button -->
     <Style x:Key="CompactButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FontSize" Value="13"/>
@@ -374,13 +397,13 @@
 
     <!-- Link that runs an action, such as opening another app. Uses the same colors as LinkToggleButton. -->
     <Style x:Key="LinkButton" TargetType="{x:Type Button}">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource SmallButtonFocusVisual}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonFocusVisual}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Foreground" Value="{StaticResource LinkToggle.Static.Foreground}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Border Background="Transparent" Padding="4,3">
+                    <Border Background="Transparent" Padding="4,2,4,4">
                         <!-- Keeps a view's default TextBlock style off the text inside AccessText -->
                         <Border.Resources>
                             <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}"/>
@@ -412,7 +435,7 @@
 
     <!-- Segment button: one choice in a segmented choice. A radio button, so only one can be selected. -->
     <Style x:Key="SegmentButton" TargetType="{x:Type RadioButton}">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource SmallButtonFocusVisual}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SegmentButtonFocusVisual}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{StaticResource SegmentButton.Static.Foreground}"/>
         <Setter Property="FontFamily" Value="Segoe UI"/>
