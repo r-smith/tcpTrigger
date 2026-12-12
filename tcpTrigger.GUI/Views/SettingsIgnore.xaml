@@ -119,6 +119,13 @@
                                             Style="{StaticResource DisabledBadge}"
                                             Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
                                             Margin="10,0,0,4"/>
+                            <!-- Expiry badges -->
+                            <ContentControl Style="{StaticResource ExpiresBadge}"
+                                            Content="{Binding ExpiresBadgeText}"
+                                            Margin="10,0,0,4"/>
+                            <ContentControl Style="{StaticResource WarningBadge}"
+                                            Content="{Binding ExpiredBadgeText}"
+                                            Margin="10,0,0,4"/>
                             <!-- Imported badge -->
                             <ContentControl Style="{StaticResource ImportedBadge}"
                                             Visibility="{Binding IsImported, Converter={StaticResource TrueToVisible}}"
@@ -233,6 +240,13 @@
                             <!-- Disabled badge -->
                             <ContentControl Style="{StaticResource DisabledBadge}"
                                             Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
+                                            Margin="10,0,0,0"/>
+                            <!-- Expiry badges -->
+                            <ContentControl Style="{StaticResource ExpiresBadge}"
+                                            Content="{Binding ExpiresBadgeText}"
+                                            Margin="10,0,0,0"/>
+                            <ContentControl Style="{StaticResource WarningBadge}"
+                                            Content="{Binding ExpiredBadgeText}"
                                             Margin="10,0,0,0"/>
                             <!-- Imported badge -->
                             <ContentControl Style="{StaticResource ImportedBadge}"

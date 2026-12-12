@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
+using tcpTrigger.GUI.Configuration;
 
 namespace tcpTrigger.GUI.Models
 {
@@ -40,8 +42,21 @@ namespace tcpTrigger.GUI.Models
             {
                 _expires = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(ExpiresBadgeText));
+                OnPropertyChanged(nameof(ExpiredBadgeText));
             }
         }
+
+        // True once the rule's expiry has passed. The service doesn't use an expired rule.
+        public bool IsExpired => Expires.HasValue && Expires.Value <= DateTime.Now;
+
+        // The rules list's badges, such as "Expires 2026-12-31" or "Expired". Null hides the badge. They're worked out
+        // when the list shows the rule, so a rule that expires while Settings is open still shows its Expires badge
+        // until the list shows it again.
+        public string ExpiresBadgeText => Expires.HasValue && !IsExpired
+            ? "Expires " + Expires.Value.ToString(ConfigNames.DateFormat, CultureInfo.InvariantCulture)
+            : null;
+        public string ExpiredBadgeText => IsExpired ? "Expired" : null;
 
         // Why the rule exists, who made it, and how to tell whether it's still needed. Can be several lines.
         // Empty if the rule has no notes.

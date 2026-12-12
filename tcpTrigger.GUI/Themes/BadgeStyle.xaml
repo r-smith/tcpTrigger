@@ -49,7 +49,20 @@
         <Setter Property="Foreground" Value="{StaticResource ImportedBadge.Foreground}"/>
     </Style>
 
-    <!-- Warns about a notification in the settings list. Hidden while it has no text.
+    <!-- Marks an ignore rule that has an expiry, in the settings list. Hidden while it has no text.
+         Use: <ContentControl Style="{StaticResource ExpiresBadge}" Content="Text"/> -->
+    <Style x:Key="ExpiresBadge" TargetType="{x:Type ContentControl}" BasedOn="{StaticResource Badge}">
+        <Setter Property="Background" Value="{StaticResource ExpiresBadge.Background}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource ExpiresBadge.Border}"/>
+        <Setter Property="Foreground" Value="{StaticResource ExpiresBadge.Foreground}"/>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Warns about a notification or an expired ignore rule in the settings lists. Hidden while it has no text.
          Use: <ContentControl Style="{StaticResource WarningBadge}" Content="Text"/> -->
     <Style x:Key="WarningBadge" TargetType="{x:Type ContentControl}" BasedOn="{StaticResource Badge}">
         <Setter Property="Background" Value="{StaticResource WarningBadge.Background}"/>
