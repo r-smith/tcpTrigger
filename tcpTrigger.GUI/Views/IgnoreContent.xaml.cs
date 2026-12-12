@@ -113,7 +113,10 @@ namespace tcpTrigger.GUI.Views
             dialog.CancelClick += (s, args) => window.CloseOverlay();
             dialog.OkClick += (s, args) =>
             {
-                SetNotes(IgnoreRuleInput.CleanNotes(dialog.Notes));
+                // The notes box shows vertical tabs and form feeds as line breaks, but the config can't store them.
+                // Make them real line breaks, so the notes look the same after saving.
+                string notes = dialog.Notes.Replace("\v", Environment.NewLine).Replace("\f", Environment.NewLine);
+                SetNotes(notes.Trim());
                 window.CloseOverlay();
             };
             window.ShowOverlay(dialog);

@@ -31,19 +31,19 @@ namespace tcpTrigger.GUI.Configuration
             {
                 writer.WriteStartDocument();
                 writer.WriteStartElement(ConfigNames.TestEmailRoot);
-                writer.WriteElementString("tenantId", TenantId);
-                writer.WriteElementString("clientId", ClientId);
-                writer.WriteElementString("certificateThumbprint", CertificateThumbprint);
-                writer.WriteElementString("fromAddress", FromAddress);
-                writer.WriteElementString("fromDisplayName", FromDisplayName);
+                ConfigWriter.WriteText(writer, "tenantId", TenantId);
+                ConfigWriter.WriteText(writer, "clientId", ClientId);
+                ConfigWriter.WriteText(writer, "certificateThumbprint", CertificateThumbprint);
+                ConfigWriter.WriteText(writer, "fromAddress", FromAddress);
+                ConfigWriter.WriteText(writer, "fromDisplayName", FromDisplayName);
                 writer.WriteStartElement("recipientList");
                 foreach (string recipient in Recipients)
                 {
-                    writer.WriteElementString("address", recipient);
+                    ConfigWriter.WriteText(writer, "address", recipient);
                 }
                 writer.WriteEndElement();
-                writer.WriteElementString("subject", Subject);
-                writer.WriteElementString("body", Body);
+                ConfigWriter.WriteText(writer, "subject", Subject);
+                ConfigWriter.WriteText(writer, "body", Body);
                 writer.WriteEndElement();
                 writer.WriteEndDocument();
             }

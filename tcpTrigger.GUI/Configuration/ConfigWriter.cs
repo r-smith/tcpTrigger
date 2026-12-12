@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Xml;
 using tcpTrigger.GUI.Models;
 
@@ -81,26 +82,26 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteStartElement("detection");
 
             writer.WriteStartElement("tcp");
-            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectTcpEnabled));
+            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectTcpEnabled));
             writer.WriteEndElement(); // End: tcp
 
             writer.WriteStartElement("icmp");
-            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectIcmpEnabled));
+            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectIcmpEnabled));
             writer.WriteEndElement(); // End: icmp
 
             writer.WriteStartElement("udp");
-            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectUdpEnabled));
+            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectUdpEnabled));
             writer.WriteEndElement(); // End: udp
 
             writer.WriteStartElement("ipv6");
-            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectIPv6Enabled));
+            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectIPv6Enabled));
             writer.WriteEndElement(); // End: ipv6
 
             writer.WriteStartElement("namePoison");
-            writer.WriteElementString("enabled", XmlConvert.ToString(config.IsDetectNamePoisonEnabled));
-            writer.WriteElementString("lookupName", config.NamePoisonLookupName);
-            writer.WriteElementString("minIntervalMinutes", XmlConvert.ToString(config.NamePoisonMinIntervalMinutes));
-            writer.WriteElementString("maxIntervalMinutes", XmlConvert.ToString(config.NamePoisonMaxIntervalMinutes));
+            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectNamePoisonEnabled));
+            WriteText(writer, "lookupName", config.NamePoisonLookupName);
+            WriteText(writer, "minIntervalMinutes", XmlConvert.ToString(config.NamePoisonMinIntervalMinutes));
+            WriteText(writer, "maxIntervalMinutes", XmlConvert.ToString(config.NamePoisonMaxIntervalMinutes));
             writer.WriteEndElement(); // End: namePoison
 
             writer.WriteEndElement(); // End: detection
@@ -139,11 +140,11 @@ namespace tcpTrigger.GUI.Configuration
         {
             writer.WriteStartElement("notification");
             writer.WriteAttributeString("type", ConfigNames.NotificationTypeLogFile);
-            writer.WriteElementString("enabled", XmlConvert.ToString(log.IsEnabled));
-            writer.WriteElementString("name", log.Name);
-            writer.WriteElementString("path", log.Path);
-            writer.WriteElementString("maxSizeMB", XmlConvert.ToString(log.MaxSizeMB));
-            writer.WriteElementString("rotations", XmlConvert.ToString(log.Rotations));
+            WriteText(writer, "enabled", XmlConvert.ToString(log.IsEnabled));
+            WriteText(writer, "name", log.Name);
+            WriteText(writer, "path", log.Path);
+            WriteText(writer, "maxSizeMB", XmlConvert.ToString(log.MaxSizeMB));
+            WriteText(writer, "rotations", XmlConvert.ToString(log.Rotations));
             writer.WriteEndElement(); // End: notification
         }
 
@@ -151,10 +152,10 @@ namespace tcpTrigger.GUI.Configuration
         {
             writer.WriteStartElement("notification");
             writer.WriteAttributeString("type", ConfigNames.NotificationTypeCommand);
-            writer.WriteElementString("enabled", XmlConvert.ToString(app.IsEnabled));
-            writer.WriteElementString("name", app.Name);
-            writer.WriteElementString("path", app.Path);
-            writer.WriteElementString("arguments", app.Arguments);
+            WriteText(writer, "enabled", XmlConvert.ToString(app.IsEnabled));
+            WriteText(writer, "name", app.Name);
+            WriteText(writer, "path", app.Path);
+            WriteText(writer, "arguments", app.Arguments);
             writer.WriteEndElement(); // End: notification
         }
 
@@ -162,36 +163,36 @@ namespace tcpTrigger.GUI.Configuration
         {
             writer.WriteStartElement("notification");
             writer.WriteAttributeString("type", ConfigNames.NotificationTypeEmail);
-            writer.WriteElementString("enabled", XmlConvert.ToString(email.IsEnabled));
-            writer.WriteElementString("name", email.Name);
+            WriteText(writer, "enabled", XmlConvert.ToString(email.IsEnabled));
+            WriteText(writer, "name", email.Name);
 
             // Only the chosen send method's settings are written, and for Microsoft 365, the chosen sign-in method's.
             if (email.SendMethod == EmailSendMethod.Microsoft365)
             {
-                writer.WriteElementString("sendMethod", ConfigNames.EmailSendMethodMicrosoft365);
-                writer.WriteElementString("tenantId", email.TenantId);
-                writer.WriteElementString("clientId", email.ClientId);
+                WriteText(writer, "sendMethod", ConfigNames.EmailSendMethodMicrosoft365);
+                WriteText(writer, "tenantId", email.TenantId);
+                WriteText(writer, "clientId", email.ClientId);
                 if (email.AuthMethod == EmailAuthMethod.Certificate)
                 {
-                    writer.WriteElementString("authMethod", ConfigNames.EmailAuthMethodCertificate);
-                    writer.WriteElementString("certificateThumbprint", email.CertificateThumbprint);
+                    WriteText(writer, "authMethod", ConfigNames.EmailAuthMethodCertificate);
+                    WriteText(writer, "certificateThumbprint", email.CertificateThumbprint);
                 }
                 else
                 {
-                    writer.WriteElementString("authMethod", ConfigNames.EmailAuthMethodClientSecret);
+                    WriteText(writer, "authMethod", ConfigNames.EmailAuthMethodClientSecret);
                     WriteSecret(writer, "clientSecret", email.ClientSecret);
                     if (email.ClientSecretExpires.HasValue)
                     {
-                        writer.WriteElementString("clientSecretExpires", XmlConvert.ToString(email.ClientSecretExpires.Value, ConfigNames.DateFormat));
+                        WriteText(writer, "clientSecretExpires", XmlConvert.ToString(email.ClientSecretExpires.Value, ConfigNames.DateFormat));
                     }
                 }
             }
             else
             {
-                writer.WriteElementString("sendMethod", ConfigNames.EmailSendMethodSmtp);
-                writer.WriteElementString("server", email.SmtpServer);
-                writer.WriteElementString("port", email.Port);
-                writer.WriteElementString("security", GetSecurityValue(email.Security));
+                WriteText(writer, "sendMethod", ConfigNames.EmailSendMethodSmtp);
+                WriteText(writer, "server", email.SmtpServer);
+                WriteText(writer, "port", email.Port);
+                WriteText(writer, "security", GetSecurityValue(email.Security));
                 WriteSecret(writer, "username", email.Username);
                 WriteSecret(writer, "password", email.Password);
             }
@@ -201,21 +202,21 @@ namespace tcpTrigger.GUI.Configuration
             {
                 if (!string.IsNullOrWhiteSpace(recipient))
                 {
-                    writer.WriteElementString("address", recipient.Trim());
+                    WriteText(writer, "address", recipient.Trim());
                 }
             }
             writer.WriteEndElement(); // End: recipientList
 
-            writer.WriteElementString("fromAddress", email.FromAddress);
-            writer.WriteElementString("fromDisplayName", email.FromDisplayName);
-            writer.WriteElementString("subject", email.Subject);
-            writer.WriteElementString("body", email.Body);
+            WriteText(writer, "fromAddress", email.FromAddress);
+            WriteText(writer, "fromDisplayName", email.FromDisplayName);
+            WriteText(writer, "subject", email.Subject);
+            WriteText(writer, "body", email.Body);
             writer.WriteStartElement("namePoison");
-            writer.WriteElementString("subject", email.NamePoisonSubject);
-            writer.WriteElementString("body", email.NamePoisonBody);
+            WriteText(writer, "subject", email.NamePoisonSubject);
+            WriteText(writer, "body", email.NamePoisonBody);
             writer.WriteEndElement(); // End: namePoison
-            writer.WriteElementString("rateLimitMinutes", XmlConvert.ToString(email.RateLimitMinutes));
-            writer.WriteElementString("waitSeconds", XmlConvert.ToString(email.WaitSeconds));
+            WriteText(writer, "rateLimitMinutes", XmlConvert.ToString(email.RateLimitMinutes));
+            WriteText(writer, "waitSeconds", XmlConvert.ToString(email.WaitSeconds));
             writer.WriteEndElement(); // End: notification
         }
 
@@ -223,22 +224,22 @@ namespace tcpTrigger.GUI.Configuration
         {
             writer.WriteStartElement("notification");
             writer.WriteAttributeString("type", ConfigNames.NotificationTypeWebhook);
-            writer.WriteElementString("enabled", XmlConvert.ToString(webhook.IsEnabled));
-            writer.WriteElementString("name", webhook.Name);
-            writer.WriteElementString("platform", GetPlatformValue(webhook.Platform));
+            WriteText(writer, "enabled", XmlConvert.ToString(webhook.IsEnabled));
+            WriteText(writer, "name", webhook.Name);
+            WriteText(writer, "platform", GetPlatformValue(webhook.Platform));
 
             // A platform that can use a bot has a send method. A bot has a token and channel ID instead of a URL.
             bool canUseBot = NotificationWebhook.CanUseBot(webhook.Platform);
             if (canUseBot)
             {
-                writer.WriteElementString("sendMethod", webhook.SendMethod == WebhookSendMethod.Bot
+                WriteText(writer, "sendMethod", webhook.SendMethod == WebhookSendMethod.Bot
                     ? ConfigNames.WebhookSendMethodBot
                     : ConfigNames.WebhookSendMethodWebhook);
             }
             if (canUseBot && webhook.SendMethod == WebhookSendMethod.Bot)
             {
                 WriteSecret(writer, "token", webhook.Token);
-                writer.WriteElementString("channelId", webhook.ChannelId);
+                WriteText(writer, "channelId", webhook.ChannelId);
             }
             else
             {
@@ -259,30 +260,30 @@ namespace tcpTrigger.GUI.Configuration
                 foreach (KeyValuePair<string, string> header in webhook.Headers)
                 {
                     writer.WriteStartElement("header");
-                    writer.WriteAttributeString("name", header.Key);
+                    writer.WriteAttributeString("name", RemoveInvalidXmlChars(header.Key));
                     writer.WriteAttributeString("encrypted", "true");
                     writer.WriteString(StringCipher.Encrypt(header.Value));
                     writer.WriteEndElement();
                 }
                 writer.WriteEndElement(); // End: headers
 
-                writer.WriteElementString("body", webhook.Body);
+                WriteText(writer, "body", webhook.Body);
                 writer.WriteStartElement("namePoison");
-                writer.WriteElementString("body", webhook.NamePoisonBody);
+                WriteText(writer, "body", webhook.NamePoisonBody);
                 writer.WriteEndElement(); // End: namePoison
             }
             else
             {
-                writer.WriteElementString("title", webhook.Title);
-                writer.WriteElementString("message", webhook.Message);
+                WriteText(writer, "title", webhook.Title);
+                WriteText(writer, "message", webhook.Message);
                 writer.WriteStartElement("namePoison");
-                writer.WriteElementString("title", webhook.NamePoisonTitle);
-                writer.WriteElementString("message", webhook.NamePoisonMessage);
+                WriteText(writer, "title", webhook.NamePoisonTitle);
+                WriteText(writer, "message", webhook.NamePoisonMessage);
                 writer.WriteEndElement(); // End: namePoison
             }
 
-            writer.WriteElementString("rateLimitMinutes", XmlConvert.ToString(webhook.RateLimitMinutes));
-            writer.WriteElementString("waitSeconds", XmlConvert.ToString(webhook.WaitSeconds));
+            WriteText(writer, "rateLimitMinutes", XmlConvert.ToString(webhook.RateLimitMinutes));
+            WriteText(writer, "waitSeconds", XmlConvert.ToString(webhook.WaitSeconds));
             writer.WriteEndElement(); // End: notification
         }
 
@@ -290,12 +291,12 @@ namespace tcpTrigger.GUI.Configuration
         {
             writer.WriteStartElement("notification");
             writer.WriteAttributeString("type", ConfigNames.NotificationTypeSyslog);
-            writer.WriteElementString("enabled", XmlConvert.ToString(syslog.IsEnabled));
-            writer.WriteElementString("name", syslog.Name);
-            writer.WriteElementString("server", syslog.Server);
-            writer.WriteElementString("port", syslog.Port);
-            writer.WriteElementString("protocol", GetSyslogProtocolValue(syslog.Protocol));
-            writer.WriteElementString("facility", syslog.Facility.ToString().ToLowerInvariant());
+            WriteText(writer, "enabled", XmlConvert.ToString(syslog.IsEnabled));
+            WriteText(writer, "name", syslog.Name);
+            WriteText(writer, "server", syslog.Server);
+            WriteText(writer, "port", syslog.Port);
+            WriteText(writer, "protocol", GetSyslogProtocolValue(syslog.Protocol));
+            WriteText(writer, "facility", syslog.Facility.ToString().ToLowerInvariant());
             writer.WriteEndElement(); // End: notification
         }
 
@@ -313,33 +314,33 @@ namespace tcpTrigger.GUI.Configuration
         public static void WriteIgnoreRule(XmlWriter writer, IgnoreRule rule)
         {
             writer.WriteStartElement("rule");
-            writer.WriteElementString("enabled", XmlConvert.ToString(rule.IsEnabled));
-            writer.WriteElementString("name", rule.Name);
-            writer.WriteElementString("created", ToIso8601(rule.Created));
-            writer.WriteElementString("modified", ToIso8601(rule.Modified));
+            WriteText(writer, "enabled", XmlConvert.ToString(rule.IsEnabled));
+            WriteText(writer, "name", rule.Name);
+            WriteText(writer, "created", ToIso8601(rule.Created));
+            WriteText(writer, "modified", ToIso8601(rule.Modified));
             if (!string.IsNullOrEmpty(rule.Notes))
             {
-                writer.WriteElementString("notes", rule.Notes);
+                WriteText(writer, "notes", rule.Notes);
             }
 
             writer.WriteStartElement("sourceList");
             foreach (string source in rule.Sources)
             {
-                writer.WriteElementString("source", source);
+                WriteText(writer, "source", source);
             }
             writer.WriteEndElement(); // End: sourceList
 
             writer.WriteStartElement("destinationList");
             foreach (string destination in rule.Destinations)
             {
-                writer.WriteElementString("destination", destination);
+                WriteText(writer, "destination", destination);
             }
             writer.WriteEndElement(); // End: destinationList
 
             writer.WriteStartElement("serviceList");
             foreach (string service in rule.Services)
             {
-                writer.WriteElementString("service", service);
+                WriteText(writer, "service", service);
             }
             writer.WriteEndElement(); // End: serviceList
 
@@ -351,7 +352,7 @@ namespace tcpTrigger.GUI.Configuration
             writer.WriteStartElement("networkInterfaceExcludeList");
             foreach (string deviceGuid in config.ExcludedNetworkInterfaces)
             {
-                writer.WriteElementString("deviceGuid", deviceGuid);
+                WriteText(writer, "deviceGuid", deviceGuid);
             }
             writer.WriteEndElement(); // End: networkInterfaceExcludeList
         }
@@ -361,7 +362,7 @@ namespace tcpTrigger.GUI.Configuration
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                writer.WriteElementString(elementName, null);
+                WriteText(writer, elementName, null);
                 return;
             }
 
@@ -438,6 +439,38 @@ namespace tcpTrigger.GUI.Configuration
                 default:
                     return ConfigNames.WebhookPlatformCustom;
             }
+        }
+
+        // Writes an element with text, leaving out characters XML can't store, such as control characters pasted from
+        // another program. XmlWriter would otherwise throw, and the file wouldn't be written.
+        internal static void WriteText(XmlWriter writer, string name, string value)
+        {
+            writer.WriteElementString(name, RemoveInvalidXmlChars(value));
+        }
+
+        private static string RemoveInvalidXmlChars(string text)
+        {
+            if (text == null)
+            {
+                return null;
+            }
+
+            StringBuilder cleaned = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    // A character outside the Basic Multilingual Plane, such as some symbols, takes two chars.
+                    cleaned.Append(c).Append(text[i + 1]);
+                    i++;
+                }
+                else if (XmlConvert.IsXmlChar(c))
+                {
+                    cleaned.Append(c);
+                }
+            }
+            return cleaned.ToString();
         }
     }
 }

@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Xml;
 using tcpTrigger.GUI.Models;
 
 namespace tcpTrigger.GUI.Validation
@@ -25,28 +23,6 @@ namespace tcpTrigger.GUI.Validation
                 .Where(entry => entry.Length > 0)
                 .Distinct()
                 .ToList();
-        }
-
-        // Removes characters the configuration file's XML can't store, such as control characters pasted from another
-        // program, which would otherwise stop settings from saving. Also trims blank space at the start and end.
-        public static string CleanNotes(string notes)
-        {
-            StringBuilder cleaned = new StringBuilder(notes.Length);
-            for (int i = 0; i < notes.Length; i++)
-            {
-                char c = notes[i];
-                if (char.IsHighSurrogate(c) && i + 1 < notes.Length && char.IsLowSurrogate(notes[i + 1]))
-                {
-                    // A character outside the Basic Multilingual Plane, such as some symbols, takes two chars.
-                    cleaned.Append(c).Append(notes[i + 1]);
-                    i++;
-                }
-                else if (XmlConvert.IsXmlChar(c))
-                {
-                    cleaned.Append(c);
-                }
-            }
-            return cleaned.ToString().Trim();
         }
 
         public static List<string> SortAddresses(List<string> addresses)
