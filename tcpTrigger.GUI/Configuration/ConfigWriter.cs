@@ -318,6 +318,10 @@ namespace tcpTrigger.GUI.Configuration
             WriteText(writer, "name", rule.Name);
             WriteText(writer, "created", ToIso8601(rule.Created));
             WriteText(writer, "modified", ToIso8601(rule.Modified));
+            if (rule.Expires.HasValue)
+            {
+                WriteText(writer, "expires", ToIso8601(rule.Expires.Value));
+            }
             if (!string.IsNullOrEmpty(rule.Notes))
             {
                 WriteText(writer, "notes", rule.Notes);

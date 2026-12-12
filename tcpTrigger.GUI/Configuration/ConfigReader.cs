@@ -219,6 +219,10 @@ namespace tcpTrigger.GUI.Configuration
             {
                 rule.Modified = modified;
             }
+            if (DateTime.TryParse(ReadString(node, "expires"), out DateTime expires))
+            {
+                rule.Expires = expires;
+            }
 
             // Line breaks can come back as "\r\n" or "\n", depending on how the XML was read (the config file or pasted
             // rules). Turn either into Windows line breaks for the notes box.

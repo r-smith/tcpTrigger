@@ -31,6 +31,18 @@ namespace tcpTrigger.GUI.Models
             }
         }
 
+        // When the service stops using the rule, in local time, on the hour. Null if the rule never expires.
+        private DateTime? _expires;
+        public DateTime? Expires
+        {
+            get { return _expires; }
+            set
+            {
+                _expires = value;
+                OnPropertyChanged();
+            }
+        }
+
         // Why the rule exists, who made it, and how to tell whether it's still needed. Can be several lines.
         // Empty if the rule has no notes.
         private string _notes = "";
