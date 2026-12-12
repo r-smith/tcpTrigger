@@ -13,7 +13,8 @@
         Closing="Window_Closing"
         Closed="Window_Closed"
         Background="{StaticResource Monitor.Window.Background}"
-        WindowStyle="None">
+        WindowStyle="None"
+        UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="36"
                       ResizeBorderThickness="{x:Static SystemParameters.WindowResizeBorderThickness}"

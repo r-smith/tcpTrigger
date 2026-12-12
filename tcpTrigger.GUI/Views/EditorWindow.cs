@@ -23,6 +23,12 @@ namespace tcpTrigger.GUI.Views
 
         private UserControl Overlay => (UserControl)FindName("DialogOverlay");
 
+        // Snaps every element to whole pixels, so 1-pixel borders and lines draw crisply.
+        public EditorWindow()
+        {
+            UseLayoutRounding = true;
+        }
+
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
