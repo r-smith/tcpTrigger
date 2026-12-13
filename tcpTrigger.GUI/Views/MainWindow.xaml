@@ -67,47 +67,49 @@
                            Foreground="{StaticResource TitleBar.Static.Foreground}"
                            Text="{Binding Title, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"/>
 
+                <!-- Preferences button and menu: settings for this app, per user -->
+                <Button x:Name="PreferencesButton"
+                        Style="{StaticResource PreferencesButton}"
+                        Grid.Column="3"
+                        Click="Preferences_Click"
+                        ToolTip="Preferences"
+                        AutomationProperties.Name="Preferences">
+                    <Button.ContextMenu>
+                        <ContextMenu Placement="Bottom"
+                                     Opened="PreferencesMenu_Opened"
+                                     Closed="PreferencesMenu_Closed">
+                            <MenuItem Header="Detailed view"
+                                      x:Name="DetailedViewOption"
+                                      IsCheckable="True"
+                                      InputGestureText="F9"
+                                      Click="DetailedViewOption_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Show window on new detections"
+                                      x:Name="FocusOnUpdateOption"
+                                      IsCheckable="True"
+                                      Click="FocusOnUpdateOption_Click"/>
+                            <MenuItem Header="Minimize to tray"
+                                      x:Name="MinimizeToTrayOption"
+                                      IsCheckable="True"
+                                      Click="MinimizeToTrayOption_Click"/>
+                            <MenuItem Header="Exit to tray"
+                                      x:Name="ExitToTrayOption"
+                                      IsCheckable="True"
+                                      Click="ExitToTrayOption_Click"/>
+                            <MenuItem Header="Start tcpTrigger at sign-in"
+                                      x:Name="LaunchAtLogonOption"
+                                      IsCheckable="True"
+                                      Click="LaunchAtLogonOption_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+
                 <!-- Settings button -->
                 <Button Style="{StaticResource SettingsButton}"
                         Content="Settings"
                         Grid.Column="4"
                         Margin="0,0,24,0"
                         Click="Settings_Click"/>
-
-                <!-- Preferences menu: settings for this app, per user -->
-                <Menu Grid.Column="3"
-                      Background="Transparent"
-                      BorderThickness="0"
-                      FontSize="14"
-                      Height="36">
-                    <MenuItem Header="Preferences">
-                        <MenuItem.Icon>
-                            <Image Source="{StaticResource icon.preferences}"/>
-                        </MenuItem.Icon>
-                        <MenuItem Header="Detailed view"
-                                  x:Name="DetailedViewOption"
-                                  IsCheckable="True"
-                                  InputGestureText="F9"
-                                  Click="DetailedViewOption_Click"/>
-                        <Separator/>
-                        <MenuItem Header="Show window on new detections"
-                                  x:Name="FocusOnUpdateOption"
-                                  IsCheckable="True"
-                                  Click="FocusOnUpdateOption_Click"/>
-                        <MenuItem Header="Minimize to tray"
-                                  x:Name="MinimizeToTrayOption"
-                                  IsCheckable="True"
-                                  Click="MinimizeToTrayOption_Click"/>
-                        <MenuItem Header="Exit to tray"
-                                  x:Name="ExitToTrayOption"
-                                  IsCheckable="True"
-                                  Click="ExitToTrayOption_Click"/>
-                        <MenuItem Header="Start tcpTrigger at sign-in"
-                                  x:Name="LaunchAtLogonOption"
-                                  IsCheckable="True"
-                                  Click="LaunchAtLogonOption_Click"/>
-                    </MenuItem>
-                </Menu>
 
                 <!-- Minimize button -->
                 <Button Grid.Column="5"

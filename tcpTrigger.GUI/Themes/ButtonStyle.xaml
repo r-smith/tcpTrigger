@@ -52,6 +52,40 @@
         </Setter>
     </Style>
 
+    <!-- Preferences button in the title bar -->
+    <Style x:Key="PreferencesButton" TargetType="{x:Type Button}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        <Setter Property="Padding" Value="20,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="border"
+                            Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="true">
+                        <Image Source="{StaticResource icon.preferences}"
+                               Width="17"
+                               Height="17"
+                               VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="true">
+                            <Setter Property="Background" TargetName="border" Value="{StaticResource TitleBarButton.MouseOver.Background}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="true">
+                            <Setter Property="Background" TargetName="border" Value="{StaticResource TitleBarButton.Pressed.Background}"/>
+                        </Trigger>
+                        <!-- Menu open -->
+                        <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                            <Setter Property="Background" TargetName="border" Value="{StaticResource TitleBarButton.MouseOver.Background}"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Focus visual -->
     <Style x:Key="ButtonFocusVisual">
         <Setter Property="Control.Template">
@@ -174,16 +208,16 @@
                 <ControlTemplate>
                     <Grid>
                         <Rectangle SnapsToDevicePixels="true"
-                               Stroke="{StaticResource FocusVisual.Border}"
-                               StrokeThickness="2"
-                               RadiusX="5"
-                               RadiusY="5"/>
+                                   Stroke="{StaticResource FocusVisual.Border}"
+                                   StrokeThickness="2"
+                                   RadiusX="5"
+                                   RadiusY="5"/>
                         <Rectangle SnapsToDevicePixels="true"
-                               Stroke="{StaticResource Window.Background}"
-                               StrokeThickness="1"
-                               Margin="2"
-                               RadiusX="3"
-                               RadiusY="3"/>
+                                   Stroke="{StaticResource Window.Background}"
+                                   StrokeThickness="1"
+                                   Margin="2"
+                                   RadiusX="3"
+                                   RadiusY="3"/>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

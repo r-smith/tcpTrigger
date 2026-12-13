@@ -86,7 +86,6 @@
     <SolidColorBrush x:Key="Menu.Static.Background" Color="#1E1E1E"/>
     <SolidColorBrush x:Key="Menu.Static.Border" Color="#454D66"/>
     <SolidColorBrush x:Key="Menu.Static.Foreground" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Menu.Static.Separator" Color="Transparent"/>
     <SolidColorBrush x:Key="Menu.Disabled.Foreground" Color="#707070"/>
     <SolidColorBrush x:Key="MenuItem.Selected.Background" Color="Transparent"/>
     <SolidColorBrush x:Key="MenuItem.Selected.Border" Color="Transparent"/>

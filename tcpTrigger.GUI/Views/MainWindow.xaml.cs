@@ -147,6 +147,25 @@ namespace tcpTrigger.GUI.Views
             await OpenSettingsAsync();
         }
 
+        private void Preferences_Click(object sender, RoutedEventArgs e)
+        {
+            ContextMenu menu = PreferencesButton.ContextMenu;
+            menu.PlacementTarget = PreferencesButton;
+            menu.IsOpen = true;
+        }
+
+        // Clicking the button while its menu is open should only close the menu.
+        // Without this, that click also reaches the button and reopens the menu.
+        private void PreferencesMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            PreferencesButton.IsHitTestVisible = false;
+        }
+
+        private void PreferencesMenu_Closed(object sender, RoutedEventArgs e)
+        {
+            PreferencesButton.IsHitTestVisible = true;
+        }
+
         // Shows the window when the service stops.
         private void ServiceStatusBar_MonitoringStopped(object sender, EventArgs e)
         {

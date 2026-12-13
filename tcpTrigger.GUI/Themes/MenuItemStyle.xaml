@@ -96,170 +96,6 @@
         </Setter>
     </Style>
 
-    <!-- Top level item -->
-    <ControlTemplate x:Key="TopLevelItemTemplate"
-                     TargetType="{x:Type MenuItem}">
-        <Border x:Name="templateRoot"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                SnapsToDevicePixels="true">
-            <Grid VerticalAlignment="Center">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ContentPresenter x:Name="Icon"
-                                  ContentSource="Icon"
-                                  HorizontalAlignment="Center"
-                                  Height="16"
-                                  Width="16"
-                                  Margin="3"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                  VerticalAlignment="Center"/>
-                <Path x:Name="GlyphPanel"
-                      Data="{StaticResource Checkmark}"
-                      FlowDirection="LeftToRight"
-                      Fill="{StaticResource Menu.Static.Foreground}"
-                      Margin="3"
-                      VerticalAlignment="Center"
-                      Visibility="Collapsed"/>
-                <ContentPresenter ContentSource="Header"
-                                  Grid.Column="1"
-                                  Margin="{TemplateBinding Padding}"
-                                  RecognizesAccessKey="True"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-            </Grid>
-        </Border>
-        <ControlTemplate.Triggers>
-            <Trigger Property="Icon" Value="{x:Null}">
-                <Setter Property="Visibility" TargetName="Icon" Value="Collapsed"/>
-            </Trigger>
-            <Trigger Property="IsChecked" Value="true">
-                <Setter Property="Visibility" TargetName="GlyphPanel" Value="Visible"/>
-                <Setter Property="Visibility" TargetName="Icon" Value="Collapsed"/>
-            </Trigger>
-            <Trigger Property="IsHighlighted" Value="True">
-                <Setter Property="Background" TargetName="templateRoot" Value="{StaticResource MenuItem.Highlight.Background}"/>
-                <Setter Property="BorderBrush" TargetName="templateRoot" Value="{StaticResource MenuItem.Highlight.Border}"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="TextElement.Foreground" TargetName="templateRoot" Value="{StaticResource Menu.Disabled.Foreground}"/>
-                <Setter Property="Fill" TargetName="GlyphPanel" Value="{StaticResource Menu.Disabled.Foreground}"/>
-            </Trigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsHighlighted" Value="True"/>
-                    <Condition Property="IsEnabled" Value="False"/>
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" TargetName="templateRoot" Value="{StaticResource MenuItem.Highlight.Disabled.Background}"/>
-                <Setter Property="BorderBrush" TargetName="templateRoot" Value="{StaticResource MenuItem.Highlight.Disabled.Border}"/>
-            </MultiTrigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
-
-    <!-- Top level header -->
-    <ControlTemplate x:Key="TopLevelHeaderTemplate"
-                     TargetType="{x:Type MenuItem}">
-        <Border x:Name="templateRoot"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                Height="{Binding Height, RelativeSource={RelativeSource AncestorType={x:Type Menu}}}"
-                Padding="17,0"
-                SnapsToDevicePixels="true">
-            <Grid VerticalAlignment="Center">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ContentPresenter x:Name="Icon"
-                                  ContentSource="Icon"
-                                  HorizontalAlignment="Center"
-                                  Height="17"
-                                  Width="17"
-                                  Margin="3"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                  VerticalAlignment="Center"/>
-                <Path x:Name="GlyphPanel"
-                      Data="{StaticResource Checkmark}"
-                      FlowDirection="LeftToRight"
-                      Fill="{TemplateBinding Foreground}"
-                      Margin="3"
-                      VerticalAlignment="Center"
-                      Visibility="Collapsed"/>
-                <ContentPresenter ContentSource="Header"
-                                  Grid.Column="1"
-                                  Margin="{TemplateBinding Padding}"
-                                  RecognizesAccessKey="True"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                  Visibility="Collapsed"/>
-                <Popup x:Name="PART_Popup"
-                       AllowsTransparency="true"
-                       Focusable="false"
-                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                       Placement="Bottom"
-                       PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
-                       PlacementTarget="{Binding ElementName=templateRoot}">
-                    <Border x:Name="SubMenuBorder"
-                            Background="{StaticResource Menu.Static.Background}"
-                            BorderBrush="{StaticResource Menu.Static.Border}"
-                            BorderThickness="1"
-                            CornerRadius="6"
-                            Padding="4">
-                        <ScrollViewer x:Name="SubMenuScrollViewer"
-                                      Style="{DynamicResource {ComponentResourceKey ResourceId=MenuScrollViewer, TypeInTargetAssembly={x:Type FrameworkElement}}}">
-                            <Grid RenderOptions.ClearTypeHint="Enabled">
-                                <Canvas HorizontalAlignment="Left"
-                                        Height="0"
-                                        VerticalAlignment="Top"
-                                        Width="0">
-                                    <Rectangle x:Name="OpaqueRect"
-                                               Fill="{Binding Background, ElementName=SubMenuBorder}"
-                                               Height="{Binding ActualHeight, ElementName=SubMenuBorder}"
-                                               Width="{Binding ActualWidth, ElementName=SubMenuBorder}"/>
-                                </Canvas>
-                                <Rectangle Fill="{StaticResource Menu.Static.Separator}"
-                                           HorizontalAlignment="Left"
-                                           Margin="29,2,0,2"
-                                           Width="1"/>
-                                <ItemsPresenter x:Name="ItemsPresenter"
-                                                KeyboardNavigation.DirectionalNavigation="Cycle"
-                                                Grid.IsSharedSizeScope="true"
-                                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                                KeyboardNavigation.TabNavigation="Cycle"/>
-                            </Grid>
-                        </ScrollViewer>
-                    </Border>
-                </Popup>
-            </Grid>
-        </Border>
-        <ControlTemplate.Triggers>
-            <Trigger Property="IsSuspendingPopupAnimation" Value="true">
-                <Setter Property="PopupAnimation" TargetName="PART_Popup" Value="None"/>
-            </Trigger>
-            <Trigger Property="Icon" Value="{x:Null}">
-                <Setter Property="Visibility" TargetName="Icon" Value="Collapsed"/>
-            </Trigger>
-            <Trigger Property="IsChecked" Value="true">
-                <Setter Property="Visibility" TargetName="GlyphPanel" Value="Visible"/>
-                <Setter Property="Visibility" TargetName="Icon" Value="Collapsed"/>
-            </Trigger>
-            <Trigger Property="IsHighlighted" Value="True">
-                <Setter Property="Background" TargetName="templateRoot" Value="{StaticResource TitleBarButton.MouseOver.Background}"/>
-                <Setter Property="BorderBrush" TargetName="templateRoot" Value="{StaticResource MenuItem.Highlight.Border}"/>
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="TextElement.Foreground" TargetName="templateRoot" Value="{StaticResource Menu.Disabled.Foreground}"/>
-                <Setter Property="Fill" TargetName="GlyphPanel" Value="{StaticResource Menu.Disabled.Foreground}"/>
-            </Trigger>
-            <Trigger Property="ScrollViewer.CanContentScroll" SourceName="SubMenuScrollViewer" Value="false">
-                <Setter Property="Canvas.Top" TargetName="OpaqueRect" Value="{Binding VerticalOffset, ElementName=SubMenuScrollViewer}"/>
-                <Setter Property="Canvas.Left" TargetName="OpaqueRect" Value="{Binding HorizontalOffset, ElementName=SubMenuScrollViewer}"/>
-            </Trigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
-
     <!-- Submenu item -->
     <ControlTemplate x:Key="SubmenuItemTemplate"
                      TargetType="{x:Type MenuItem}">
@@ -480,7 +316,6 @@
 
     <!-- Menu item style -->
     <Style TargetType="{x:Type MenuItem}">
-        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
         <Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
         <Setter Property="VerticalContentAlignment" Value="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -490,20 +325,6 @@
         <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
         <Setter Property="Template" Value="{StaticResource SubmenuItemTemplate}"/>
         <Style.Triggers>
-            <Trigger Property="Role" Value="TopLevelHeader">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="BorderBrush" Value="Transparent"/>
-                <Setter Property="Foreground" Value="{StaticResource Menu.Static.Foreground}"/>
-                <Setter Property="Template" Value="{StaticResource TopLevelHeaderTemplate}"/>
-                <Setter Property="Padding" Value="6,0"/>
-            </Trigger>
-            <Trigger Property="Role" Value="TopLevelItem">
-                <Setter Property="Background" Value="{StaticResource Menu.Static.Background}"/>
-                <Setter Property="BorderBrush" Value="{StaticResource Menu.Static.Border}"/>
-                <Setter Property="Foreground" Value="{StaticResource Menu.Static.Foreground}"/>
-                <Setter Property="Template" Value="{StaticResource TopLevelItemTemplate}"/>
-                <Setter Property="Padding" Value="6,0"/>
-            </Trigger>
             <Trigger Property="Role" Value="SubmenuHeader">
                 <Setter Property="Template" Value="{StaticResource SubmenuHeaderTemplate}"/>
             </Trigger>
@@ -522,7 +343,7 @@
         </Setter>
     </Style>
 
-    <!-- Right-click menu, styled like the Preferences menu -->
+    <!-- Menus that open from a button or a right-click -->
     <Style TargetType="{x:Type ContextMenu}">
         <Setter Property="Background" Value="{StaticResource Menu.Static.Background}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Menu.Static.Border}"/>
