@@ -24,6 +24,12 @@ namespace tcpTrigger.GUI.Interop
             SetWindowLong(hwnd, GWL_STYLE, GetWindowLong(hwnd, GWL_STYLE) & ~WS_MAXIMIZEBOX & ~WS_MINIMIZEBOX);
         }
 
+        // Turns a window back on, after something such as ShowDialog() turned it off.
+        public static void Enable(IntPtr hwnd)
+        {
+            EnableWindow(hwnd, true);
+        }
+
         // Gives a window with the standard Windows title bar a dark title bar. On Windows 11, the
         // title bar and window border also get the given colors. Windows versions that don't
         // support a setting ignore it.

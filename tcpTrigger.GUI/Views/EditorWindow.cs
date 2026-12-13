@@ -10,7 +10,7 @@ using tcpTrigger.GUI.Views.Dialogs;
 namespace tcpTrigger.GUI.Views
 {
     // Base class for the rule create/edit windows and the ignore rule export and import windows.
-    // Show these windows with ShowDialog().
+    // Show these windows with ShowDialog(). They block Settings, but not the monitor window.
     //
     // Provides the shared title bar behavior (dark title bar, drag to move, no minimize
     // or maximize) and the in-window overlay used for validation errors, messages, delete
@@ -37,6 +37,24 @@ namespace tcpTrigger.GUI.Views
             WindowInterop.UseDarkTitleBar(hwnd,
                 ((SolidColorBrush)FindResource("Window.Background")).Color,
                 ((SolidColorBrush)FindResource("EditorWindow.Border")).Color);
+            KeepMonitorWindowEnabled();
+        }
+
+        // ShowDialog() turns off every other window in the app before showing this one, including the monitor window,
+        // which is meant to stay usable while Settings is open. Turn it back on, so only Settings is blocked.
+        private static void KeepMonitorWindowEnabled()
+        {
+            foreach (Window window in Application.Current.Windows)
+            {
+                if (window is MainWindow)
+                {
+                    IntPtr handle = new WindowInteropHelper(window).Handle;
+                    if (handle != IntPtr.Zero)
+                    {
+                        WindowInterop.Enable(handle);
+                    }
+                }
+            }
         }
 
         protected void Window_MouseDown(object sender, MouseButtonEventArgs e)
