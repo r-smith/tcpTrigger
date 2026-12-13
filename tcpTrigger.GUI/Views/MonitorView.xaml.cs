@@ -261,7 +261,7 @@ namespace tcpTrigger.GUI.Views
             _filterDelay.Stop();
             ApplyFilter();
             FilterBar.Visibility = Visibility.Collapsed;
-            Log.Focus();
+            ((MainWindow)Window.GetWindow(this)).FocusWindow();
         }
 
         private void CloseFilter_Click(object sender, RoutedEventArgs e)

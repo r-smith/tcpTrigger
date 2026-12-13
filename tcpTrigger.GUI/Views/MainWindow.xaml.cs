@@ -554,6 +554,22 @@ namespace tcpTrigger.GUI.Views
                 _monitorView.ToggleFilter();
                 e.Handled = true;
             }
+            // Escape moves focus back to the window, which hides the focus outline. The overlay is
+            // skipped because its dialogs use Escape for Cancel.
+            else if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None
+                && DialogOverlay.Visibility != Visibility.Visible)
+            {
+                FocusWindow();
+                e.Handled = true;
+            }
+        }
+
+        // Moves focus to the window itself, so no control shows a focus outline and the next Tab starts
+        // from the top. The window keeps the focus so its shortcuts still work.
+        internal void FocusWindow()
+        {
+                FocusManager.SetFocusedElement(this, this);
+                Keyboard.Focus(this);
         }
 
         private void Filter_Click(object sender, RoutedEventArgs e)
