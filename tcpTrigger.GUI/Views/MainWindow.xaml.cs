@@ -636,6 +636,11 @@ namespace tcpTrigger.GUI.Views
                 // Another instance was started. Bring this window to the front.
                 RestoreWindow();
             }
+            else if (msg == WindowInterop.ExitMessage)
+            {
+                // The installer asks this copy to exit before an uninstall. Unsaved settings are discarded.
+                Application.Current.Shutdown();
+            }
 
             return IntPtr.Zero;
         }

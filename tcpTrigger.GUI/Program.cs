@@ -1,4 +1,6 @@
 ﻿using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Security.Principal;
 using System.Threading;
@@ -19,6 +21,13 @@ namespace tcpTrigger.GUI
                 Environment.Exit(RunAdministratorTask(args));
             }
 
+            // The installer asks the running copy to close before an uninstall. Doesn't start the app.
+            if (args.Length > 1 && args[1] == CommandLineArgs.Exit)
+            {
+                ExitRunningCopy();
+                return;
+            }
+
             // Allow one instance per user.
             using (Mutex mutex = new Mutex(true, GetMutexName(), out bool createdNew))
             {
@@ -33,6 +42,42 @@ namespace tcpTrigger.GUI
                 {
                     // Application already running. Ask the running instance to show its window.
                     WindowInterop.BroadcastShowMainWindow();
+                }
+            }
+        }
+
+        // How long --exit waits for the other copies to exit.
+        private const int ExitWaitMilliseconds = 10000;
+
+        // Asks the running copy to exit, then waits for every other copy of this program to exit. That includes an
+        // elevated settings helper, which exits once the running copy is gone. An uninstall can then remove the files
+        // without anything holding them open. Copies that don't exit in time, such as another user's, are left alone.
+        private static void ExitRunningCopy()
+        {
+            WindowInterop.BroadcastExit();
+
+            Stopwatch elapsed = Stopwatch.StartNew();
+            using (Process current = Process.GetCurrentProcess())
+            {
+                foreach (Process process in Process.GetProcessesByName(current.ProcessName))
+                {
+                    using (process)
+                    {
+                        if (process.Id == current.Id)
+                        {
+                            continue;
+                        }
+
+                        int remaining = Math.Max(0, ExitWaitMilliseconds - (int)elapsed.ElapsedMilliseconds);
+                        try
+                        {
+                            process.WaitForExit(remaining);
+                        }
+                        catch (Exception ex) when (ex is InvalidOperationException || ex is Win32Exception)
+                        {
+                            // It already exited, or this copy isn't allowed to wait on it.
+                        }
+                    }
                 }
             }
         }

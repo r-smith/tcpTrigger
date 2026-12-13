@@ -18,6 +18,15 @@ namespace tcpTrigger.GUI.Interop
             PostMessage((IntPtr)HWND_BROADCAST, ShowMainWindowMessage, IntPtr.Zero, IntPtr.Zero);
         }
 
+        // Sent by a copy started with CommandLineArgs.Exit, which the installer runs before an uninstall, to ask the
+        // running instance to exit.
+        public static readonly int ExitMessage = RegisterWindowMessage("WM_EXIT_TCPTRIGGER:" + Environment.UserName);
+
+        public static void BroadcastExit()
+        {
+            PostMessage((IntPtr)HWND_BROADCAST, ExitMessage, IntPtr.Zero, IntPtr.Zero);
+        }
+
         // Removes the minimize and maximize buttons and their system menu commands.
         public static void RemoveMinimizeMaximize(IntPtr hwnd)
         {
