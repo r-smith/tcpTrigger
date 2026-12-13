@@ -47,6 +47,10 @@ namespace tcpTrigger.GUI.Views
         // Starts at launch, so detections in the first AutoFocusSeconds don't bring the window forward.
         private DateTime _lastAutoFocusTime = DateTime.Now;
 
+        // Raised when the list's focus color should be shown or hidden. It's shown only while the list has
+        // focus from the keyboard (Tab), the same as a focus outline.
+        public event EventHandler<bool> ListFocusChanged;
+
         // The row the right-click menu was opened on, and its detection.
         private DataGridRow _menuRow;
         private DetectionEvent _menuEvent;
@@ -397,6 +401,21 @@ namespace tcpTrigger.GUI.Views
                 {
                     _openDetection.ShowDetails = true;
                 }
+            }
+        }
+
+        private void Log_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            bool fromKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+            ListFocusChanged?.Invoke(this, fromKeyboard);
+        }
+
+        // Focus moving to something inside the list still counts as the list having focus.
+        private void Log_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (!Log.IsKeyboardFocusWithin)
+            {
+                ListFocusChanged?.Invoke(this, false);
             }
         }
 

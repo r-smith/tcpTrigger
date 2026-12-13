@@ -166,7 +166,8 @@
 
             <!-- Window content -->
             <Grid Grid.Row="1" Margin="25,13,25,0">
-                <Border Background="{StaticResource Monitor.List.Background}" BorderBrush="{StaticResource Monitor.List.Border}" BorderThickness="1"
+                <Border x:Name="ListBorder"
+                        Background="{StaticResource Monitor.List.Background}" BorderBrush="{StaticResource Monitor.List.Border}" BorderThickness="1"
                         CornerRadius="3" Padding="10,10">
                     <ContentControl x:Name="MonitorContent" Focusable="False"/>
                 </Border>

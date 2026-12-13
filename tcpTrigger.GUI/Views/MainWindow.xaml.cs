@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using tcpTrigger.GUI.Configuration;
 using tcpTrigger.GUI.Interop;
@@ -45,6 +46,7 @@ namespace tcpTrigger.GUI.Views
             }
 
             _monitorView = new MonitorView();
+            _monitorView.ListFocusChanged += MonitorView_ListFocusChanged;
             MonitorContent.Content = _monitorView;
         }
 
@@ -564,12 +566,18 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
+        // Colors the list's border while it has focus from the keyboard, in place of a focus outline.
+        private void MonitorView_ListFocusChanged(object sender, bool showFocus)
+        {
+            ListBorder.BorderBrush = (Brush)FindResource(showFocus ? "FocusVisual.Border" : "Monitor.List.Border");
+        }
+
         // Moves focus to the window itself, so no control shows a focus outline and the next Tab starts
         // from the top. The window keeps the focus so its shortcuts still work.
         internal void FocusWindow()
         {
-                FocusManager.SetFocusedElement(this, this);
-                Keyboard.Focus(this);
+            FocusManager.SetFocusedElement(this, this);
+            Keyboard.Focus(this);
         }
 
         private void Filter_Click(object sender, RoutedEventArgs e)
