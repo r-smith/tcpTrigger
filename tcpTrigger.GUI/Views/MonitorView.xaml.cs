@@ -404,6 +404,12 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
+        // Whether the element is the detection list or something inside it.
+        public bool IsInList(Visual element)
+        {
+            return element == Log || Log.IsAncestorOf(element);
+        }
+
         private void Log_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
             bool fromKeyboard = InputManager.Current.MostRecentInputDevice is KeyboardDevice;

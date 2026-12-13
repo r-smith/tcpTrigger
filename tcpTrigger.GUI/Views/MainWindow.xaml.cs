@@ -5,6 +5,7 @@ using System.ServiceProcess;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -142,6 +143,47 @@ namespace tcpTrigger.GUI.Views
             {
                 DragMove();
             }
+        }
+
+        // A click moves keyboard focus off whatever has it, unless the click is on that element. This clears focus
+        // that Tab left behind, including on the detection list and filter box.
+        private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            IInputElement focused = Keyboard.FocusedElement;
+            if (focused is Visual focusedVisual && e.OriginalSource is Visual clicked
+                && (clicked == focusedVisual || focusedVisual.IsAncestorOf(clicked)))
+            {
+                return;
+            }
+
+            if (IsInWindowContent(focused))
+            {
+                FocusWindow();
+            }
+        }
+
+        // A click doesn't leave keyboard focus on buttons. Otherwise, after closing Settings or a menu with Escape,
+        // the button clicked to open it would show a focus outline, since WPF shows the outline after keyboard
+        // input. Text boxes keep focus for typing, and the detection list keeps it for arrow-key scrolling.
+        private void Window_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (InputManager.Current.MostRecentInputDevice is MouseDevice
+                && IsInWindowContent(e.NewFocus)
+                && !(e.NewFocus is TextBoxBase)
+                && !_monitorView.IsInList((Visual)e.NewFocus))
+            {
+                FocusWindow();
+            }
+        }
+
+        // True for an element inside this window, not counting the window itself. The overlay's dialogs are left
+        // out, so they keep their focus.
+        private bool IsInWindowContent(IInputElement element)
+        {
+            return element is Visual visual
+                && visual != this
+                && IsAncestorOf(visual)
+                && DialogOverlay.Visibility != Visibility.Visible;
         }
 
         private async void Settings_Click(object sender, RoutedEventArgs e)
@@ -683,6 +725,15 @@ namespace tcpTrigger.GUI.Views
             {
                 // The installer asks this copy to exit before an uninstall. Unsaved settings are discarded.
                 Application.Current.Shutdown();
+            }
+            else if (msg == NativeMethods.WM_NCLBUTTONDOWN || msg == NativeMethods.WM_NCRBUTTONDOWN)
+            {
+                // A click in the title bar. Windows handles these clicks, so Window_PreviewMouseDown doesn't
+                // see them.
+                if (IsInWindowContent(Keyboard.FocusedElement))
+                {
+                    FocusWindow();
+                }
             }
 
             return IntPtr.Zero;

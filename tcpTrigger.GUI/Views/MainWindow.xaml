@@ -9,6 +9,8 @@
         MinWidth="470"
         StateChanged="Window_StateChanged"
         MouseDown="Window_MouseDown"
+        PreviewMouseDown="Window_PreviewMouseDown"
+        GotKeyboardFocus="Window_GotKeyboardFocus"
         KeyDown="Window_KeyDown"
         Closing="Window_Closing"
         Closed="Window_Closed"

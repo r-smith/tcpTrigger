@@ -8,6 +8,8 @@ namespace tcpTrigger.GUI.Interop
     {
         public const int HWND_BROADCAST = 0xffff;
         public const int WM_GETMINMAXINFO = 0x0024;
+        public const int WM_NCLBUTTONDOWN = 0x00A1;
+        public const int WM_NCRBUTTONDOWN = 0x00A4;
         public const int GWL_STYLE = -16;
         public const int WS_MAXIMIZEBOX = 0x10000;
         public const int WS_MINIMIZEBOX = 0x20000;
