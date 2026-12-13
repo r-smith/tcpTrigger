@@ -148,7 +148,7 @@
     <SolidColorBrush x:Key="WarningBox.Icon" Color="#FFD43B"/>
 
     <!-- Help icon: a small info icon, and the tooltip it shows -->
-    <SolidColorBrush x:Key="HelpIcon.Static.Foreground" Color="#909090"/>
+    <SolidColorBrush x:Key="HelpIcon.Static.Foreground" Color="#5A5A5A"/>
     <SolidColorBrush x:Key="HelpIcon.MouseOver.Foreground" Color="#61B8FF"/>
     <SolidColorBrush x:Key="HelpToolTip.Background" Color="#0D1724"/>
     <SolidColorBrush x:Key="HelpToolTip.Border" Color="#2A4A6B"/>

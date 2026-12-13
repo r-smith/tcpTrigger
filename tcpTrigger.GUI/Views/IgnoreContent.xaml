@@ -161,7 +161,7 @@
                          Margin="0,8,0,0"
                          IsEnabled="{Binding IsSelected, ElementName=MatchSpecificSources}"
                          AutomationProperties.Name="Source IP addresses"
-                         Tag="One IP address, range, or CIDR per line"
+                         Tag="IP addresses, ranges, or CIDRs&#10;&#10;Enter one per line, or separate them with commas"
                          Style="{StaticResource ListInput}"/>
             </Grid>
 
@@ -188,7 +188,7 @@
                          Margin="0,8,0,0"
                          IsEnabled="{Binding IsSelected, ElementName=MatchSpecificServices}"
                          AutomationProperties.Name="Ports and protocols"
-                         Tag="One port or protocol per line"
+                         Tag="Ports or protocols&#10;&#10;Enter one per line, or separate them with commas"
                          Style="{StaticResource ListInput}"/>
             </Grid>
         </UniformGrid>
@@ -243,7 +243,8 @@
                 <!-- One line, with the addresses separated by commas -->
                 <TextBox x:Name="DestinationList"
                          AutomationProperties.Name="Destination IP addresses"
-                         DataObject.Pasting="DestinationList_Pasting"/>
+                         DataObject.Pasting="DestinationList_Pasting"
+                         Tag="IP addresses, ranges, or CIDRs (comma-separated)"/>
             </StackPanel>
         </StackPanel>
     </Grid>

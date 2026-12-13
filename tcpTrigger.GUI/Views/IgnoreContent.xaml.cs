@@ -78,10 +78,10 @@ namespace tcpTrigger.GUI.Views
         private void ShowFormatHelp()
         {
             Style toolTipStyle = (Style)FindResource("HelpToolTip");
-            SourceFormatHelp.ToolTip = new ToolTip { Content = s_addressFormatHelp, Style = toolTipStyle };
-            ServiceFormatHelp.ToolTip = new ToolTip { Content = s_serviceFormatHelp, Style = toolTipStyle };
-            AutomationProperties.SetHelpText(SourceList, s_addressFormatHelp);
-            AutomationProperties.SetHelpText(ServiceList, s_serviceFormatHelp);
+            SourceFormatHelp.ToolTip = new ToolTip { Content = s_sourceHelp, Style = toolTipStyle };
+            ServiceFormatHelp.ToolTip = new ToolTip { Content = s_serviceHelp, Style = toolTipStyle };
+            AutomationProperties.SetHelpText(SourceList, s_sourceHelp);
+            AutomationProperties.SetHelpText(ServiceList, s_serviceHelp);
         }
 
         // Fills the local IP address link's menu with this computer's addresses. The link is hidden if none are found.
@@ -363,11 +363,31 @@ namespace tcpTrigger.GUI.Views
 
         private static readonly string s_serviceFormatHelp =
             "Enter one per line, or separate them with commas, as:" + Environment.NewLine
-            + "- A protocol: tcp, icmp, or udp" + Environment.NewLine
+            + "- A protocol: tcp, udp, or icmp (ping)" + Environment.NewLine
             + "- Name poisoning: namepoison" + Environment.NewLine
             + "- A TCP port, such as 443" + Environment.NewLine
             + "- A TCP port range, such as 8000-9000" + Environment.NewLine
             + "- A UDP port or port range, such as udp:53 or udp:5000-6000";
+
+        // The help icons' tooltips: what each list is for, then its formats. These come after the formats, which
+        // must already be set when these are built.
+        private static readonly string s_sourceHelp =
+            "The IP addresses of the computers whose traffic you want to ignore. Or choose" + Environment.NewLine
+            + "\"any IP address\" to ignore traffic from all computers reaching the ports or protocols" + Environment.NewLine
+            + "listed under Port." + Environment.NewLine
+            + Environment.NewLine
+            + s_addressFormatHelp;
+
+        private static readonly string s_serviceHelp =
+            "Which of this computer's ports or protocols to ignore traffic on. "
+            + "Or choose \"any port\"" + Environment.NewLine
+            + "to ignore all traffic from the computers listed under From." + Environment.NewLine
+            + Environment.NewLine
+            + "From and Port work together: traffic is ignored only if it matches both. "
+            + "They can't both" + Environment.NewLine
+            + "be set to \"any\"." + Environment.NewLine
+            + Environment.NewLine
+            + s_serviceFormatHelp;
 
         private void SourceMatch_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
