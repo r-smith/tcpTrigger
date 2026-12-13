@@ -133,7 +133,26 @@
 					  Execute="deferred"
 					  Impersonate="no"
 					  Return="check" />
+		<!--
+			Close tcpTrigger before an uninstall removes its files. This runs tcpTrigger.GUI.exe with its exit
+			argument, which tells the running GUI to exit and waits until it has, along with the settings helper.
+
+			Windows Installer can't do this on its own when Settings is open: the helper runs elevated, and a
+			normal uninstall isn't allowed to close it, so the GUI and the helper would keep running. With nothing
+			left running, the uninstall also no longer warns about applications that need to close.
+
+			Return="ignore" waits for the command to finish, but doesn't stop the uninstall if it fails. The
+			condition is REMOVE rather than REMOVE~="ALL" because, until InstallValidate, an uninstall started
+			from the installer's own Remove button sets REMOVE to the feature name instead of ALL.
+		-->
+		<CustomAction Id="ExitRunningGui"
+					  FileRef="tcpTrigger.GUI.exe"
+					  ExeCommand="--exit"
+					  Return="ignore" />
 		<InstallExecuteSequence>
+			<Custom Action="ExitRunningGui"
+					Before="InstallValidate"
+					Condition="Installed AND REMOVE" />
 			<Custom Action="DelegateConfigFolder"
 					After="InstallServices"
 					Condition='DELEGATESID AND DELEGATESID &lt;&gt; "none" AND NOT REMOVE~="ALL"' />
