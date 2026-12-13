@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -11,6 +12,12 @@ namespace tcpTrigger
     internal class IgnoreRule
     {
         private const string Any = "any";
+
+        // Day names for schedules, in DayOfWeek order (Sunday is 0).
+        private static readonly string[] s_dayNames =
+        {
+            "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
+        };
 
         public string Name { get; }
 
@@ -26,6 +33,14 @@ namespace tcpTrigger
 
         // When the service stops using the rule, in UTC. Null if the rule never expires.
         public DateTime? ExpiresUtc { get; }
+
+        // The schedule's days and hours as written in the configuration, such as "monday,tuesday" and
+        // "09:00-17:00". Both are null if the rule has no schedule, so it's always active.
+        public string ScheduleDays { get; }
+        public string ScheduleHours { get; }
+
+        // True if the rule has a schedule that can't be read. The rule isn't used.
+        public bool IsScheduleInvalid { get; }
 
         // Entries that aren't valid. They're skipped.
         public List<string> InvalidEntries { get; } = new List<string>();
@@ -44,8 +59,12 @@ namespace tcpTrigger
         private readonly List<IPv6Prefix> _destinationPrefixes = new List<IPv6Prefix>();
         private readonly List<ServiceRange> _serviceRanges;
 
+        // The hours the rule is active, in local time: one mask per day of the week, indexed by DayOfWeek. Bit 0 is
+        // midnight to 1 AM, and bit 23 is 11 PM to midnight. Null if the rule has no schedule.
+        private readonly int[] _activeHours;
+
         public IgnoreRule(string name, List<string> sources, List<string> destinations, List<string> services,
-            DateTime? expiresUtc = null)
+            DateTime? expiresUtc = null, string scheduleDays = null, string scheduleHours = null)
         {
             Name = name;
             ExpiresUtc = expiresUtc;
@@ -56,6 +75,14 @@ namespace tcpTrigger
             ParseAddresses(Sources, _sourceRanges, _sourcePrefixes);
             ParseAddresses(Destinations, _destinationRanges, _destinationPrefixes);
             _serviceRanges = ParseServices(Services);
+
+            if (scheduleDays != null || scheduleHours != null)
+            {
+                ScheduleDays = scheduleDays;
+                ScheduleHours = scheduleHours;
+                _activeHours = ParseSchedule(scheduleDays, scheduleHours);
+                IsScheduleInvalid = _activeHours == null;
+            }
         }
 
         // Returns true if the rule has an expiry and `nowUtc` is at or past it.
@@ -77,9 +104,18 @@ namespace tcpTrigger
             }
 
             // Name poison detections only match "namepoison" and "any", not UDP ports.
-            return header.MatchType == PacketMatch.NamePoison
+            bool isServiceMatch = header.MatchType == PacketMatch.NamePoison
                 ? _serviceRanges.Exists(service => service.IsNamePoison)
                 : MatchesService(header.ProtocolType, header.DestinationPort);
+
+            // The clock is only read for a rule with a schedule, and only once everything else matches.
+            return isServiceMatch && (_activeHours == null || IsActiveAt(DateTime.Now));
+        }
+
+        // Returns true if the local time `now` falls in the rule's active hours.
+        private bool IsActiveAt(DateTime now)
+        {
+            return (_activeHours[(int)now.DayOfWeek] & (1 << now.Hour)) != 0;
         }
 
         // Returns true if any of the ranges contains the address.
@@ -160,6 +196,80 @@ namespace tcpTrigger
                     ranges.Add(range);
                 }
             }
+        }
+
+        // Builds the active hours from a comma-separated list of day names and a range such as "09:00-17:00".
+        // A range whose end is earlier than its start runs overnight, into the next day. Returns null if the days
+        // or hours aren't valid.
+        private static int[] ParseSchedule(string days, string hours)
+        {
+            if (days == null || !TryParseHours(hours, out int start, out int end))
+            {
+                return null;
+            }
+
+            // An overnight range, such as 22:00-02:00, is 4 hours.
+            int hourCount = end > start ? end - start : end + 24 - start;
+
+            int[] activeHours = new int[7];
+            bool hasDay = false;
+            foreach (string entry in days.Split(','))
+            {
+                string name = entry.Trim().ToLowerInvariant();
+                if (name.Length == 0)
+                {
+                    continue;
+                }
+
+                int day = Array.IndexOf(s_dayNames, name);
+                if (day < 0)
+                {
+                    return null;
+                }
+
+                hasDay = true;
+                for (int i = 0; i < hourCount; i++)
+                {
+                    int hour = start + i;
+                    activeHours[(day + hour / 24) % 7] |= 1 << (hour % 24);
+                }
+            }
+            return hasDay ? activeHours : null;
+        }
+
+        // Parses a range of whole hours in 24-hour time, such as "09:00-17:00". The start is 00:00 to 23:00. An end of
+        // 00:00 or 24:00 is midnight. The start and end can't be the same, but 00:00-24:00 is the whole day.
+        private static bool TryParseHours(string text, out int start, out int end)
+        {
+            start = 0;
+            end = 0;
+            string[] parts = text?.Split('-');
+            if (parts == null
+                || parts.Length != 2
+                || !TryParseHour(parts[0], out start)
+                || !TryParseHour(parts[1], out end)
+                || start == 24
+                || start == end)
+            {
+                return false;
+            }
+
+            if (end == 0)
+            {
+                end = 24;
+            }
+            return true;
+        }
+
+        // Parses a whole hour such as "9:00" or "09:00", from 00:00 to 24:00.
+        private static bool TryParseHour(string text, out int hour)
+        {
+            hour = 0;
+            string[] parts = text.Trim().Split(':');
+            return parts.Length == 2
+                && parts[1] == "00"
+                && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out hour)
+                && hour <= 24;
         }
 
         private List<ServiceRange> ParseServices(List<string> entries)

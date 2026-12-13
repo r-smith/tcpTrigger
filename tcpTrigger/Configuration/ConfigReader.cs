@@ -230,7 +230,8 @@ namespace tcpTrigger
 
         // tcpTrigger/ignoreRules
         // Each rule has a source list (IP addresses), a destination list (IP addresses), and a
-        // service list (ports and protocols). Each list can be just "any".
+        // service list (ports and protocols). Each list can be just "any". A rule can also have a
+        // schedule: the days and hours it's active.
         private static void ReadIgnoreRules(XmlDocument xd)
         {
             Settings.IgnoreRules = new List<IgnoreRule>();
@@ -260,7 +261,9 @@ namespace tcpTrigger
                     sources: ReadList(node, "sourceList/source"),
                     destinations: ReadList(node, "destinationList/destination"),
                     services: ReadList(node, "serviceList/service"),
-                    expiresUtc: expiresUtc));
+                    expiresUtc: expiresUtc,
+                    scheduleDays: ReadString(node, "schedule/days"),
+                    scheduleHours: ReadString(node, "schedule/hours")));
             }
         }
 

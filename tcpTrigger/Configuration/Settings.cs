@@ -225,6 +225,11 @@ namespace tcpTrigger
                     {
                         sb.AppendLine($"  Expires: {rule.ExpiresUtc.Value.ToLocalTime():yyyy-MM-dd HH:mm}");
                     }
+                    if (rule.ScheduleDays != null)
+                    {
+                        sb.AppendLine($"  Active days: {rule.ScheduleDays}");
+                        sb.AppendLine($"  Active hours: {rule.ScheduleHours}");
+                    }
                 }
             }
 

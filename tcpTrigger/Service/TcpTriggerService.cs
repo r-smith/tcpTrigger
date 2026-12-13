@@ -207,7 +207,15 @@ namespace tcpTrigger
                 string ruleName = string.IsNullOrEmpty(rule.Name) ? "An unnamed ignore rule" : $"The ignore rule '{rule.Name}'";
                 string invalidEntries = string.Join(", ", rule.InvalidEntries);
 
-                if (!rule.IsUsable)
+                if (rule.IsScheduleInvalid)
+                {
+                    Logger.WriteWarning(
+                        $"{ruleName} has been disabled because its schedule isn't valid. A schedule needs a list of day "
+                        + "names and a range of whole hours, for example monday,tuesday and 09:00-17:00. Update your "
+                        + "tcpTrigger configuration to fix the rule.",
+                        Logger.EventCode.IgnoreRuleInvalid);
+                }
+                else if (!rule.IsUsable)
                 {
                     string message = $"{ruleName} has been disabled because it needs at least one valid source, destination, and service.";
                     if (rule.InvalidEntries.Count > 0)
@@ -226,7 +234,7 @@ namespace tcpTrigger
                         Logger.EventCode.IgnoreRuleInvalid);
                 }
             }
-            Settings.IgnoreRules = Settings.IgnoreRules.Where(rule => rule.IsUsable).ToList();
+            Settings.IgnoreRules = Settings.IgnoreRules.Where(rule => rule.IsUsable && !rule.IsScheduleInvalid).ToList();
 
             // Write final applied configuration to event log.
             Logger.Write(
