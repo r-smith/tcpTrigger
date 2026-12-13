@@ -223,6 +223,8 @@ namespace tcpTrigger.GUI.Configuration
             {
                 rule.Expires = expires;
             }
+            rule.ScheduleDays = ReadString(node, "schedule/days");
+            rule.ScheduleHours = ReadString(node, "schedule/hours");
 
             // Line breaks can come back as "\r\n" or "\n", depending on how the XML was read (the config file or pasted
             // rules). Turn either into Windows line breaks for the notes box.

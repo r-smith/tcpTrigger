@@ -58,6 +58,31 @@ namespace tcpTrigger.GUI.Models
             : null;
         public string ExpiredBadgeText => IsExpired ? "Expired" : null;
 
+        // The days and hours the rule is active, as written in the configuration: a list of day names, such as
+        // "monday,tuesday,wednesday,thursday,friday", and a range of whole hours, such as "09:00-17:00". Both are null
+        // if the rule has no schedule, so it's always active. Kept as text, so a schedule the GUI can't read is
+        // saved back unchanged.
+        private string _scheduleDays;
+        public string ScheduleDays
+        {
+            get { return _scheduleDays; }
+            set
+            {
+                _scheduleDays = value;
+                OnPropertyChanged();
+            }
+        }
+        private string _scheduleHours;
+        public string ScheduleHours
+        {
+            get { return _scheduleHours; }
+            set
+            {
+                _scheduleHours = value;
+                OnPropertyChanged();
+            }
+        }
+
         // Why the rule exists, who made it, and how to tell whether it's still needed. Can be several lines.
         // Empty if the rule has no notes.
         private string _notes = "";

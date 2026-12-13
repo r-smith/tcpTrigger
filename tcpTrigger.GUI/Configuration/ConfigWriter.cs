@@ -322,6 +322,13 @@ namespace tcpTrigger.GUI.Configuration
             {
                 WriteText(writer, "expires", ToIso8601(rule.Expires.Value));
             }
+            if (rule.ScheduleDays != null || rule.ScheduleHours != null)
+            {
+                writer.WriteStartElement("schedule");
+                WriteText(writer, "days", rule.ScheduleDays ?? "");
+                WriteText(writer, "hours", rule.ScheduleHours ?? "");
+                writer.WriteEndElement(); // End: schedule
+            }
             if (!string.IsNullOrEmpty(rule.Notes))
             {
                 WriteText(writer, "notes", rule.Notes);
