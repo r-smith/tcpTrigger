@@ -79,6 +79,7 @@
 
         <!-- Dialog overlay -->
         <UserControl x:Name="DialogOverlay"
+                     Style="{StaticResource DialogOverlay}"
                      Visibility="Collapsed"/>
     </Grid>
 </local:EditorWindow>

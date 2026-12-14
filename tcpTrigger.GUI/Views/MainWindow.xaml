@@ -236,6 +236,7 @@
 
             <!-- Dialog overlay -->
             <UserControl x:Name="DialogOverlay"
+                         Style="{StaticResource DialogOverlay}"
                          Grid.RowSpan="3"
                          KeyboardNavigation.TabNavigation="Cycle"
                          KeyboardNavigation.DirectionalNavigation="Cycle"

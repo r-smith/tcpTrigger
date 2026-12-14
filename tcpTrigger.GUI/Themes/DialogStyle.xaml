@@ -42,6 +42,21 @@
         </Setter>
     </Style>
 
+    <!-- Dialog overlay -->
+    <Style x:Key="DialogOverlay" TargetType="{x:Type UserControl}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type UserControl}">
+                    <ScrollViewer Focusable="False"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <ContentPresenter/>
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Dialog heading and message area -->
     <Style x:Key="DialogBody" TargetType="{x:Type Border}">
         <Setter Property="Padding" Value="25,25,25,24"/>

@@ -5,7 +5,7 @@
                     Title="Edit ignore rule"
                     Height="596"
                     Width="650"
-                    MinHeight="470"
+                    MinHeight="500"
                     MinWidth="500"
                     MouseDown="Window_MouseDown"
                     ShowInTaskbar="False"
@@ -60,6 +60,7 @@
 
         <!-- Dialog overlay -->
         <UserControl x:Name="DialogOverlay"
+                     Style="{StaticResource DialogOverlay}"
                      Visibility="Collapsed"/>
     </Grid>
 </local:EditorWindow>
