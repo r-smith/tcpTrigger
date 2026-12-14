@@ -44,8 +44,8 @@ namespace tcpTrigger.GUI.Views
         // Set when detections are added while the window is hidden. The list scrolls to the newest when it's shown.
         private bool _hasHiddenDetections;
 
-        // Starts at launch, so detections in the first AutoFocusSeconds don't bring the window forward.
-        private DateTime _lastAutoFocusTime = DateTime.Now;
+        // When new detections last brought the window forward.
+        private DateTime _lastAutoFocusTime = DateTime.MinValue;
 
         // Raised when the list's focus color should be shown or hidden. It's shown only while the list has
         // focus from the keyboard (Tab), the same as a focus outline.
