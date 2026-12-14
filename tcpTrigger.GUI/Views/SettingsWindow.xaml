@@ -4,11 +4,12 @@
         Title="tcpTrigger Settings"
         Height="584"
         Width="740"
-        MinHeight="300"
+        MinHeight="340"
         MinWidth="500"
         Closing="Window_Closing"
         Closed="Window_Closed"
         MouseDown="Window_MouseDown"
+        SizeChanged="Window_SizeChanged"
         ShowInTaskbar="True"
         Background="{StaticResource Window.Background}"
         UseLayoutRounding="True">

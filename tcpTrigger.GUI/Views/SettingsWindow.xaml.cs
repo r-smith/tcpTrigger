@@ -25,6 +25,9 @@ namespace tcpTrigger.GUI.Views
             Failed          // Not saved. The user has already been shown why.
         }
 
+        // Below this window width, the tabs show only their icons, which leaves more room for the tab's content.
+        private const double CompactTabsWidth = 620;
+
         public static SettingsWindow Instance { get; private set; }
 
         // True from the first change until the changes are saved.
@@ -142,6 +145,12 @@ namespace tcpTrigger.GUI.Views
             Activate();
             TabIgnore.IsSelected = true;
             _settingsIgnore.CreateRule(draft);
+        }
+
+        // The tabs' style collapses their names while the tab control's Tag is "Compact".
+        private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            MyTabControl.Tag = ActualWidth < CompactTabsWidth ? "Compact" : null;
         }
 
         private void Window_Closed(object sender, EventArgs e)
