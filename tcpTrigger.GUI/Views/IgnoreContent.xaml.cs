@@ -20,9 +20,14 @@ namespace tcpTrigger.GUI.Views
         // The notes as edited in the notes dialog. They're saved to the rule with the rest of its inputs.
         private string _notes;
 
-        // The expiry as set in the expiry dialog, or null if the rule never expires. Saved to the rule with the rest
+        // The expiry as set in the schedule dialog, or null if the rule never expires. Saved to the rule with the rest
         // of its inputs.
         private DateTime? _expires;
+
+        // The active days and hours as set in the schedule dialog, as written in the configuration. Both are null if
+        // the rule is always active. Saved to the rule with the rest of its inputs.
+        private string _scheduleDays;
+        private string _scheduleHours;
 
         // For creating a new rule.
         public IgnoreContent()
@@ -33,6 +38,7 @@ namespace tcpTrigger.GUI.Views
             DataContext = _selectedIgnoreRule;
             SetNotes(_selectedIgnoreRule.Notes);
             SetExpiry(_selectedIgnoreRule.Expires);
+            SetSchedule(_selectedIgnoreRule.ScheduleDays, _selectedIgnoreRule.ScheduleHours);
             ShowFormatHelp();
             ShowLocalAddresses();
         }
@@ -70,6 +76,7 @@ namespace tcpTrigger.GUI.Views
             DataContext = _selectedIgnoreRule;
             SetNotes(rule.Notes);
             SetExpiry(rule.Expires);
+            SetSchedule(rule.ScheduleDays, rule.ScheduleHours);
             ShowFormatHelp();
             ShowLocalAddresses();
         }
@@ -111,7 +118,7 @@ namespace tcpTrigger.GUI.Views
             if (expires.HasValue)
             {
                 // Unlike the rules list's badges, these include the time.
-                string time = DialogRuleExpiry.FormatTime(expires.Value);
+                string time = DialogRuleSchedule.FormatTime(expires.Value);
                 if (expires.Value <= DateTime.Now)
                 {
                     ExpiredBadge.Content = "Expired " + time;
@@ -124,14 +131,22 @@ namespace tcpTrigger.GUI.Views
             UpdateRuleDetails();
         }
 
-        private void ExpiryLink_Click(object sender, RoutedEventArgs e)
+        // Keeps the active days and hours.
+        private void SetSchedule(string days, string hours)
+        {
+            _scheduleDays = days;
+            _scheduleHours = hours;
+        }
+
+        private void ScheduleLink_Click(object sender, RoutedEventArgs e)
         {
             EditorWindow window = (EditorWindow)Window.GetWindow(this);
-            DialogRuleExpiry dialog = new DialogRuleExpiry(_expires);
+            DialogRuleSchedule dialog = new DialogRuleSchedule(_expires, _scheduleDays, _scheduleHours);
             dialog.CancelClick += (s, args) => window.CloseOverlay();
             dialog.OkClick += (s, args) =>
             {
                 SetExpiry(dialog.Expires);
+                SetSchedule(dialog.ScheduleDays, dialog.ScheduleHours);
                 window.CloseOverlay();
             };
             window.ShowOverlay(dialog);
@@ -166,10 +181,10 @@ namespace tcpTrigger.GUI.Views
             NotesLink_Click(sender, e);
         }
 
-        private void ExpiryBadge_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void ScheduleBadge_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            ExpiryLink_Click(sender, e);
+            ScheduleLink_Click(sender, e);
         }
 
         private void NotesLink_Click(object sender, RoutedEventArgs e)
@@ -272,6 +287,8 @@ namespace tcpTrigger.GUI.Views
             _selectedIgnoreRule.Modified = DateTime.Now;
             _selectedIgnoreRule.Notes = _notes;
             _selectedIgnoreRule.Expires = _expires;
+            _selectedIgnoreRule.ScheduleDays = _scheduleDays;
+            _selectedIgnoreRule.ScheduleHours = _scheduleHours;
 
             if (MatchAnySource.IsSelected)
             {

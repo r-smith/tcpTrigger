@@ -5,7 +5,7 @@
                     Title="New ignore rule"
                     Height="596"
                     Width="650"
-                    MinHeight="450"
+                    MinHeight="470"
                     MinWidth="500"
                     MouseDown="Window_MouseDown"
                     ShowInTaskbar="False"

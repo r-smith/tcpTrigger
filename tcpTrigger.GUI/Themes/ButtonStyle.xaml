@@ -495,8 +495,8 @@
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- Segment button: one choice in a segmented choice. A radio button, so only one can be selected. -->
-    <Style x:Key="SegmentButton" TargetType="{x:Type RadioButton}">
+    <!-- Segment button: one button in a segmented choice -->
+    <Style x:Key="SegmentButton" TargetType="{x:Type ToggleButton}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource SegmentButtonFocusVisual}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{StaticResource SegmentButton.Static.Foreground}"/>
@@ -505,7 +505,7 @@
         <Setter Property="Padding" Value="14,4"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="{x:Type RadioButton}">
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
                     <Border Background="{TemplateBinding Background}"
                             CornerRadius="3"
                             Padding="{TemplateBinding Padding}"

@@ -132,6 +132,7 @@
     <Compile Include="Validation\NamePoisonInput.cs" />
     <Compile Include="Validation\PathInput.cs" />
     <Compile Include="Validation\PortList.cs" />
+    <Compile Include="Validation\ScheduleInput.cs" />
     <Compile Include="Validation\ServiceComparer.cs" />
     <Compile Include="Validation\TemplateInput.cs" />
     <Compile Include="Validation\WebhookInput.cs" />
@@ -144,8 +145,8 @@
     <Compile Include="Views\Dialogs\DialogMessage.xaml.cs">
       <DependentUpon>DialogMessage.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Dialogs\DialogRuleExpiry.xaml.cs">
-      <DependentUpon>DialogRuleExpiry.xaml</DependentUpon>
+    <Compile Include="Views\Dialogs\DialogRuleSchedule.xaml.cs">
+      <DependentUpon>DialogRuleSchedule.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Dialogs\DialogRuleNotes.xaml.cs">
       <DependentUpon>DialogRuleNotes.xaml</DependentUpon>
@@ -327,7 +328,7 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Dialogs\DialogRuleExpiry.xaml">
+    <Page Include="Views\Dialogs\DialogRuleSchedule.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

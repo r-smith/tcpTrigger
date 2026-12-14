@@ -105,7 +105,7 @@
                       Content="_Enabled"
                       VerticalAlignment="Center"
                       Margin="18,0,0,0"/>
-            <!-- The expiry badge, under the name. Shown only when the rule has an expiry. Clicking it opens the expiry
+            <!-- The expiry badge, under the name. Shown only when the rule has an expiry. Clicking it opens the schedule
                  dialog. Set by code. -->
             <StackPanel x:Name="RuleDetails"
                         Grid.Row="1"
@@ -117,11 +117,11 @@
                 <ContentControl x:Name="ExpiresBadge"
                                 Style="{StaticResource ExpiresBadge}"
                                 Cursor="Hand"
-                                MouseLeftButtonDown="ExpiryBadge_MouseLeftButtonDown"/>
+                                MouseLeftButtonDown="ScheduleBadge_MouseLeftButtonDown"/>
                 <ContentControl x:Name="ExpiredBadge"
                                 Style="{StaticResource WarningBadge}"
                                 Cursor="Hand"
-                                MouseLeftButtonDown="ExpiryBadge_MouseLeftButtonDown"/>
+                                MouseLeftButtonDown="ScheduleBadge_MouseLeftButtonDown"/>
             </StackPanel>
         </Grid>
 
@@ -206,11 +206,11 @@
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center">
-                    <Button x:Name="ExpiryLink"
-                            Content="E_xpiry"
+                    <Button x:Name="ScheduleLink"
+                            Content="_Schedule"
                             Style="{StaticResource LinkButton}"
                             FocusVisualStyle="{StaticResource ButtonFocusVisual}"
-                            Click="ExpiryLink_Click"
+                            Click="ScheduleLink_Click"
                             Margin="12,0,0,0"/>
                     <Button x:Name="NotesLink"
                             Content="_Notes"
@@ -243,8 +243,8 @@
                 <!-- One line, with the addresses separated by commas -->
                 <TextBox x:Name="DestinationList"
                          AutomationProperties.Name="Destination IP addresses"
-                         DataObject.Pasting="DestinationList_Pasting"
-                         Tag="IP addresses, ranges, or CIDRs (comma-separated)"/>
+                         Tag="IP addresses, ranges, or CIDRs (comma-separated)"
+                         DataObject.Pasting="DestinationList_Pasting"/>
             </StackPanel>
         </StackPanel>
     </Grid>
