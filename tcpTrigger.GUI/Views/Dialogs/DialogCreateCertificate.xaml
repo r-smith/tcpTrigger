@@ -11,7 +11,8 @@
             <StackPanel>
                 <!-- Heading, fields, and what Create does -->
                 <Border Style="{StaticResource DialogBody}">
-                    <StackPanel Width="470">
+                    <!-- A maximum rather than a fixed width, so the dialog narrows and its text wraps in a narrow window -->
+                    <StackPanel MaxWidth="470">
                         <StackPanel Orientation="Horizontal">
                             <ContentControl Style="{StaticResource DialogIcon}"
                                             Tag="{StaticResource InfoIcon}"
@@ -33,6 +34,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -60,24 +62,23 @@
                                        Text="Save .cer to"
                                        VerticalAlignment="Center"
                                        Margin="0,10,14,0"/>
-                            <Grid Grid.Row="2"
-                                  Grid.Column="1"
-                                  Margin="0,10,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="CerPath"
-                                         Padding="5,7"
-                                         TextChanged="CerPath_TextChanged"/>
-                                <Button Grid.Column="1"
-                                        Content="_Browse"
-                                        Style="{StaticResource SecondaryButton}"
-                                        Click="Browse_Click"
-                                        Margin="8,0,0,0"/>
-                            </Grid>
+                            <TextBox x:Name="CerPath"
+                                     Grid.Row="2"
+                                     Grid.Column="1"
+                                     Padding="5,7"
+                                     Margin="0,10,0,0"
+                                     TextChanged="CerPath_TextChanged"/>
+                            <Button Grid.Row="3"
+                                    Grid.Column="1"
+                                    Content="_Browse..."
+                                    Style="{StaticResource SecondaryButton}"
+                                    Click="Browse_Click"
+                                    MinWidth="0"
+                                    Padding="15,4"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,6,0,0"/>
                         </Grid>
-                        <TextBlock Text="Creates the certificate in Local Computer &gt; Personal, with a private key that can't be exported, and gives NT SERVICE\tcpTrigger Read access to it. Needs administrator rights."
+                        <TextBlock Text="Creates the certificate in Local Computer &gt; Personal, and gives NT SERVICE\tcpTrigger Read access to it. Needs administrator rights."
                                    Style="{StaticResource DialogMessage}"
                                    Margin="30,16,0,0"/>
                         <!-- Why the certificate wasn't created -->
