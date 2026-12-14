@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using tcpTrigger.GUI.Configuration;
+using tcpTrigger.GUI.Validation;
 
 namespace tcpTrigger.GUI.Models
 {
@@ -70,6 +71,8 @@ namespace tcpTrigger.GUI.Models
             {
                 _scheduleDays = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(ScheduleBadgeText));
+                OnPropertyChanged(nameof(ScheduleErrorBadgeText));
             }
         }
         private string _scheduleHours;
@@ -80,8 +83,17 @@ namespace tcpTrigger.GUI.Models
             {
                 _scheduleHours = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(ScheduleBadgeText));
+                OnPropertyChanged(nameof(ScheduleErrorBadgeText));
             }
         }
+
+        // The rules list's schedule badges, such as "Mon to Fri, 9:00 AM to 5:00 PM", or "Schedule not valid" for a
+        // schedule that can't be read. Null hides the badge.
+        public string ScheduleBadgeText => ScheduleInput.BadgeText(ScheduleDays, ScheduleHours);
+        public string ScheduleErrorBadgeText => ScheduleInput.IsUnreadable(ScheduleDays, ScheduleHours)
+            ? "Schedule not valid"
+            : null;
 
         // Why the rule exists, who made it, and how to tell whether it's still needed. Can be several lines.
         // Empty if the rule has no notes.

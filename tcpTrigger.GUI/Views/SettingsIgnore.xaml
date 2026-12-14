@@ -114,8 +114,15 @@
                                             Style="{StaticResource DisabledBadge}"
                                             Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
                                             Margin="10,0,0,4"/>
+                            <!-- Schedule badges -->
+                            <ContentControl Style="{StaticResource ScheduleBadge}"
+                                            Content="{Binding ScheduleBadgeText}"
+                                            Margin="10,0,0,4"/>
+                            <ContentControl Style="{StaticResource ErrorBadge}"
+                                            Content="{Binding ScheduleErrorBadgeText}"
+                                            Margin="10,0,0,4"/>
                             <!-- Expiry badges -->
-                            <ContentControl Style="{StaticResource ExpiresBadge}"
+                            <ContentControl Style="{StaticResource ScheduleBadge}"
                                             Content="{Binding ExpiresBadgeText}"
                                             Margin="10,0,0,4"/>
                             <ContentControl Style="{StaticResource WarningBadge}"
@@ -236,8 +243,15 @@
                             <ContentControl Style="{StaticResource DisabledBadge}"
                                             Visibility="{Binding IsEnabled, Converter={StaticResource TrueToCollapsed}}"
                                             Margin="10,0,0,0"/>
+                            <!-- Schedule badges -->
+                            <ContentControl Style="{StaticResource ScheduleBadge}"
+                                            Content="{Binding ScheduleBadgeText}"
+                                            Margin="10,0,0,0"/>
+                            <ContentControl Style="{StaticResource ErrorBadge}"
+                                            Content="{Binding ScheduleErrorBadgeText}"
+                                            Margin="10,0,0,0"/>
                             <!-- Expiry badges -->
-                            <ContentControl Style="{StaticResource ExpiresBadge}"
+                            <ContentControl Style="{StaticResource ScheduleBadge}"
                                             Content="{Binding ExpiresBadgeText}"
                                             Margin="10,0,0,0"/>
                             <ContentControl Style="{StaticResource WarningBadge}"

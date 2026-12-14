@@ -105,8 +105,8 @@
                       Content="_Enabled"
                       VerticalAlignment="Center"
                       Margin="18,0,0,0"/>
-            <!-- The expiry badge, under the name. Shown only when the rule has an expiry. Clicking it opens the schedule
-                 dialog. Set by code. -->
+            <!-- The schedule and expiry badges, under the name. Shown only when the rule has a schedule or an expiry.
+                 Clicking a badge opens the schedule dialog. Set by code. -->
             <StackPanel x:Name="RuleDetails"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -114,8 +114,18 @@
                         Orientation="Horizontal"
                         Margin="0,8,0,0"
                         Visibility="Collapsed">
+                <ContentControl x:Name="ScheduleBadge"
+                                Style="{StaticResource ScheduleBadge}"
+                                Cursor="Hand"
+                                Margin="0,0,8,0"
+                                MouseLeftButtonDown="ScheduleBadge_MouseLeftButtonDown"/>
+                <ContentControl x:Name="ScheduleErrorBadge"
+                                Style="{StaticResource ErrorBadge}"
+                                Cursor="Hand"
+                                Margin="0,0,8,0"
+                                MouseLeftButtonDown="ScheduleBadge_MouseLeftButtonDown"/>
                 <ContentControl x:Name="ExpiresBadge"
-                                Style="{StaticResource ExpiresBadge}"
+                                Style="{StaticResource ScheduleBadge}"
                                 Cursor="Hand"
                                 MouseLeftButtonDown="ScheduleBadge_MouseLeftButtonDown"/>
                 <ContentControl x:Name="ExpiredBadge"

@@ -131,11 +131,14 @@ namespace tcpTrigger.GUI.Views
             UpdateRuleDetails();
         }
 
-        // Keeps the active days and hours.
+        // Keeps the active days and hours, and shows them in a badge under the name.
         private void SetSchedule(string days, string hours)
         {
             _scheduleDays = days;
             _scheduleHours = hours;
+            ScheduleBadge.Content = ScheduleInput.BadgeText(days, hours);
+            ScheduleErrorBadge.Content = ScheduleInput.IsUnreadable(days, hours) ? "Schedule not valid" : null;
+            UpdateRuleDetails();
         }
 
         private void ScheduleLink_Click(object sender, RoutedEventArgs e)
@@ -164,13 +167,13 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // Shows the row under the name only when the rule has an expiry. The heading below moves up a little while it
-        // shows, since the row already adds space.
+        // Shows the row under the name only when the rule has a schedule or an expiry. The heading below moves up a
+        // little while it shows, since the row already adds space.
         private void UpdateRuleDetails()
         {
-            bool hasExpiry = _expires.HasValue;
-            RuleDetails.Visibility = hasExpiry ? Visibility.Visible : Visibility.Collapsed;
-            IgnoreTrafficHeading.Margin = new Thickness(0, hasExpiry ? 20 : 32, 0, 0);
+            bool hasDetails = _expires.HasValue || _scheduleDays != null || _scheduleHours != null;
+            RuleDetails.Visibility = hasDetails ? Visibility.Visible : Visibility.Collapsed;
+            IgnoreTrafficHeading.Margin = new Thickness(0, hasDetails ? 20 : 32, 0, 0);
         }
 
         // The glyph and badges open their dialogs on mouse down. The window starts dragging on any mouse down that

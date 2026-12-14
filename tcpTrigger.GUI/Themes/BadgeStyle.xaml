@@ -57,12 +57,12 @@
         <Setter Property="Foreground" Value="{StaticResource ImportedBadge.Foreground}"/>
     </Style>
 
-    <!-- Marks an ignore rule that has an expiry, in the settings list. Hidden while it has no text.
-         Use: <ContentControl Style="{StaticResource ExpiresBadge}" Content="Text"/> -->
-    <Style x:Key="ExpiresBadge" TargetType="{x:Type ContentControl}" BasedOn="{StaticResource Badge}">
-        <Setter Property="Background" Value="{StaticResource ExpiresBadge.Background}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource ExpiresBadge.Border}"/>
-        <Setter Property="Foreground" Value="{StaticResource ExpiresBadge.Foreground}"/>
+    <!-- Marks an ignore rule that has a schedule or an expiry. Hidden while it has no text.
+         Use: <ContentControl Style="{StaticResource ScheduleBadge}" Content="Text"/> -->
+    <Style x:Key="ScheduleBadge" TargetType="{x:Type ContentControl}" BasedOn="{StaticResource Badge}">
+        <Setter Property="Background" Value="{StaticResource ScheduleBadge.Background}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource ScheduleBadge.Border}"/>
+        <Setter Property="Foreground" Value="{StaticResource ScheduleBadge.Foreground}"/>
         <Style.Triggers>
             <Trigger Property="Content" Value="{x:Null}">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -83,7 +83,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Marks a problem with a notification in the settings list. Hidden while it has no text.
+    <!-- Marks a problem with a notification or an ignore rule. Hidden while it has no text.
          Use: <ContentControl Style="{StaticResource ErrorBadge}" Content="Text"/> -->
     <Style x:Key="ErrorBadge" TargetType="{x:Type ContentControl}" BasedOn="{StaticResource Badge}">
         <Setter Property="Background" Value="{StaticResource ErrorBadge.Background}"/>

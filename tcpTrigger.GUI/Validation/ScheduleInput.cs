@@ -83,17 +83,35 @@ namespace tcpTrigger.GUI.Validation
         // Describes the schedule, such as "Monday to Friday, 9:00 AM to 5:00 PM".
         public static string Describe(bool[] days, int start, int end)
         {
-            return DescribeDays(days) + ", " + DescribeHours(start, end);
+            return DescribeDays(days, DayName, "every day") + ", " + DescribeHours(start, end, true);
         }
 
-        // Such as "every day", "Saturday and Sunday", "Monday to Friday", or "Sunday to Thursday and Saturday".
-        // Three or more days in a row, in the region's week order, are shown as a range.
-        private static string DescribeDays(bool[] days)
+        // The badge for a schedule as written in the configuration, such as "Mon to Fri, 9:00 AM to 5:00 PM". Shorter
+        // than Describe: short day names, and an overnight range doesn't say "the next day". Null if the rule has no
+        // schedule, or has one that can't be read.
+        public static string BadgeText(string daysText, string hoursText)
+        {
+            if (!TryParse(daysText, hoursText, out bool[] days, out int start, out int end))
+            {
+                return null;
+            }
+            return DescribeDays(days, ShortDayName, "Every day") + ", " + DescribeHours(start, end, false);
+        }
+
+        // True if the rule has a schedule that can't be read. The service doesn't use the rule.
+        public static bool IsUnreadable(string daysText, string hoursText)
+        {
+            return (daysText != null || hoursText != null) && !TryParse(daysText, hoursText, out _, out _, out _);
+        }
+
+        // Such as "every day", "Saturday and Sunday", "Monday to Friday", or "Sunday to Thursday and Saturday", with each
+        // day named by `dayName`. Three or more days in a row, in the region's week order, are shown as a range.
+        private static string DescribeDays(bool[] days, Func<DayOfWeek, string> dayName, string everyDay)
         {
             List<DayOfWeek> week = WeekOrder().ToList();
             if (week.All(day => days[(int)day]))
             {
-                return "every day";
+                return everyDay;
             }
 
             // Split the chosen days into runs of days in a row.
@@ -129,11 +147,11 @@ namespace tcpTrigger.GUI.Validation
             {
                 if (dayRun.Count >= 3)
                 {
-                    parts.Add(DayName(dayRun[0]) + " to " + DayName(dayRun[dayRun.Count - 1]));
+                    parts.Add(dayName(dayRun[0]) + " to " + dayName(dayRun[dayRun.Count - 1]));
                 }
                 else
                 {
-                    parts.AddRange(dayRun.Select(DayName));
+                    parts.AddRange(dayRun.Select(dayName));
                 }
             }
 
@@ -149,7 +167,8 @@ namespace tcpTrigger.GUI.Validation
         }
 
         // Such as "all day", "9:00 AM to 5:00 PM", "6:00 PM to midnight", or "10:00 PM to 2:00 AM the next day".
-        private static string DescribeHours(int start, int end)
+        // Without `sayNextDay`, an overnight range leaves out "the next day".
+        private static string DescribeHours(int start, int end, bool sayNextDay)
         {
             if (start == 0 && end == 24)
             {
@@ -161,7 +180,7 @@ namespace tcpTrigger.GUI.Validation
             }
 
             string text = FormatHour(start) + " to " + FormatHour(end);
-            return end < start ? text + " the next day" : text;
+            return end < start && sayNextDay ? text + " the next day" : text;
         }
 
         private static IEnumerable<DayOfWeek> WeekOrder(DayOfWeek firstDay)
