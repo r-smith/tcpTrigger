@@ -5,7 +5,7 @@
                     Title="New notification"
                     Height="630"
                     Width="605"
-                    MinHeight="300"
+                    MinHeight="340"
                     MinWidth="500"
                     Loaded="Window_Loaded"
                     MouseDown="Window_MouseDown"
