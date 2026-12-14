@@ -89,6 +89,7 @@
     <Compile Include="Configuration\ConfigWriter.cs" />
     <Compile Include="Configuration\IgnoreRuleTransfer.cs" />
     <Compile Include="Configuration\PortListConversion.cs" />
+    <Compile Include="Configuration\SafeFile.cs" />
     <Compile Include="Configuration\ServiceConfig.cs" />
     <Compile Include="Configuration\TestEmailFile.cs" />
     <Compile Include="Interop\NativeMethods.cs" />

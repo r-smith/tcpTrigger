@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace tcpTrigger.GUI.Interop
 {
@@ -21,6 +23,16 @@ namespace tcpTrigger.GUI.Interop
         public const uint SC_MANAGER_CONNECT = 0x0001;
         public const uint SERVICE_START = 0x0010;
         public const uint SERVICE_STOP = 0x0020;
+        public const uint GENERIC_WRITE = 0x40000000;
+        public const uint DELETE = 0x00010000;
+        public const uint FILE_READ_ATTRIBUTES = 0x0080;
+        public const uint CREATE_NEW = 1;
+        public const uint OPEN_EXISTING = 3;
+        public const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000;
+        public const uint FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+        public const uint FILE_NAME_NORMALIZED = 0x0;
+        public const int FileRenameInfo = 3;
+        public const int FileDispositionInfo = 4;
 
         [DllImport("user32")]
         public static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wparam, IntPtr lparam);
@@ -55,6 +67,23 @@ namespace tcpTrigger.GUI.Interop
         [DllImport("advapi32.dll", SetLastError = true)]
         public static extern bool CloseServiceHandle(IntPtr handle);
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern SafeFileHandle CreateFile(
+            string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
+            uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern uint GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder path, uint pathLength, uint flags);
+
+        // For FileRenameInfo, which is built by hand since its file name is variable length.
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern bool SetFileInformationByHandle(
+            SafeFileHandle file, int fileInformationClass, IntPtr fileInformation, uint bufferSize);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern bool SetFileInformationByHandle(
+            SafeFileHandle file, int fileInformationClass, ref FILE_DISPOSITION_INFO fileInformation, uint bufferSize);
+
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
         {
@@ -88,6 +117,13 @@ namespace tcpTrigger.GUI.Interop
             public POINT ptMaxPosition;
             public POINT ptMinTrackSize;
             public POINT ptMaxTrackSize;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct FILE_DISPOSITION_INFO
+        {
+            [MarshalAs(UnmanagedType.U1)]
+            public bool DeleteFile;
         }
     }
 }
