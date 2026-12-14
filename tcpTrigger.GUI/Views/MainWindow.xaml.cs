@@ -460,6 +460,9 @@ namespace tcpTrigger.GUI.Views
             string[] args = Environment.GetCommandLineArgs();
             if (args.Length > 1 && args[1] == CommandLineArgs.Minimized)
             {
+                // A window has no handle until it's first shown, and without one it can't receive the messages a second
+                // copy or the installer sends to show it or close it. This creates the handle without showing the window.
+                new WindowInteropHelper(this).EnsureHandle();
                 HideToTray();
             }
         }
@@ -707,7 +710,9 @@ namespace tcpTrigger.GUI.Views
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
-            ((HwndSource)PresentationSource.FromVisual(this)).AddHook(HookProc);
+            // Looked up by handle, since PresentationSource.FromVisual returns null when the handle is created before the
+            // window is first shown.
+            HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(HookProc);
         }
 
         private IntPtr HookProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
