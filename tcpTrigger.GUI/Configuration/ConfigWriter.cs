@@ -15,32 +15,7 @@ namespace tcpTrigger.GUI.Configuration
         // Throws UnauthorizedAccessException or IOException if the file can't be written.
         public static void Save(ServiceConfig config, string path)
         {
-            string tempPath = path + ".tmp";
-            try
-            {
-                using (FileStream stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    Write(config, stream);
-
-                    // Make sure the new file is fully written to disk before it replaces the old one.
-                    stream.Flush(true);
-                }
-
-                if (File.Exists(path))
-                {
-                    // File.Replace keeps the existing file's attributes and permissions.
-                    File.Replace(tempPath, path, null);
-                }
-                else
-                {
-                    File.Move(tempPath, path);
-                }
-            }
-            catch
-            {
-                DeleteIfPossible(tempPath);
-                throw;
-            }
+            SafeFile.Write(path, stream => Write(config, stream));
 
             // Delete the version 1.3.5 config file. Any user can read it, and it can contain passwords and tokens.
             if (path == ConfigPaths.ProgramDataPath)

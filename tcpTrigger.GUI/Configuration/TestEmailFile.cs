@@ -27,7 +27,13 @@ namespace tcpTrigger.GUI.Configuration
         // Writes the file next to the configuration, replacing any earlier one.
         public void Save()
         {
-            using (XmlWriter writer = XmlWriter.Create(ConfigPaths.TestEmailPath, new XmlWriterSettings { Indent = true }))
+            SafeFile.Write(ConfigPaths.TestEmailPath, WriteXml);
+        }
+
+        // Writes the file's contents to the stream.
+        private void WriteXml(Stream stream)
+        {
+            using (XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings { Indent = true }))
             {
                 writer.WriteStartDocument();
                 writer.WriteStartElement(ConfigNames.TestEmailRoot);
@@ -54,7 +60,7 @@ namespace tcpTrigger.GUI.Configuration
         {
             try
             {
-                File.Delete(ConfigPaths.TestEmailPath);
+                SafeFile.Delete(ConfigPaths.TestEmailPath);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
