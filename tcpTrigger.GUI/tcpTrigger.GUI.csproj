@@ -164,6 +164,7 @@
     <Compile Include="Views\MonitorStatusBar.xaml.cs">
       <DependentUpon>MonitorStatusBar.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\ScrollMargin.cs" />
     <Compile Include="Views\ValidationOutcome.cs" />
     <Compile Include="Views\Controls\Spinner.xaml.cs">
       <DependentUpon>Spinner.xaml</DependentUpon>

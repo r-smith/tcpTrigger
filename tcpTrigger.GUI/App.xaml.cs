@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows;
 using System.Windows.Threading;
+using tcpTrigger.GUI.Views;
 
 namespace tcpTrigger.GUI
 {
@@ -15,6 +16,8 @@ namespace tcpTrigger.GUI
             // handled closer to the source. Anything that reaches here is a bug.
             DispatcherUnhandledException += App_DispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
+
+            ScrollMargin.Register();
         }
 
         // An unhandled exception on the UI thread.
