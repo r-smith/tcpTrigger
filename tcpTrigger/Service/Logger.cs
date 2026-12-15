@@ -41,6 +41,7 @@ namespace tcpTrigger
 
             IgnoreRuleInvalid = 3010,
             LogPathInaccessible = 3030,
+            LogPathDuplicate = 3031,
             EmailSettingsIncomplete = 3040,
             EmailRecipientsRejected = 3041,
             ClientSecretExpiring = 3042,

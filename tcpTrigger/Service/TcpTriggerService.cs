@@ -192,9 +192,11 @@ namespace tcpTrigger
 
             // Validate notifications. Notifications that can't be used are removed.
             List<Notification> usableNotifications = new List<Notification>();
+            Dictionary<string, NotificationLogFile> logFilesByPath =
+                new Dictionary<string, NotificationLogFile>(StringComparer.OrdinalIgnoreCase);
             foreach (Notification notification in Settings.Notifications)
             {
-                if (IsNotificationUsable(notification))
+                if (IsNotificationUsable(notification) && !IsLogFileTaken(notification, logFilesByPath))
                 {
                     usableNotifications.Add(notification);
                 }
@@ -251,6 +253,35 @@ namespace tcpTrigger
                 + $"{Environment.NewLine}{Environment.NewLine}"
                 + Settings.DumpToString(),
                 Logger.EventCode.ConfigurationApplied);
+        }
+
+        // Returns true and writes a warning if the notification is a log file notification whose file is already written
+        // by one in `logFilesByPath`, which is keyed by full path. Otherwise adds a log file notification to it.
+        private static bool IsLogFileTaken(Notification notification, Dictionary<string, NotificationLogFile> logFilesByPath)
+        {
+            if (!(notification is NotificationLogFile logFile))
+            {
+                return false;
+            }
+
+            string fullPath = Path.GetFullPath(logFile.Path);
+            if (logFilesByPath.TryGetValue(fullPath, out NotificationLogFile first))
+            {
+                string name = string.IsNullOrEmpty(logFile.Name)
+                    ? "An unnamed notification"
+                    : $"The notification '{logFile.Name}'";
+                string firstName = string.IsNullOrEmpty(first.Name)
+                    ? "another log file notification"
+                    : $"the notification '{first.Name}'";
+                Logger.WriteWarning(
+                    $"{name} has been disabled because {firstName} already writes to the log file '{logFile.Path}'. "
+                    + "Update your tcpTrigger configuration so each log file notification has its own file.",
+                    Logger.EventCode.LogPathDuplicate);
+                return true;
+            }
+
+            logFilesByPath.Add(fullPath, logFile);
+            return false;
         }
 
         // Returns false and writes a warning if the notification is missing a setting it needs.
