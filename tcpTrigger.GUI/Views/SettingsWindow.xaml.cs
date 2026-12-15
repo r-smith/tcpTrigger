@@ -13,6 +13,7 @@ using tcpTrigger.GUI.Configuration;
 using tcpTrigger.GUI.Interop;
 using tcpTrigger.GUI.Models;
 using tcpTrigger.GUI.Services;
+using tcpTrigger.GUI.Validation;
 using tcpTrigger.GUI.Views.Dialogs;
 
 namespace tcpTrigger.GUI.Views
@@ -272,6 +273,15 @@ namespace tcpTrigger.GUI.Views
                 await ShowMessageAsync("Unable to save settings", detectValidation.Message, detectValidation.AssociatedControl);
                 return;
             }
+
+            // An editor only sees its own notification, so log files shared between notifications are checked here.
+            string sharedLogFile = FindSharedLogFile();
+            if (sharedLogFile != null)
+            {
+                MyTabControl.SelectedItem = TabNotify;
+                await ShowMessageAsync("Unable to save settings", sharedLogFile);
+                return;
+            }
             _settingsDetect.UpdateSettings();
 
             // Lock the button and the pages while saving, so a second click can't start another
@@ -317,6 +327,31 @@ namespace tcpTrigger.GUI.Views
                     await OfferToStartServiceAsync();
                 }
             }
+        }
+
+        // Returns a message naming two enabled log file notifications that write to the same file, or null if each has
+        // its own file. Paths are compared in full, ignoring letter case.
+        private string FindSharedLogFile()
+        {
+            Dictionary<string, Models.NotificationLogFile> logFilesByPath =
+                new Dictionary<string, Models.NotificationLogFile>(StringComparer.OrdinalIgnoreCase);
+            foreach (Notification notification in _config.Notifications)
+            {
+                if (!(notification is Models.NotificationLogFile logFile) || !logFile.IsEnabled
+                    || !PathInput.IsValidFilePath(logFile.Path))
+                {
+                    continue;
+                }
+
+                string fullPath = Path.GetFullPath(logFile.Path);
+                if (logFilesByPath.TryGetValue(fullPath, out Models.NotificationLogFile first))
+                {
+                    return $"'{first.Name}' and '{logFile.Name}' both write to {logFile.Path}.{Environment.NewLine}{Environment.NewLine}"
+                        + "Each log file notification needs its own file.";
+                }
+                logFilesByPath.Add(fullPath, logFile);
+            }
+            return null;
         }
 
         private async Task OfferToStartServiceAsync()
