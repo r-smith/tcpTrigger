@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.ServiceProcess;
@@ -245,7 +246,7 @@ namespace tcpTrigger.GUI.Services
         }
 
         // Returns the ID of the newest event in the tcpTrigger log, 0 if it's empty, or null if it can't be read.
-        private static long? GetNewestRecordId()
+        public static long? GetNewestRecordId()
         {
             try
             {
@@ -260,6 +261,47 @@ namespace tcpTrigger.GUI.Services
             {
                 return null;
             }
+        }
+
+        // Returns the messages of the warnings and errors the service wrote while applying its configuration: those
+        // written after afterRecordId, up to its next applied configuration or failed reload event. Returns an empty
+        // list if there are none, or if the log can't be read.
+        public static List<string> GetConfigurationWarnings(long afterRecordId)
+        {
+            List<string> messages = new List<string>();
+            string queryText = $"*[System[Provider[@Name='tcpTrigger'] and EventRecordID > {afterRecordId}]]";
+            try
+            {
+                EventLogQuery query = new EventLogQuery(LogName, PathType.LogName, queryText);
+                using (EventLogReader reader = new EventLogReader(query))
+                {
+                    EventRecord record;
+                    while ((record = reader.ReadEvent()) != null)
+                    {
+                        using (record)
+                        {
+                            if (record.Id == ConfigurationAppliedEventId || record.Id == ReloadFailedEventId)
+                            {
+                                break;
+                            }
+                            if (record.Level == (byte)StandardEventLevel.Warning
+                                || record.Level == (byte)StandardEventLevel.Error)
+                            {
+                                string message = record.Properties.Count > 0 ? record.Properties[0].Value as string : null;
+                                if (!string.IsNullOrEmpty(message))
+                                {
+                                    messages.Add(message);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // The log can't be read, so there's nothing to show.
+            }
+            return messages;
         }
 
         // Watches the event log for the service's reload result, written after afterRecordId. Returns true for the
