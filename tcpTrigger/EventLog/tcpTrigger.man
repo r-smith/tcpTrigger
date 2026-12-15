@@ -190,6 +190,7 @@
 					<event value="3010" symbol="IgnoreRuleInvalid" task="Settings" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3030" symbol="LogPathInaccessible" task="LogFile" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3031" symbol="LogPathDuplicate" task="LogFile" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
+					<event value="3032" symbol="LogFileNotWritable" task="LogFile" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3040" symbol="EmailSettingsIncomplete" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3041" symbol="EmailRecipientsRejected" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>
 					<event value="3042" symbol="ClientSecretExpiring" task="Email" level="win:Warning" channel="Operational" template="MessageTemplate" message="$(string.Message)"/>

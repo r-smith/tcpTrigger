@@ -293,7 +293,7 @@ namespace tcpTrigger
 
         // Opens the log file for appending, creating it if needed. Others can still read, write, and delete it while
         // it's open, so the log can be viewed or tailed during a burst of detections.
-        private static StreamWriter OpenLogFile(string path)
+        internal static StreamWriter OpenLogFile(string path)
         {
             FileStream stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             return new StreamWriter(stream);

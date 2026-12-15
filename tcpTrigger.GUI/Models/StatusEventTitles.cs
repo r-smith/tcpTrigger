@@ -22,6 +22,7 @@ namespace tcpTrigger.GUI.Models
             [3010] = "Ignore rule has entries that aren't valid",
             [3030] = "Log file notification turned off",
             [3031] = "Log file notification turned off",
+            [3032] = "Log file can't be written",
             [3040] = "Email notification turned off",
             [3041] = "Email recipients rejected",
             [3042] = "Microsoft 365 client secret expiring",

@@ -198,6 +198,10 @@ namespace tcpTrigger
             {
                 if (IsNotificationUsable(notification) && !IsLogFileTaken(notification, logFilesByPath))
                 {
+                    if (notification is NotificationLogFile logFile)
+                    {
+                        CheckLogFileWritable(logFile);
+                    }
                     usableNotifications.Add(notification);
                 }
             }
@@ -282,6 +286,28 @@ namespace tcpTrigger
 
             logFilesByPath.Add(fullPath, logFile);
             return false;
+        }
+
+        // Writes a warning if the service can't write to the notification's log file. Opens it the same way a detection
+        // does, which also creates a missing file, then closes it without writing anything. The notification stays
+        // enabled, since the problem may not last, such as another program briefly locking the file.
+        private static void CheckLogFileWritable(NotificationLogFile logFile)
+        {
+            try
+            {
+                NotificationRunner.OpenLogFile(logFile.Path).Dispose();
+            }
+            catch (Exception ex)
+            {
+                string name = string.IsNullOrEmpty(logFile.Name)
+                    ? "An unnamed notification"
+                    : $"The notification '{logFile.Name}'";
+                Logger.WriteWarning(
+                    $"{name} can't write to its log file '{logFile.Path}', so detections won't be written there until "
+                    + "this is fixed. The notification is left enabled."
+                    + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    Logger.EventCode.LogFileNotWritable);
+            }
         }
 
         // Returns false and writes a warning if the notification is missing a setting it needs.
