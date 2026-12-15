@@ -1,4 +1,7 @@
-<img src="assets/tcpTrigger-logo.svg" width="96" alt="tcpTrigger">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/tcpTrigger-logo-dark.svg">
+  <img src="assets/tcpTrigger-logo.svg" alt="tcpTrigger" width="128">
+</picture>
 
 tcpTrigger
 ==========
