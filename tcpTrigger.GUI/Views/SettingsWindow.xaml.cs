@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.ServiceProcess;
@@ -41,6 +42,10 @@ namespace tcpTrigger.GUI.Views
 
         // Set by Failed() during a save. Shown to the user once the save is done.
         private string _saveFailureReason;
+
+        // Set during a save: the warnings the service wrote while applying the saved settings. Shown to the user once
+        // the save is done.
+        private List<string> _configWarnings = new List<string>();
 
         // Set by CloseForAppExit. The app exits when this window closes.
         private bool _exitAppWhenClosed;
@@ -432,11 +437,19 @@ namespace tcpTrigger.GUI.Views
         // Saves the configuration, then tells the service to reload it.
         private async Task<SaveOutcome> SaveAndReloadAsync()
         {
-            if (_helper != null)
-            {
-                return await SaveThroughHelperAsync();
-            }
+            // Noted before saving, to find the warnings the service writes while it applies the new settings.
+            long? newestRecordId = await Task.Run(() => TcpTriggerService.GetNewestRecordId());
 
+            SaveOutcome outcome = _helper != null ? await SaveThroughHelperAsync() : await SaveDirectlyAsync();
+            _configWarnings = outcome == SaveOutcome.Saved && newestRecordId != null
+                ? await Task.Run(() => TcpTriggerService.GetConfigurationWarnings(newestRecordId.Value))
+                : new List<string>();
+            return outcome;
+        }
+
+        // Saves the configuration file from this process, and tells the service to reload it.
+        private async Task<SaveOutcome> SaveDirectlyAsync()
+        {
             try
             {
                 ConfigWriter.Save(_config, _configPath);
@@ -480,10 +493,18 @@ namespace tcpTrigger.GUI.Views
             switch (outcome)
             {
                 case SaveOutcome.Saved:
-                    SetSaveStatus(IsServiceRunning()
-                        ? $"Saved and applied at {time}."
-                        : $"Saved at {time}. Changes apply when the service starts.",
-                        isWarning: false);
+                    if (_configWarnings.Count > 0)
+                    {
+                        SetSaveStatus($"Saved at {time}. Some settings weren't applied.", isWarning: true);
+                        await ShowConfigWarningsAsync(_configWarnings);
+                    }
+                    else
+                    {
+                        SetSaveStatus(IsServiceRunning()
+                            ? $"Saved and applied at {time}."
+                            : $"Saved at {time}. Changes apply when the service starts.",
+                            isWarning: false);
+                    }
                     break;
                 case SaveOutcome.ReloadFailed:
                     SetSaveStatus($"Saved at {time}, but the service could not apply the changes.", isWarning: true);
@@ -497,6 +518,17 @@ namespace tcpTrigger.GUI.Views
                     await ShowMessageAsync("Unable to save settings", _saveFailureReason);
                     break;
             }
+        }
+
+        // Shows the warnings the service wrote while applying the saved settings. The task completes once the user
+        // closes the message.
+        private Task ShowConfigWarningsAsync(List<string> warnings)
+        {
+            return ShowMessageAsync(
+                "Some settings weren't applied",
+                "Your settings were saved, but the tcpTrigger service couldn't use some of them:"
+                + Environment.NewLine + Environment.NewLine
+                + string.Join(Environment.NewLine + Environment.NewLine, warnings));
         }
 
         private void SetSaveStatus(string text, bool isWarning)
