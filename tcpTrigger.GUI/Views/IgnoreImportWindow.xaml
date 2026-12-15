@@ -6,7 +6,7 @@
                     Height="480"
                     Width="500"
                     MinHeight="320"
-                    MinWidth="412"
+                    MinWidth="448"
                     MouseDown="Window_MouseDown"
                     ShowInTaskbar="False"
                     Background="{StaticResource Window.Background}"

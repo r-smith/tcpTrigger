@@ -332,9 +332,9 @@
                                 <Separator/>
                                 <MenuItem Header="_Import rules from file..."
                                           Click="ImportFromFile_Click"/>
-                                <MenuItem x:Name="PasteMenuItem"
-                                          Header="_Paste rules"
-                                          Click="PasteRules_Click"/>
+                                <MenuItem x:Name="ImportFromClipboardMenuItem"
+                                          Header="Import rules from _clipboard..."
+                                          Click="ImportFromClipboard_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>

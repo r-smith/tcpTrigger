@@ -100,7 +100,7 @@ namespace tcpTrigger.GUI.Views
         {
             MoreButton.IsHitTestVisible = false;
             ExportMenuItem.IsEnabled = _config.IgnoreRules.Count > 0;
-            PasteMenuItem.IsEnabled = Clipboard.ContainsText();
+            ImportFromClipboardMenuItem.IsEnabled = Clipboard.ContainsText();
         }
 
         private void MoreMenu_Closed(object sender, RoutedEventArgs e)
@@ -172,7 +172,7 @@ namespace tcpTrigger.GUI.Views
                 + "Choose a file saved with Export rules, or a tcpTrigger configuration file.");
         }
 
-        private void PasteRules_Click(object sender, RoutedEventArgs e)
+        private void ImportFromClipboard_Click(object sender, RoutedEventArgs e)
         {
             string text;
             try
@@ -190,8 +190,8 @@ namespace tcpTrigger.GUI.Views
                 "on the clipboard",
                 "No rules to paste",
                 $"The clipboard doesn't contain any ignore rules.{Environment.NewLine}{Environment.NewLine}"
-                + "Paste rules adds rules shared as text, such as in an email or chat message. Copy the shared text, "
-                + "including the <ignoreRules> lines, then choose Paste rules again.");
+                + "Import rules from clipboard adds rules shared as text, such as in an email or chat message. "
+                + "Copy the shared text, including the <ignoreRules> lines, then choose Import rules from clipboard again.");
         }
 
         // Shows the rules in the text so the user can choose which to add. `source` says where the text came

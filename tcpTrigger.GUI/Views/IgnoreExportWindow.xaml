@@ -6,7 +6,7 @@
                     Height="480"
                     Width="500"
                     MinHeight="320"
-                    MinWidth="412"
+                    MinWidth="448"
                     MouseDown="Window_MouseDown"
                     ShowInTaskbar="False"
                     Background="{StaticResource Window.Background}"
@@ -39,7 +39,7 @@
                 <DockPanel Margin="0,14,25,14" HorizontalAlignment="Right">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button x:Name="CopyButton"
-                                Content="_Copy"
+                                Content="_Copy to clipboard"
                                 Click="Copy_Click"
                                 Style="{StaticResource SecondaryButton}"
                                 Margin="0,0,10,0"/>
