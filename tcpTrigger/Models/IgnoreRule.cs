@@ -34,6 +34,9 @@ namespace tcpTrigger
         // When the service stops using the rule, in UTC. Null if the rule never expires.
         public DateTime? ExpiresUtc { get; }
 
+        // True if the rule has an expiry that can't be read. The rule isn't used.
+        public bool IsExpiryInvalid { get; }
+
         // The schedule's days and hours as written in the configuration, such as "monday,tuesday" and
         // "09:00-17:00". Both are null if the rule has no schedule, so it's always active.
         public string ScheduleDays { get; }
@@ -64,10 +67,9 @@ namespace tcpTrigger
         private readonly int[] _activeHours;
 
         public IgnoreRule(string name, List<string> sources, List<string> destinations, List<string> services,
-            DateTime? expiresUtc = null, string scheduleDays = null, string scheduleHours = null)
+            string expires = null, string scheduleDays = null, string scheduleHours = null)
         {
             Name = name;
-            ExpiresUtc = expiresUtc;
             Sources = sources;
             Destinations = destinations.Count == 0 ? new List<string> { Any } : destinations;
             Services = services;
@@ -75,6 +77,20 @@ namespace tcpTrigger
             ParseAddresses(Sources, _sourceRanges, _sourcePrefixes);
             ParseAddresses(Destinations, _destinationRanges, _destinationPrefixes);
             _serviceRanges = ParseServices(Services);
+
+            // The expiry is written in UTC, such as 2026-12-31T17:00:00Z.
+            if (!string.IsNullOrWhiteSpace(expires))
+            {
+                if (DateTime.TryParse(
+                    expires, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out DateTime expiresUtc))
+                {
+                    ExpiresUtc = expiresUtc;
+                }
+                else
+                {
+                    IsExpiryInvalid = true;
+                }
+            }
 
             if (scheduleDays != null || scheduleHours != null)
             {

@@ -215,6 +215,13 @@ namespace tcpTrigger
                         + "tcpTrigger configuration to fix the rule.",
                         Logger.EventCode.IgnoreRuleInvalid);
                 }
+                else if (rule.IsExpiryInvalid)
+                {
+                    Logger.WriteWarning(
+                        $"{ruleName} has been disabled because its expiry isn't valid. An expiry needs a date and time "
+                        + "in UTC, for example 2026-12-31T17:00:00Z. Update your tcpTrigger configuration to fix the rule.",
+                        Logger.EventCode.IgnoreRuleInvalid);
+                }
                 else if (!rule.IsUsable)
                 {
                     string message = $"{ruleName} has been disabled because it needs at least one valid source, destination, and service.";
@@ -234,7 +241,9 @@ namespace tcpTrigger
                         Logger.EventCode.IgnoreRuleInvalid);
                 }
             }
-            Settings.IgnoreRules = Settings.IgnoreRules.Where(rule => rule.IsUsable && !rule.IsScheduleInvalid).ToList();
+            Settings.IgnoreRules = Settings.IgnoreRules
+                .Where(rule => rule.IsUsable && !rule.IsScheduleInvalid && !rule.IsExpiryInvalid)
+                .ToList();
 
             // Write final applied configuration to event log.
             Logger.Write(
