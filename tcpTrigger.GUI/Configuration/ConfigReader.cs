@@ -36,8 +36,7 @@ namespace tcpTrigger.GUI.Configuration
             s_currentNode = string.Empty;
             try
             {
-                XmlDocument xd = new XmlDocument();
-                xd.Load(stream);
+                XmlDocument xd = LoadXml(stream);
 
                 ReadDetection(xd, config);
                 ReadNotifications(xd, config);
@@ -403,6 +402,23 @@ namespace tcpTrigger.GUI.Configuration
         }
 
         // ----- Read helpers -----
+
+        // Loads the XML with DTDs turned off, as is safest for XML parsers. Uses XmlTextReader rather than
+        // XmlReader.Create, which would change the line breaks in values.
+        private static XmlDocument LoadXml(Stream stream)
+        {
+            XmlDocument xd = new XmlDocument();
+            XmlTextReader reader = new XmlTextReader(stream)
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            };
+            using (reader)
+            {
+                xd.Load(reader);
+            }
+            return xd;
+        }
 
         // The read helpers below take the node to read from: the XmlDocument for an
         // absolute path ("/tcpTrigger/..."), or an element for a path relative to it ("enabled").

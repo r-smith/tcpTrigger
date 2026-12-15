@@ -27,10 +27,10 @@ namespace tcpTrigger
         // settings and addresses, and the finished subject and body. Throws if the file can't be read.
         public static NotificationEmail ReadTestEmail(string path)
         {
-            XmlDocument xd = new XmlDocument();
+            XmlDocument xd;
             using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
-                xd.Load(stream);
+                xd = LoadXml(stream);
             }
 
             XmlNode node = xd.SelectSingleNode("/" + ConfigNames.TestEmailRoot)
@@ -73,8 +73,7 @@ namespace tcpTrigger
                 s_currentNode = string.Empty;
                 try
                 {
-                    XmlDocument xd = new XmlDocument();
-                    xd.Load(stream);
+                    XmlDocument xd = LoadXml(stream);
 
                     ReadDetection(xd);
                     ReadNotifications(xd);
@@ -413,6 +412,23 @@ namespace tcpTrigger
         }
 
         // ----- Read helpers -----
+
+        // Loads the XML with DTDs turned off, as is safest for XML parsers. Uses XmlTextReader rather than
+        // XmlReader.Create, which would change the line breaks in values.
+        private static XmlDocument LoadXml(Stream stream)
+        {
+            XmlDocument xd = new XmlDocument();
+            XmlTextReader reader = new XmlTextReader(stream)
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            };
+            using (reader)
+            {
+                xd.Load(reader);
+            }
+            return xd;
+        }
 
         // The read helpers below take the node to read from: the XmlDocument for an
         // absolute path ("/tcpTrigger/..."), or an element for a path relative to it ("enabled").
