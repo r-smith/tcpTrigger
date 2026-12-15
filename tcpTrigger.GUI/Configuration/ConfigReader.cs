@@ -219,9 +219,16 @@ namespace tcpTrigger.GUI.Configuration
             {
                 rule.Modified = modified;
             }
-            if (DateTime.TryParse(ReadString(node, "expires"), out DateTime expires))
+            // An expiry that can't be read counts as already passed, so the rule shows as expired and stays off until a
+            // new expiry is picked. The service doesn't use the rule either.
+            string expiresText = ReadString(node, "expires");
+            if (DateTime.TryParse(expiresText, out DateTime expires))
             {
                 rule.Expires = expires;
+            }
+            else if (!string.IsNullOrWhiteSpace(expiresText))
+            {
+                rule.Expires = DateTime.Now;
             }
             rule.ScheduleDays = ReadString(node, "schedule/days");
             rule.ScheduleHours = ReadString(node, "schedule/hours");
