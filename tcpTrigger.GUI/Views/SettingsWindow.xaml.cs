@@ -337,9 +337,12 @@ namespace tcpTrigger.GUI.Views
             // Counts as part of the save, so the window can't close before the result shows.
             _isSaving = true;
             SetSaveStatus("Starting the service...", isWarning: false);
+            long? newestRecordId;
             string error;
             try
             {
+                // Noted before starting, to find the warnings the service writes while it applies the settings.
+                newestRecordId = await Task.Run(() => TcpTriggerService.GetNewestRecordId());
                 error = await StartServiceAsync();
             }
             finally
@@ -354,7 +357,19 @@ namespace tcpTrigger.GUI.Views
             }
             else if (IsServiceRunning())
             {
-                SetSaveStatus($"Saved at {time}. The service is running.", isWarning: false);
+                // The service applies its settings before it reports that it's running, so its warnings are already logged.
+                List<string> warnings = newestRecordId == null
+                    ? new List<string>()
+                    : await Task.Run(() => TcpTriggerService.GetConfigurationWarnings(newestRecordId.Value));
+                if (warnings.Count > 0)
+                {
+                    SetSaveStatus($"Saved at {time}. Some settings weren't applied.", isWarning: true);
+                    await ShowConfigWarningsAsync(warnings);
+                }
+                else
+                {
+                    SetSaveStatus($"Saved at {time}. The service is running.", isWarning: false);
+                }
             }
             else
             {
