@@ -149,7 +149,6 @@ namespace tcpTrigger
                     case NotificationCommand command:
                         sb.AppendLine("  Type: Command");
                         sb.AppendLine($"  Path: {command.Path}");
-                        sb.AppendLine($"  Arguments: {command.Arguments}");
                         break;
                     case NotificationEmail email:
                         sb.AppendLine("  Type: Email");
