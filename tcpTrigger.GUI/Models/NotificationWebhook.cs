@@ -6,7 +6,7 @@ namespace tcpTrigger.GUI.Models
     {
         public const int DefaultRateLimitMinutes = 5;
         public const int DefaultWaitSeconds = 30;
-        public const string DefaultTitle = "tcpTrigger: {SOURCE_IP} probed {SENSOR_NAME}";
+        public const string DefaultTitle = "Alert: Suspicious network activity from {SOURCE_IP}";
         public const string DefaultMessage =
             "tcpTrigger caught {SOURCE_IP} probing {SENSOR_NAME}.\r\n"
             + "Hostname: {SOURCE_HOSTNAME|Unknown}\r\n"
@@ -23,7 +23,7 @@ namespace tcpTrigger.GUI.Models
             + "}";
 
         // The name poison title, message and body, filled in for each new webhook notification.
-        public const string DefaultNamePoisonTitle = "tcpTrigger: {SOURCE_IP} answered a fake name lookup";
+        public const string DefaultNamePoisonTitle = "Alert: Name poison from {SOURCE_IP}";
         public const string DefaultNamePoisonMessage =
             "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist.\r\n"
             + "Hostname: {SOURCE_HOSTNAME|Unknown}\r\n"

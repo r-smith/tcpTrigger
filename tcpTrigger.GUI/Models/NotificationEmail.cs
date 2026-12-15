@@ -12,7 +12,7 @@ namespace tcpTrigger.GUI.Models
 
         // Filled in for each new email notification.
         public const string DefaultPort = "587";
-        public const string DefaultSubject = "tcpTrigger: {SOURCE_IP} probed {SENSOR_NAME}";
+        public const string DefaultSubject = "Alert: Suspicious network activity from {SOURCE_IP}";
         public const string DefaultBody =
             "tcpTrigger caught {SOURCE_IP} probing {SENSOR_NAME}.\r\n"
             + "\r\n"
@@ -25,7 +25,7 @@ namespace tcpTrigger.GUI.Models
             + "{DETECTION_LOG}";
 
         // The name poison subject and body, filled in for each new email notification.
-        public const string DefaultNamePoisonSubject = "tcpTrigger: {SOURCE_IP} answered a fake name lookup";
+        public const string DefaultNamePoisonSubject = "Alert: Name poison from {SOURCE_IP}";
         public const string DefaultNamePoisonBody =
             "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist. "
             + "This usually means a name poisoning tool like Responder is running.\r\n"
