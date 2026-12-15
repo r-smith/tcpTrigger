@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -86,10 +87,10 @@ namespace tcpTrigger
     // looked up once.
     internal sealed class SyslogConnection : IDisposable
     {
-        // How long to wait to connect and to send over TCP and TLS.
+        // How long to wait to connect, to finish the TLS handshake, and to send over TCP and TLS.
         private const int TcpTimeoutMilliseconds = 3000;
 
-        // How long to wait for the server to close its end of a TCP or TLS connection.
+        // How long to wait, in all, for the server to close its end of a TCP or TLS connection.
         private const int CloseTimeoutMilliseconds = 1000;
 
         // For TCP and TLS. Null for UDP.
@@ -236,9 +237,11 @@ namespace tcpTrigger
 
             try
             {
+                // Stops after CloseTimeoutMilliseconds in all, so a server that keeps sending can't hold it here.
                 socket.ReceiveTimeout = CloseTimeoutMilliseconds;
                 byte[] buffer = new byte[4096];
-                while (socket.Receive(buffer) > 0)
+                Stopwatch elapsed = Stopwatch.StartNew();
+                while (elapsed.ElapsedMilliseconds < CloseTimeoutMilliseconds && socket.Receive(buffer) > 0)
                 {
                     // Discard it.
                 }
@@ -301,7 +304,22 @@ namespace tcpTrigger
             SslStream stream = new SslStream(client.GetStream(), false, ValidateCertificate);
             try
             {
-                stream.AuthenticateAsClient(name);
+                // The client's timeouts only limit each read, so a server that sends slowly could make the handshake
+                // last forever. Wait on AuthenticateAsClientAsync instead, so the whole handshake has a time limit.
+                Task handshake = stream.AuthenticateAsClientAsync(name);
+                try
+                {
+                    if (!handshake.Wait(TcpTimeoutMilliseconds))
+                    {
+                        throw new TimeoutException(
+                            $"The syslog server didn't finish the TLS handshake within {TcpTimeoutMilliseconds / 1000} seconds.");
+                    }
+                }
+                catch (AggregateException ex)
+                {
+                    // Throw the handshake error itself, such as a certificate that isn't accepted.
+                    throw ex.InnerException;
+                }
                 return stream;
             }
             catch (AuthenticationException) when (certificateErrors != SslPolicyErrors.None)
