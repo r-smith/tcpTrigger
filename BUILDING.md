@@ -86,8 +86,9 @@ Change the version in each of these:
 - `tcpTrigger\Properties\AssemblyInfo.cs`: `AssemblyVersion` and `AssemblyFileVersion`. The service logs `AssemblyVersion` when it starts.
 - `tcpTrigger.GUI\Properties\AssemblyInfo.cs`: `AssemblyVersion` and `AssemblyFileVersion`.
 - `tcpTrigger\EventLog\tcpTrigger.Resources.rc`: the service's file version info.
-  - `FILEVERSION` and `PRODUCTVERSION`, with commas (`1,4,0,0`).
-  - The `FileVersion`, `ProductVersion`, and `Assembly Version` values, with dots (`1.4.0.0`).
+  - `FILEVERSION` and `PRODUCTVERSION`, with commas (`1,5,0,0`).
+  - The `FileVersion`, `ProductVersion`, and `Assembly Version` values, with dots (`1.5.0.0`).
+- `FILE_ID.DIZ`: the version on line 7 (`tcpTrigger v1.5.0 for Windows`). If the version's length changes, add or remove dashes after it so the line stays 45 characters wide.
 
 Then compile the .rc file again and commit the new `tcpTrigger.res`:
 

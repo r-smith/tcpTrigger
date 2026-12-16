@@ -168,6 +168,7 @@
 		<Feature Id="FullInstallation" Level="1">
 			<ComponentRef Id="MainExecutable" />
 			<ComponentRef Id="tcpTriggerGui" />
+			<ComponentRef Id="FileIdDiz" />
 			<ComponentRef Id="ApplicationShortcutsDesktop" />
 			<ComponentRef Id="ApplicationShortcutsStartMenu" />
 			<ComponentRef Id="CreateProgramDataFolder" />
@@ -267,6 +268,11 @@
 				<!-- Install the tcpTrigger GUI -->
 				<Component Id="tcpTriggerGui" Guid="{6EDB96E8-C44F-4A66-987F-D4276B39219E}">
 					<File Id="tcpTrigger.GUI.exe" Source="$(var.tcpTrigger.GUI.TargetPath)" KeyPath="yes" />
+				</Component>
+
+				<!-- Install the release description, FILE_ID.DIZ, from the repository root -->
+				<Component Id="FileIdDiz" Guid="{BD849DD8-D25E-4516-AAF6-6897730640C2}">
+					<File Id="FILE_ID.DIZ" Source="$(sys.SOURCEFILEDIR)..\FILE_ID.DIZ" KeyPath="yes" />
 				</Component>
 			</Directory>
 		</StandardDirectory>

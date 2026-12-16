@@ -1,4 +1,4 @@
-<Project Sdk="WixToolset.Sdk/5.0.2">
+﻿<Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
     <!-- WIX1149: the Windows Installer issue it warns about affects service recovery actions, not the SID type used in this project. -->
     <SuppressSpecificWarnings>1149</SuppressSpecificWarnings>
@@ -53,5 +53,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="tcpTrigger.ico" />
+    <Content Include="..\FILE_ID.DIZ" Link="FILE_ID.DIZ" />
   </ItemGroup>
 </Project>
