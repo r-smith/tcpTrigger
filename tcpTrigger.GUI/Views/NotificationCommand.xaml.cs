@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using tcpTrigger.GUI.Models;
@@ -27,11 +28,20 @@ namespace tcpTrigger.GUI.Views
             "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}"
         };
 
+        // Help for the Run choice, shown from the help icon and given to screen readers.
+        private static readonly string s_runHelp =
+            "Every detection: runs the command right away, each time a source connects or probes. A port scan can run it "
+            + "thousands of times."
+            + Environment.NewLine + Environment.NewLine
+            + "Grouped by source IP: collects a source's detections for the wait time, then runs the command once for all "
+            + "of them. It runs again if the source comes back, within the rate limit.";
+
         public NotificationCommand()
         {
             InitializeComponent();
             DataContext = new Models.NotificationCommand { IsEnabled = true };
             SetUpVariables();
+            ShowRunHelp();
         }
 
         public NotificationCommand(Models.NotificationCommand notification)
@@ -39,6 +49,7 @@ namespace tcpTrigger.GUI.Views
             InitializeComponent();
             DataContext = notification;
             SetUpVariables();
+            ShowRunHelp();
             if (notification.Frequency == CommandFrequency.GroupedBySource)
             {
                 RunGroupedBySource.IsChecked = true;
@@ -49,6 +60,13 @@ namespace tcpTrigger.GUI.Views
         {
             ShowVariables();
             VariableList.VariableClicked += (sender, variable) => VariablePicker.InsertInto(Arguments, variable);
+        }
+
+        // The help icon next to Run explains the two choices. Screen readers get it from the choice itself.
+        private void ShowRunHelp()
+        {
+            RunHelp.ToolTip = new ToolTip { Content = s_runHelp, Style = (Style)FindResource("HelpToolTip") };
+            AutomationProperties.SetHelpText(RunChoice, s_runHelp);
         }
 
         // Shows the variables for how often the command runs.
