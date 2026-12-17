@@ -47,7 +47,8 @@ namespace tcpTrigger.GUI.Validation
         }
 
         // Returns a message about the first mistake in a one-line email or webhook field, such as an email subject or a
-        // webhook title, or null if there's none. {DETECTION_LOG} isn't allowed, since it adds a line for each detection.
+        // webhook title, or in the arguments of a command run once per source IP. Returns null if there's none.
+        // {DETECTION_LOG} isn't allowed, since it adds a line for each detection.
         public static string FindSingleLineMistake(string template, string field)
         {
             bool usesDetectionLog = false;

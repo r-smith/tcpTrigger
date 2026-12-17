@@ -50,9 +50,31 @@
             </Grid>
 
             <!-- Command settings -->
-            <StackPanel Grid.IsSharedSizeScope="True" Margin="0,24,0,0">
-                <!-- Path -->
+            <StackPanel Grid.IsSharedSizeScope="True" Margin="0,24,0,15">
+                <!-- How often the command runs -->
                 <Grid Margin="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Run"/>
+                    <Border Grid.Column="1" Style="{StaticResource SegmentGroup}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="RunForEachDetection"
+                                         Content="For each detection"
+                                         IsChecked="True"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="Run_Checked"/>
+                            <RadioButton x:Name="RunPerSource"
+                                         Content="Once per source IP"
+                                         Style="{StaticResource SegmentButton}"
+                                         Checked="Run_Checked"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Path -->
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition SharedSizeGroup="Labels" Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -109,7 +131,7 @@
                              Text="{Binding Arguments, UpdateSourceTrigger=Explicit}"
                              Grid.Column="1"
                              Padding="0,8,2,8"
-                             MinHeight="96"
+                             MinHeight="88"
                              MaxHeight="140"
                              TextWrapping="Wrap"
                              VerticalContentAlignment="Top"
@@ -124,14 +146,48 @@
                     <controls:VariablePicker x:Name="VariableList"
                                              Grid.Row="1"
                                              Grid.Column="1"
-                                             Margin="0,8,0,0"
-                                             Hint="Click a variable to insert it. Each one is replaced with details of the detection."/>
+                                             Margin="0,8,0,0"/>
                 </Grid>
 
-                <!-- How the service runs this notification -->
-                <ContentControl Style="{StaticResource InfoBox}"
-                                Margin="0,20,0,0"
-                                Content="The tcpTrigger service starts this program in the background, under its own account. A script or command-line tool works best."/>
+                <!-- Rate limit and wait time, when the command runs once per source IP -->
+                <StackPanel Margin="0,16,0,0"
+                            Visibility="{Binding IsChecked, ElementName=RunPerSource, Converter={StaticResource TrueToVisible}}">
+                    <!-- Rate limit -->
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Run at most once every"/>
+                        <TextBox Width="65"
+                                 x:Name="RateLimitMinutes"
+                                 Text="{Binding RateLimitMinutes, Mode=OneWay}"
+                                 Padding="5,7"
+                                 MaxLength="4"/>
+                        <TextBlock Text="minutes"
+                                   Padding="11,0,0,0"/>
+                    </StackPanel>
+                    <!-- Wait -->
+                    <StackPanel Orientation="Horizontal"
+                                Margin="0,12,0,0">
+                        <TextBlock Text="Wait"/>
+                        <TextBox Width="65"
+                                 x:Name="WaitSeconds"
+                                 Text="{Binding WaitSeconds, Mode=OneWay}"
+                                 Padding="5,7"
+                                 MaxLength="5"/>
+                        <TextBlock Text="seconds to collect detections before running"
+                                   Padding="11,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Info callouts -->
+                <StackPanel Margin="0,20,0,0">
+                    <!-- How the wait time and rate limit work together, when the command runs once per source IP -->
+                    <ContentControl Style="{StaticResource InfoBox}"
+                                    Margin="0,0,0,8"
+                                    Visibility="{Binding IsChecked, ElementName=RunPerSource, Converter={StaticResource TrueToVisible}}"
+                                    Content="Detections from the same source IP address are collected for the wait time, then the command runs once for all of them. Each source IP is rate limited separately: if it keeps setting off detections, the time between its runs doubles each time, up to 2 hours."/>
+                    <!-- How the service runs this notification -->
+                    <ContentControl Style="{StaticResource InfoBox}"
+                                    Content="The tcpTrigger service starts this program in the background, under its own account. A script or command-line tool works best."/>
+                </StackPanel>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

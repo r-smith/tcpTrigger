@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System;
+using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using tcpTrigger.GUI.Models;
@@ -9,12 +10,20 @@ namespace tcpTrigger.GUI.Views
 {
     public partial class NotificationCommand : UserControl, INotificationHandler
     {
-        // Variables that can go in the arguments.
+        // Variables that can go in the arguments when the command runs for each detection.
         private static readonly string[] s_variables =
         {
             "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_PORT}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}",
             "{DESTINATION_IP}", "{DESTINATION_PORT}", "{DESTINATION_HOSTNAME}", "{DESTINATION_MAC}",
             "{DETECTION_TYPE}", "{PROTOCOL}", "{TCP_FLAGS}", "{ICMP_TYPE}", "{TTL}", "{TIMESTAMP}",
+            "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}"
+        };
+
+        // Variables that can go in the arguments when the command runs once per source IP.
+        private static readonly string[] s_perSourceVariables =
+        {
+            "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}", "{DESTINATION_IP}",
+            "{DESTINATION_MAC}", "{DESTINATION_SERVICES}", "{DETECTION_TYPE}", "{DETECTION_COUNT}",
             "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}"
         };
 
@@ -30,12 +39,41 @@ namespace tcpTrigger.GUI.Views
             InitializeComponent();
             DataContext = notification;
             SetUpVariables();
+            if (notification.Frequency == CommandFrequency.PerSource)
+            {
+                RunPerSource.IsChecked = true;
+            }
         }
 
         private void SetUpVariables()
         {
-            VariableList.Variables = s_variables;
+            ShowVariables();
             VariableList.VariableClicked += (sender, variable) => VariablePicker.InsertInto(Arguments, variable);
+        }
+
+        // Shows the variables for how often the command runs.
+        private void ShowVariables()
+        {
+            if (RunPerSource.IsChecked == true)
+            {
+                VariableList.Variables = s_perSourceVariables;
+                VariableList.Hint = "Click a variable to insert it. Each one is replaced with details of the source's detections.";
+            }
+            else
+            {
+                VariableList.Variables = s_variables;
+                VariableList.Hint = "Click a variable to insert it. Each one is replaced with details of the detection.";
+            }
+        }
+
+        private void Run_Checked(object sender, RoutedEventArgs e)
+        {
+            // Skip the check made while the form is created, before the rest of it exists.
+            if (VariableList == null)
+            {
+                return;
+            }
+            ShowVariables();
         }
 
         // Start with the name textbox selected.
@@ -54,6 +92,21 @@ namespace tcpTrigger.GUI.Views
 
         public void UpdateNotificationData()
         {
+            Models.NotificationCommand notification = (Models.NotificationCommand)DataContext;
+            notification.Frequency = RunPerSource.IsChecked == true ? CommandFrequency.PerSource : CommandFrequency.EachDetection;
+            if (notification.Frequency == CommandFrequency.PerSource)
+            {
+                // ValidateInputs has already checked that these are valid numbers.
+                if (int.TryParse(RateLimitMinutes.Text, out int rateLimit))
+                {
+                    notification.RateLimitMinutes = rateLimit;
+                }
+                if (int.TryParse(WaitSeconds.Text, out int seconds))
+                {
+                    notification.WaitSeconds = seconds;
+                }
+            }
+
             // The bindings are explicit, so copy the inputs now.
             EnabledState.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateSource();
             FriendlyName.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
@@ -86,10 +139,30 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter a valid path name.", Path);
             }
 
-            string mistake = TemplateInput.FindCommandMistake(Arguments.Text, "arguments");
+            // Once per source IP uses the email variables, without {DETECTION_LOG}.
+            bool isPerSource = RunPerSource.IsChecked == true;
+            string mistake = isPerSource
+                ? TemplateInput.FindSingleLineMistake(Arguments.Text, "arguments")
+                : TemplateInput.FindCommandMistake(Arguments.Text, "arguments");
             if (mistake != null)
             {
                 return ValidationOutcome.Invalid(mistake, Arguments);
+            }
+
+            if (isPerSource && !EmailInput.IsValidRateLimit(RateLimitMinutes.Text))
+            {
+                return ValidationOutcome.Invalid(
+                    $"Please enter how often the command can run, between {EmailInput.MinRateLimitMinutes} and {EmailInput.MaxRateLimitMinutes} minutes.{Environment.NewLine}{Environment.NewLine}"
+                    + $"The default is once every {Models.NotificationCommand.DefaultRateLimitMinutes} minutes.",
+                    RateLimitMinutes);
+            }
+
+            if (isPerSource && !EmailInput.IsValidWaitSeconds(WaitSeconds.Text))
+            {
+                return ValidationOutcome.Invalid(
+                    $"Please enter how long to collect detections before running, between {EmailInput.MinWaitSeconds} and {EmailInput.MaxWaitSeconds} seconds.{Environment.NewLine}{Environment.NewLine}"
+                    + $"The default is {Models.NotificationCommand.DefaultWaitSeconds} seconds.",
+                    WaitSeconds);
             }
 
             return ValidationOutcome.ValidResult;
