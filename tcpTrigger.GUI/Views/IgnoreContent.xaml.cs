@@ -392,20 +392,17 @@ namespace tcpTrigger.GUI.Views
         // The help icons' tooltips: what each list is for, then its formats. These come after the formats, which
         // must already be set when these are built.
         private static readonly string s_sourceHelp =
-            "The IP addresses of the computers whose traffic you want to ignore. Or choose" + Environment.NewLine
-            + "\"any IP address\" to ignore traffic from all computers reaching the ports or protocols" + Environment.NewLine
-            + "listed under Port." + Environment.NewLine
+            "The IP addresses of the computers whose traffic you want to ignore. Or choose \"any IP address\" to "
+            + "ignore traffic from all computers reaching the ports or protocols listed under Port." + Environment.NewLine
             + Environment.NewLine
             + s_addressFormatHelp;
 
         private static readonly string s_serviceHelp =
-            "Which of this computer's ports or protocols to ignore traffic on. "
-            + "Or choose \"any port\"" + Environment.NewLine
-            + "to ignore all traffic from the computers listed under From." + Environment.NewLine
+            "Which of this computer's ports or protocols to ignore traffic on. Or choose \"any port\" to ignore all "
+            + "traffic from the computers listed under From." + Environment.NewLine
             + Environment.NewLine
-            + "From and Port work together: traffic is ignored only if it matches both. "
-            + "They can't both" + Environment.NewLine
-            + "be set to \"any\"." + Environment.NewLine
+            + "From and Port work together: traffic is ignored only if it matches both. They can't both be set to "
+            + "\"any\"." + Environment.NewLine
             + Environment.NewLine
             + s_serviceFormatHelp;
 
