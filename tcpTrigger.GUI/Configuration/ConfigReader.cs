@@ -118,6 +118,10 @@ namespace tcpTrigger.GUI.Configuration
                             Name = ReadString(node, "name"),
                             Path = ReadString(node, "path"),
                             Arguments = ReadString(node, "arguments"),
+                            Frequency = ReadCommandFrequency(node, "frequency"),
+                            // A value of 0 or less is treated as 1.
+                            RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationCommand.DefaultRateLimitMinutes)),
+                            WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationCommand.DefaultWaitSeconds)),
                         });
                         break;
                     case ConfigNames.NotificationTypeEmail:
@@ -483,6 +487,23 @@ namespace tcpTrigger.GUI.Configuration
             }
             throw new FormatException(
                 $"'{text}' isn't a valid way to sign in to Microsoft 365. Use '{ConfigNames.EmailAuthMethodClientSecret}' or '{ConfigNames.EmailAuthMethodCertificate}'.");
+        }
+
+        // Returns the node at path as how often a command runs. A missing value means for each detection.
+        // Throws for an unknown value.
+        private static CommandFrequency ReadCommandFrequency(XmlNode node, string path)
+        {
+            string text = ReadString(node, path)?.Trim();
+            if (string.IsNullOrEmpty(text) || string.Equals(text, ConfigNames.CommandFrequencyEachDetection, StringComparison.OrdinalIgnoreCase))
+            {
+                return CommandFrequency.EachDetection;
+            }
+            if (string.Equals(text, ConfigNames.CommandFrequencyPerSource, StringComparison.OrdinalIgnoreCase))
+            {
+                return CommandFrequency.PerSource;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid frequency for a command notification. Use '{ConfigNames.CommandFrequencyEachDetection}' or '{ConfigNames.CommandFrequencyPerSource}'.");
         }
 
         // Returns the node at path as a webhook send method. A missing value is treated as a webhook URL.

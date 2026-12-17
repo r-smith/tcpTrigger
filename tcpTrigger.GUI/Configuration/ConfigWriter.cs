@@ -131,6 +131,16 @@ namespace tcpTrigger.GUI.Configuration
             WriteText(writer, "name", app.Name);
             WriteText(writer, "path", app.Path);
             WriteText(writer, "arguments", app.Arguments);
+            if (app.Frequency == CommandFrequency.PerSource)
+            {
+                WriteText(writer, "frequency", ConfigNames.CommandFrequencyPerSource);
+                WriteText(writer, "rateLimitMinutes", XmlConvert.ToString(app.RateLimitMinutes));
+                WriteText(writer, "waitSeconds", XmlConvert.ToString(app.WaitSeconds));
+            }
+            else
+            {
+                WriteText(writer, "frequency", ConfigNames.CommandFrequencyEachDetection);
+            }
             writer.WriteEndElement(); // End: notification
         }
 
