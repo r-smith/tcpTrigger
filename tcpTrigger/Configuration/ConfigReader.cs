@@ -186,7 +186,7 @@ namespace tcpTrigger
                         {
                             Name = ReadString(node, "name"),
                             Path = ReadString(node, "path"),
-                            Arguments = ReadString(node, "arguments"),
+                            Arguments = ReadLines(node, "arguments"),
                             Frequency = ReadCommandFrequency(node, "frequency"),
                             RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationCommand.DefaultRateLimitMinutes)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationCommand.DefaultWaitSeconds)),
@@ -441,6 +441,29 @@ namespace tcpTrigger
         {
             s_currentNode = GetNodePath(node, path);
             return node.SelectSingleNode(path)?.InnerText;
+        }
+
+        // Returns the text of the node at path as one line: each line trimmed, blank lines skipped, and the rest joined
+        // with spaces. Used for text that can be written on separate lines to keep it readable, such as a command's
+        // arguments. Returns null if the node doesn't exist.
+        private static string ReadLines(XmlNode node, string path)
+        {
+            string text = ReadString(node, path);
+            if (text == null)
+            {
+                return null;
+            }
+
+            List<string> lines = new List<string>();
+            foreach (string line in text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None))
+            {
+                string trimmed = line.Trim();
+                if (trimmed.Length > 0)
+                {
+                    lines.Add(trimmed);
+                }
+            }
+            return string.Join(" ", lines);
         }
 
         // Returns the node at path as a bool, or defaultValue if the node is missing or empty.

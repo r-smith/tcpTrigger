@@ -121,6 +121,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="Arguments"
                                VerticalAlignment="Top"
@@ -131,8 +132,9 @@
                              Text="{Binding Arguments, UpdateSourceTrigger=Explicit}"
                              Grid.Column="1"
                              Padding="0,8,2,8"
-                             MinHeight="88"
-                             MaxHeight="140"
+                             MinHeight="68"
+                             MaxHeight="150"
+                             AcceptsReturn="True"
                              TextWrapping="Wrap"
                              VerticalContentAlignment="Top"
                              VerticalScrollBarVisibility="Auto">
@@ -142,9 +144,14 @@
                             </Style>
                         </TextBox.Resources>
                     </TextBox>
+                    <!-- Line breaks in the arguments -->
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="1"
+                               Style="{StaticResource HintText}"
+                               Text="You can use separate lines. They're joined when it runs."/>
                     <!-- Variables that can go in the arguments -->
                     <controls:VariablePicker x:Name="VariableList"
-                                             Grid.Row="1"
+                                             Grid.Row="2"
                                              Grid.Column="1"
                                              Margin="0,8,0,0"/>
                 </Grid>
