@@ -187,6 +187,9 @@ namespace tcpTrigger
                             Name = ReadString(node, "name"),
                             Path = ReadString(node, "path"),
                             Arguments = ReadString(node, "arguments"),
+                            Frequency = ReadCommandFrequency(node, "frequency"),
+                            RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationCommand.DefaultRateLimitMinutes)),
+                            WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationCommand.DefaultWaitSeconds)),
                         });
                         break;
                     case ConfigNames.NotificationTypeSyslog:
@@ -509,6 +512,23 @@ namespace tcpTrigger
             }
             throw new FormatException(
                 $"'{text}' isn't a valid way to send a webhook notification. Use '{ConfigNames.WebhookSendMethodWebhook}' or '{ConfigNames.WebhookSendMethodBot}'.");
+        }
+
+        // Returns the node at path as how often a command runs. A missing value means for each detection.
+        // Throws for an unknown value.
+        private static CommandFrequency ReadCommandFrequency(XmlNode node, string path)
+        {
+            string text = ReadString(node, path)?.Trim();
+            if (string.IsNullOrEmpty(text) || string.Equals(text, ConfigNames.CommandFrequencyEachDetection, StringComparison.OrdinalIgnoreCase))
+            {
+                return CommandFrequency.EachDetection;
+            }
+            if (string.Equals(text, ConfigNames.CommandFrequencyPerSource, StringComparison.OrdinalIgnoreCase))
+            {
+                return CommandFrequency.PerSource;
+            }
+            throw new FormatException(
+                $"'{text}' isn't a valid frequency for a command notification. Use '{ConfigNames.CommandFrequencyEachDetection}' or '{ConfigNames.CommandFrequencyPerSource}'.");
         }
 
         // Returns the node at path as a syslog protocol. A missing value means UDP.

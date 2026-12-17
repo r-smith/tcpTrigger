@@ -54,6 +54,10 @@
         public const string WebhookSendMethodWebhook = "webhook";
         public const string WebhookSendMethodBot = "bot";
 
+        // Values of the <frequency> element in command notifications.
+        public const string CommandFrequencyEachDetection = "eachDetection";
+        public const string CommandFrequencyPerSource = "perSource";
+
         // Values of the <protocol> element in syslog notifications.
         public const string SyslogProtocolUdp = "udp";
         public const string SyslogProtocolTcp = "tcp";

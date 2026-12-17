@@ -149,6 +149,16 @@ namespace tcpTrigger
                     case NotificationCommand command:
                         sb.AppendLine("  Type: Command");
                         sb.AppendLine($"  Path: {command.Path}");
+                        if (command.Frequency == CommandFrequency.PerSource)
+                        {
+                            sb.AppendLine("  Run: Once per source IP");
+                            sb.AppendLine($"  Rate limit: {GetMinutesText(command.RateLimitMinutes)}");
+                            sb.AppendLine($"  Wait: {command.WaitSeconds} seconds");
+                        }
+                        else
+                        {
+                            sb.AppendLine("  Run: For each detection");
+                        }
                         break;
                     case NotificationEmail email:
                         sb.AppendLine("  Type: Email");

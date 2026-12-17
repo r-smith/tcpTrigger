@@ -71,6 +71,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Models\BatchedNotification.cs" />
+    <Compile Include="Models\CommandFrequency.cs" />
     <Compile Include="Models\EmailAuthMethod.cs" />
     <Compile Include="Models\EmailSendMethod.cs" />
     <Compile Include="Models\Notification.cs" />
