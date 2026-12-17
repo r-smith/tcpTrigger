@@ -24,12 +24,12 @@ namespace tcpTrigger
         private static readonly TimeSpan s_maxBackoff = TimeSpan.FromHours(2);
 
         // Each email or webhook notification sends at most this many connection messages an hour, however many
-        // sources there are. Name poison messages aren't counted or held back.
+        // sources there are. Name poison messages and grouped commands aren't counted or held back.
         private const int MaxMessagesPerHour = 10;
         private static readonly TimeSpan s_capWindow = TimeSpan.FromHours(1);
 
-        // The most sources an email or webhook notification collects detections for at once. Detections from more
-        // sources are left out of its messages and counted, so a flood of spoofed sources can't use up the service's memory.
+        // The most sources an email, webhook, or grouped command notification collects detections for at once. Detections
+        // from more sources are left out and counted, so a flood of spoofed sources can't use up the service's memory.
         private const int MaxBatchedSources = 1000;
 
         // Ensures only one thread at a time rotates or writes to the log file.
@@ -599,7 +599,7 @@ namespace tcpTrigger
             return sends.ToArray();
         }
 
-        // Logs how many detections were left out of the notification's messages, if any, and resets the count.
+        // Logs how many detections were left out of the notification, if any, and resets the count.
         private static void ReportSkipped(BatchedNotification notification)
         {
             if (notification.SkippedCount == 0)
@@ -609,8 +609,8 @@ namespace tcpTrigger
 
             string detections = notification.SkippedCount == 1 ? "1 detection was" : $"{notification.SkippedCount:N0} detections were";
             Logger.WriteWarning(
-                $"{detections} left out of a notification's messages because detections from {MaxBatchedSources:N0} "
-                + "sources were already waiting to be sent. They were still written to the event log."
+                $"{detections} left out of a notification because detections from {MaxBatchedSources:N0} sources "
+                + "were already waiting. They were still written to the event log."
                 + $"{Environment.NewLine}{Environment.NewLine}Notification: {notification.Name}",
                 Logger.EventCode.NotificationSourcesSkipped);
             notification.SkippedCount = 0;
