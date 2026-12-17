@@ -54,7 +54,7 @@ namespace tcpTrigger
                     case NotificationLogFile logFile:
                         WriteLog(packetHeader, logFile);
                         break;
-                    case NotificationCommand command:
+                    case NotificationCommand command when command.Frequency == CommandFrequency.EachDetection:
                         RunCommand(packetHeader, command);
                         break;
                     case NotificationSyslog syslog:
@@ -416,6 +416,25 @@ namespace tcpTrigger
             }
         }
 
+        // Runs the command once for a batch of detections from one source IP, with any variables in its arguments
+        // replaced.
+        private static void RunCommand(IPAddress sourceIp, DetectionSummary summary, NotificationCommand command)
+        {
+            try
+            {
+                Process.Start(
+                    command.Path,
+                    UserVariableExpansion.GetExpandedString(command.Arguments ?? string.Empty, sourceIp, summary));
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteError(
+                    $"tcpTrigger failed to run the command '{command.Path}' for detections from {sourceIp}."
+                    + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
+                    Logger.EventCode.CommandFailed);
+            }
+        }
+
         // Adds the detection to the notification's batch for its source IP and kind. SendDueBatches sends it later.
         private static void AddToBatch(PacketHeader packetHeader, BatchedNotification notification)
         {
@@ -464,8 +483,8 @@ namespace tcpTrigger
 
                     if (batch.Summary.Count > 0 && isWaitOver && isGapOver)
                     {
-                        // Name poison batches skip the hourly cap.
-                        if (pair.Key.IsNamePoison)
+                        // Name poison batches and commands skip the hourly cap.
+                        if (pair.Key.IsNamePoison || notification is NotificationCommand)
                         {
                             SendBatch(notification, pair.Key.SourceIP, batch);
                         }
@@ -549,7 +568,8 @@ namespace tcpTrigger
                     {
                         continue;
                     }
-                    if (pair.Key.IsNamePoison)
+                    // Name poison batches and commands skip the hourly cap.
+                    if (pair.Key.IsNamePoison || notification is NotificationCommand)
                     {
                         sends.Add(SendBatch(notification, pair.Key.SourceIP, pair.Value));
                     }
@@ -628,6 +648,8 @@ namespace tcpTrigger
                     return Task.Run(() => EmailNotifier.Send(email, sourceIp, summary));
                 case NotificationWebhook webhook:
                     return Task.Run(() => WebhookNotifier.Send(webhook, sourceIp, summary));
+                case NotificationCommand command:
+                    return Task.Run(() => RunCommand(sourceIp, summary, command));
                 default:
                     return Task.CompletedTask;
             }
