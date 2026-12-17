@@ -1,9 +1,9 @@
 ﻿namespace tcpTrigger.GUI.Models
 {
-    // How often a command notification runs: for each detection, or once per source IP, batched like an email.
+    // How often a command notification runs: for every detection, or grouped by source IP, batched like an email.
     public enum CommandFrequency
     {
-        EachDetection,
-        PerSource
+        EveryDetection,
+        GroupedBySource
     }
 }

@@ -17,7 +17,7 @@
         public string Arguments { get; set; }
         public CommandFrequency Frequency { get; set; }
 
-        // Only used when the command runs once per source IP.
+        // Only used when the command is grouped by source IP.
         public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }
     }

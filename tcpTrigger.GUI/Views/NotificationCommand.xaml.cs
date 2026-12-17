@@ -10,7 +10,7 @@ namespace tcpTrigger.GUI.Views
 {
     public partial class NotificationCommand : UserControl, INotificationHandler
     {
-        // Variables that can go in the arguments when the command runs for each detection.
+        // Variables that can go in the arguments when the command runs for every detection.
         private static readonly string[] s_variables =
         {
             "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_PORT}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}",
@@ -19,8 +19,8 @@ namespace tcpTrigger.GUI.Views
             "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}"
         };
 
-        // Variables that can go in the arguments when the command runs once per source IP.
-        private static readonly string[] s_perSourceVariables =
+        // Variables that can go in the arguments when the command is grouped by source IP.
+        private static readonly string[] s_groupedBySourceVariables =
         {
             "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}", "{DESTINATION_IP}",
             "{DESTINATION_MAC}", "{DESTINATION_SERVICES}", "{DETECTION_TYPE}", "{DETECTION_COUNT}",
@@ -39,9 +39,9 @@ namespace tcpTrigger.GUI.Views
             InitializeComponent();
             DataContext = notification;
             SetUpVariables();
-            if (notification.Frequency == CommandFrequency.PerSource)
+            if (notification.Frequency == CommandFrequency.GroupedBySource)
             {
-                RunPerSource.IsChecked = true;
+                RunGroupedBySource.IsChecked = true;
             }
         }
 
@@ -54,9 +54,9 @@ namespace tcpTrigger.GUI.Views
         // Shows the variables for how often the command runs.
         private void ShowVariables()
         {
-            if (RunPerSource.IsChecked == true)
+            if (RunGroupedBySource.IsChecked == true)
             {
-                VariableList.Variables = s_perSourceVariables;
+                VariableList.Variables = s_groupedBySourceVariables;
                 VariableList.Hint = "Click a variable to insert it. Each one is replaced with details of the source's detections.";
             }
             else
@@ -93,8 +93,8 @@ namespace tcpTrigger.GUI.Views
         public void UpdateNotificationData()
         {
             Models.NotificationCommand notification = (Models.NotificationCommand)DataContext;
-            notification.Frequency = RunPerSource.IsChecked == true ? CommandFrequency.PerSource : CommandFrequency.EachDetection;
-            if (notification.Frequency == CommandFrequency.PerSource)
+            notification.Frequency = RunGroupedBySource.IsChecked == true ? CommandFrequency.GroupedBySource : CommandFrequency.EveryDetection;
+            if (notification.Frequency == CommandFrequency.GroupedBySource)
             {
                 // ValidateInputs has already checked that these are valid numbers.
                 if (int.TryParse(RateLimitMinutes.Text, out int rateLimit))
@@ -139,9 +139,9 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid("Please enter a valid path name.", Path);
             }
 
-            // Once per source IP uses the email variables, without {DETECTION_LOG}.
-            bool isPerSource = RunPerSource.IsChecked == true;
-            string mistake = isPerSource
+            // Grouped by source IP uses the email variables, without {DETECTION_LOG}.
+            bool isGroupedBySource = RunGroupedBySource.IsChecked == true;
+            string mistake = isGroupedBySource
                 ? TemplateInput.FindSingleLineMistake(Arguments.Text, "arguments")
                 : TemplateInput.FindCommandMistake(Arguments.Text, "arguments");
             if (mistake != null)
@@ -149,7 +149,7 @@ namespace tcpTrigger.GUI.Views
                 return ValidationOutcome.Invalid(mistake, Arguments);
             }
 
-            if (isPerSource && !EmailInput.IsValidRateLimit(RateLimitMinutes.Text))
+            if (isGroupedBySource && !EmailInput.IsValidRateLimit(RateLimitMinutes.Text))
             {
                 return ValidationOutcome.Invalid(
                     $"Please enter how often the command can run, between {EmailInput.MinRateLimitMinutes} and {EmailInput.MaxRateLimitMinutes} minutes.{Environment.NewLine}{Environment.NewLine}"
@@ -157,7 +157,7 @@ namespace tcpTrigger.GUI.Views
                     RateLimitMinutes);
             }
 
-            if (isPerSource && !EmailInput.IsValidWaitSeconds(WaitSeconds.Text))
+            if (isGroupedBySource && !EmailInput.IsValidWaitSeconds(WaitSeconds.Text))
             {
                 return ValidationOutcome.Invalid(
                     $"Please enter how long to collect detections before running, between {EmailInput.MinWaitSeconds} and {EmailInput.MaxWaitSeconds} seconds.{Environment.NewLine}{Environment.NewLine}"

@@ -60,12 +60,12 @@
                     <TextBlock Text="Run"/>
                     <Border Grid.Column="1" Style="{StaticResource SegmentGroup}">
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="RunForEachDetection"
+                            <RadioButton x:Name="RunEveryDetection"
                                          Content="For each detection"
                                          IsChecked="True"
                                          Style="{StaticResource SegmentButton}"
                                          Checked="Run_Checked"/>
-                            <RadioButton x:Name="RunPerSource"
+                            <RadioButton x:Name="RunGroupedBySource"
                                          Content="Once per source IP"
                                          Style="{StaticResource SegmentButton}"
                                          Checked="Run_Checked"/>
@@ -156,9 +156,9 @@
                                              Margin="0,8,0,0"/>
                 </Grid>
 
-                <!-- Rate limit and wait time, when the command runs once per source IP -->
+                <!-- Rate limit and wait time, when the command is grouped by source IP -->
                 <StackPanel Margin="0,16,0,0"
-                            Visibility="{Binding IsChecked, ElementName=RunPerSource, Converter={StaticResource TrueToVisible}}">
+                            Visibility="{Binding IsChecked, ElementName=RunGroupedBySource, Converter={StaticResource TrueToVisible}}">
                     <!-- Rate limit -->
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Run at most once every"/>
@@ -186,10 +186,10 @@
 
                 <!-- Info callouts -->
                 <StackPanel Margin="0,20,0,0">
-                    <!-- How the wait time and rate limit work together, when the command runs once per source IP -->
+                    <!-- How the wait time and rate limit work together, when the command is grouped by source IP -->
                     <ContentControl Style="{StaticResource InfoBox}"
                                     Margin="0,0,0,8"
-                                    Visibility="{Binding IsChecked, ElementName=RunPerSource, Converter={StaticResource TrueToVisible}}"
+                                    Visibility="{Binding IsChecked, ElementName=RunGroupedBySource, Converter={StaticResource TrueToVisible}}"
                                     Content="Detections from the same source IP address are collected for the wait time, then the command runs once for all of them. Each source IP is rate limited separately: if it keeps setting off detections, the time between its runs doubles each time, up to 2 hours."/>
                     <!-- How the service runs this notification -->
                     <ContentControl Style="{StaticResource InfoBox}"

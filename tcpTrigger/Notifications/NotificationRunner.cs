@@ -54,7 +54,7 @@ namespace tcpTrigger
                     case NotificationLogFile logFile:
                         WriteLog(packetHeader, logFile);
                         break;
-                    case NotificationCommand command when command.Frequency == CommandFrequency.EachDetection:
+                    case NotificationCommand command when command.Frequency == CommandFrequency.EveryDetection:
                         RunCommand(packetHeader, command);
                         break;
                     case NotificationSyslog syslog:
