@@ -47,6 +47,7 @@
                 && header.ProtocolType == Protocol.Icmp
                 && (header.IcmpType == (int)IcmpTypeCode.Ping
                     || header.IcmpType == (int)IcmpTypeCode.Timestamp
+                    || header.IcmpType == (int)IcmpTypeCode.Information
                     || header.IcmpType == (int)IcmpTypeCode.Netmask);
         }
 

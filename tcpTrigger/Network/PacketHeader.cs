@@ -32,6 +32,7 @@ namespace tcpTrigger
     {
         Ping = 8,
         Timestamp = 13,
+        Information = 15,
         Netmask = 17
     }
 
