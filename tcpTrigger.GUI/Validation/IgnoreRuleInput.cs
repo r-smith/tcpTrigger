@@ -80,7 +80,7 @@ namespace tcpTrigger.GUI.Validation
         private static bool IsValidAddress(string ip)
         {
             // Addresses can be specified as a single IPv4 address (192.168.0.1),
-            // as a range (192.168.0.1-100), or as CIDR notation (192.168.0.0/24).
+            // as a range (192.168.0.1-192.168.1.50 or 192.168.0.1-100), or as CIDR notation (192.168.0.0/24).
             // IPv6 addresses can be a single address (fe80::1) or CIDR notation (fd00::/8), but not a range.
 
             // Only IPv6 addresses contain a colon.
@@ -89,7 +89,7 @@ namespace tcpTrigger.GUI.Validation
                 return IsValidIPv6(ip);
             }
 
-            // Check for an IP range (192.168.0.1-100).
+            // Check for an IP range (192.168.0.1-192.168.1.50 or 192.168.0.1-100).
             if (ip.Contains('-'))
             {
                 string[] rangeParts = ip.Split('-');
@@ -103,6 +103,13 @@ namespace tcpTrigger.GUI.Validation
                 if (!AreValidOctets(octets))
                 {
                     return false;
+                }
+
+                // A full end address must come after the start address.
+                if (rangeParts[1].Contains('.'))
+                {
+                    string[] endOctets = rangeParts[1].Split('.');
+                    return AreValidOctets(endOctets) && ToNumber(endOctets) > ToNumber(octets);
                 }
 
                 // The range value must be greater than the last octet and less than or equal to 255.
@@ -167,6 +174,17 @@ namespace tcpTrigger.GUI.Validation
             }
 
             return true;
+        }
+
+        // The IPv4 address as a number, for comparing a range's start and end. The octets must already be valid.
+        private static uint ToNumber(string[] octets)
+        {
+            uint number = 0;
+            foreach (string octet in octets)
+            {
+                number = (number << 8) | uint.Parse(octet);
+            }
+            return number;
         }
 
         private static bool IsValidService(string service)

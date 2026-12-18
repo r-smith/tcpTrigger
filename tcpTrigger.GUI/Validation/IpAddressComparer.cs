@@ -30,7 +30,8 @@ namespace tcpTrigger.GUI.Validation
             return x.Length.CompareTo(y.Length);
         }
 
-        // The octets of the first address in a range (192.168.0.1-100) or CIDR block (192.168.0.0/24).
+        // The octets of the first address in a range (192.168.0.1-192.168.1.50 or 192.168.0.1-100) or CIDR block
+        // (192.168.0.0/24).
         // Anything that isn't a number is 0.
         private static int[] ParseStartIPv4(string ip)
         {

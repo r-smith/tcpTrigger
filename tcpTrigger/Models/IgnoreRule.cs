@@ -21,7 +21,8 @@ namespace tcpTrigger
 
         public string Name { get; }
 
-        // Source IP addresses, such as 192.168.0.1, 192.168.0.1-100, 192.168.0.0/24, fe80::1, or fd00::/8.
+        // Source IP addresses, such as 192.168.0.1, 192.168.0.1-192.168.1.50, 192.168.0.1-100, 192.168.0.0/24,
+        // fe80::1, or fd00::/8.
         // Or just "any", which matches both IPv4 and IPv6.
         public List<string> Sources { get; }
 
@@ -306,22 +307,41 @@ namespace tcpTrigger
             return services;
         }
 
-        // Parses a single IPv4 address (192.168.0.1), a range (192.168.0.1-100),
+        // Parses a single IPv4 address (192.168.0.1), a range (192.168.0.1-192.168.1.50 or 192.168.0.1-100),
         // or CIDR notation (192.168.0.0/24). Returns null if the entry isn't valid.
         private static AddressRange ParseAddress(string entry)
         {
-            // A range: the number after '-' is the last octet of the range's end.
+            // A range: the end is a full address, or just the last octet of the end address.
             if (entry.Contains('-'))
             {
                 string[] rangeParts = entry.Split('-');
-                if (rangeParts.Length != 2
-                    || !TryParseIPv4(rangeParts[0], out uint start)
-                    || !byte.TryParse(rangeParts[1], out byte endOctet)
-                    || endOctet <= (start & 0xFF))
+                if (rangeParts.Length != 2 || !TryParseIPv4(rangeParts[0], out uint start))
                 {
                     return null;
                 }
-                return new AddressRange(start, (start & 0xFFFFFF00) | endOctet);
+
+                uint end;
+                if (rangeParts[1].Contains('.'))
+                {
+                    if (!TryParseIPv4(rangeParts[1], out end))
+                    {
+                        return null;
+                    }
+                }
+                else if (byte.TryParse(rangeParts[1], out byte endOctet))
+                {
+                    end = (start & 0xFFFFFF00) | endOctet;
+                }
+                else
+                {
+                    return null;
+                }
+
+                if (end <= start)
+                {
+                    return null;
+                }
+                return new AddressRange(start, end);
             }
 
             // A single address, or CIDR notation.

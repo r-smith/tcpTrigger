@@ -120,7 +120,8 @@ namespace tcpTrigger.GUI.Models
             }
         }
 
-        // Source IP addresses, such as 192.168.0.1, 192.168.0.1-100, 192.168.0.0/24, fe80::1, or fd00::/8.
+        // Source IP addresses, such as 192.168.0.1, 192.168.0.1-192.168.1.50, 192.168.0.1-100, 192.168.0.0/24,
+        // fe80::1, or fd00::/8.
         // Or just "any", which matches both IPv4 and IPv6.
         private List<string> _sources;
         public List<string> Sources

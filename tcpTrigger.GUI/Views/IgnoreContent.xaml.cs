@@ -378,7 +378,7 @@ namespace tcpTrigger.GUI.Views
         private static readonly string s_addressFormatHelp =
             "Enter one per line, or separate them with commas, as:" + Environment.NewLine
             + "- A single IP address, such as 192.168.0.1 or fe80::1" + Environment.NewLine
-            + "- An IPv4 range, such as 192.168.0.1-100" + Environment.NewLine
+            + "- An IPv4 range, such as 10.0.0.0-10.0.50.255 or 192.168.0.1-10" + Environment.NewLine
             + "- CIDR notation, such as 192.168.0.0/24 or fd00::/8";
 
         private static readonly string s_serviceFormatHelp =
