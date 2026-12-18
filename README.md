@@ -6,10 +6,20 @@
 tcpTrigger
 ==========
 
-tcpTrigger is a Windows service intended to notify you of incoming network connections. You specify what to monitor, and the actions to take when a connection is detected. Actions include: writing to a log, sending a notification email, and launching an external script or application.
+Detect intruders on your internal network. A lightweight Windows decoy that alerts you to probes, scans, and lateral movement.
 
-##### Settings
-![Settings](assets/settings.gif "Settings Manager")
+Install tcpTrigger on a Windows system that has no other purpose. Nothing legitimate should ever connect to it, so when something does, it stands out. tcpTrigger only listens: it opens no ports and answers nothing. It logs each connection attempt and alerts you.
+
+
+A new release is coming soon
+----------------------------
+The next version of tcpTrigger is in the works, with a redesigned app. Here's a preview.
+
+##### Main window
+![tcpTrigger main window](assets/main-window.png "Main window")
+
+##### Settings: Detect tab
+![tcpTrigger settings, Detect tab](assets/detect-tab.png "Settings: Detect tab")
 
 
 Download
@@ -19,18 +29,20 @@ Download
 
 ##### Notes
 * .NET 4.5 or greater is required.
-* My build environment is Microsoft Visual Studio Community 2022 and WiX Toolset v4.0.1.
 
 
-
-Features
+Building
 --------
-New release. Feature list, documentation, and deployment guide coming soon. The application includes built-in documentation.
+To build tcpTrigger from source, see [BUILDING.md](BUILDING.md).
 
 
+Version 1.3.5
+-------------
+These screenshots are from version 1.3.5, the current release. The upcoming release looks and works differently.
 
-Screenshots
---------------------
+##### Settings
+![Settings](assets/settings.gif "Settings Manager")
+
 ##### Name poison detection example (popup alert)
 ![tcpTrigger name poison detection](https://github.com/R-Smith/supporting-docs/raw/master/tcpTrigger/tcpTrigger.NamePoison.png?raw=true "tcpTrigger name poison detection")
 
