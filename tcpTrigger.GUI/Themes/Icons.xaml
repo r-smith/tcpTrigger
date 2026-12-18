@@ -3,40 +3,37 @@
     <!-- tcpTrigger logo -->
     <DrawingImage x:Key="icon.tcpTrigger">
         <DrawingImage.Drawing>
-            <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">
-                <GeometryDrawing Geometry="F1 M24,24z M0,0z M3.44,2A10,10,0,0,0,3.44,12 M20.56,2A10,10,0,0,1,20.56,12">
+            <DrawingGroup ClipGeometry="M0,0 V16 H16 V0 H0 Z">
+                <GeometryDrawing Geometry="F1 M16,16z M0,0z M2.03,1.5A7,7,0,0,0,2.03,8.5 M13.97,1.5A7,7,0,0,1,13.97,8.5">
                     <GeometryDrawing.Pen>
-                        <Pen Brush="#FF5A5A5A" Thickness="2" StartLineCap="Round" EndLineCap="Round" LineJoin="Miter" MiterLimit="1" />
+                        <Pen Brush="#FF5A5A5A" Thickness="1.5" StartLineCap="Round" EndLineCap="Round" LineJoin="Miter" MiterLimit="1" />
                     </GeometryDrawing.Pen>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="#FFFAF669" Geometry="F0 M24,24z M0,0z M5.58,7A6.42,6.42,0,1,0,18.42,7A6.42,6.42,0,1,0,5.58,7z M9.96,7A2.04,2.04,0,1,0,14.04,7A2.04,2.04,0,1,0,9.96,7z">
-                    <GeometryDrawing.Pen>
-                        <Pen Brush="#FF1F1F1F" Thickness="1.16" StartLineCap="Flat" EndLineCap="Flat" LineJoin="Miter" />
-                    </GeometryDrawing.Pen>
-                </GeometryDrawing>
+                <GeometryDrawing Brush="#FF1F1F1F" Geometry="F0 M16,16z M0,0z M3,5A5,5,0,1,0,13,5A5,5,0,1,0,3,5z M7,5A1,1,0,1,0,9,5A1,1,0,1,0,7,5z" />
+                <GeometryDrawing Brush="#FFFFD43B" Geometry="F0 M16,16z M0,0z M3.9,5A4.1,4.1,0,1,0,12.1,5A4.1,4.1,0,1,0,3.9,5z M6.1,5A1.9,1.9,0,1,0,9.9,5A1.9,1.9,0,1,0,6.1,5z" />
                 <DrawingGroup Opacity="1">
-                    <GeometryDrawing Brush="#FF59C0E6">
+                    <GeometryDrawing Brush="#FF61B8FF">
                         <GeometryDrawing.Pen>
                             <Pen Brush="#FF1F1F1F" Thickness="1" StartLineCap="Flat" EndLineCap="Flat" LineJoin="Miter" />
                         </GeometryDrawing.Pen>
                         <GeometryDrawing.Geometry>
-                            <RectangleGeometry RadiusX="0" RadiusY="0" Rect="0.5,16.5,8,6" />
+                            <RectangleGeometry RadiusX="0" RadiusY="0" Rect="0.5,11.5,5,4" />
                         </GeometryDrawing.Geometry>
                     </GeometryDrawing>
-                    <GeometryDrawing Brush="#FF59C0E6">
+                    <GeometryDrawing Brush="#FFFF6B5E">
                         <GeometryDrawing.Pen>
                             <Pen Brush="#FF1F1F1F" Thickness="1" StartLineCap="Flat" EndLineCap="Flat" LineJoin="Miter" />
                         </GeometryDrawing.Pen>
                         <GeometryDrawing.Geometry>
-                            <RectangleGeometry RadiusX="0" RadiusY="0" Rect="15.5,16.5,8,6" />
+                            <RectangleGeometry RadiusX="0" RadiusY="0" Rect="5.5,11.5,5,4" />
                         </GeometryDrawing.Geometry>
                     </GeometryDrawing>
-                    <GeometryDrawing Brush="#FFF06D6E">
+                    <GeometryDrawing Brush="#FF61B8FF">
                         <GeometryDrawing.Pen>
                             <Pen Brush="#FF1F1F1F" Thickness="1" StartLineCap="Flat" EndLineCap="Flat" LineJoin="Miter" />
                         </GeometryDrawing.Pen>
                         <GeometryDrawing.Geometry>
-                            <RectangleGeometry RadiusX="0" RadiusY="0" Rect="8.5,15.5,7,8" />
+                            <RectangleGeometry RadiusX="0" RadiusY="0" Rect="10.5,11.5,5,4" />
                         </GeometryDrawing.Geometry>
                     </GeometryDrawing>
                 </DrawingGroup>
