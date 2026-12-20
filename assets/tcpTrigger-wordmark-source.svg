@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="360"
+   height="90"
+   viewBox="0 0 360 90.000001"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   sodipodi:docname="tcpTrigger-wordmark-source.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#181818"
+     bordercolor="#999999"
+     borderopacity="1"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     showguides="true"
+     inkscape:zoom="2"
+     inkscape:cx="172.75"
+     inkscape:cy="73.25"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1">
+    <sodipodi:guide
+       position="69.800782,24.15625"
+       orientation="0,1"
+       id="guide1"
+       inkscape:locked="false"
+       inkscape:label=""
+       inkscape:color="rgb(0,134,229)" />
+    <sodipodi:guide
+       position="67.914063,58.535157"
+       orientation="0,-1"
+       id="guide2"
+       inkscape:locked="false" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:600;font-stretch:normal;font-size:63.9999px;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code Semi-Bold';writing-mode:lr-tb;direction:ltr;fill:#c8c8c8;stroke-width:1.99937"
+       x="9.5684586"
+       y="65.216362"
+       id="text10"><tspan
+         sodipodi:role="line"
+         id="tspan10"
+         style="font-style:normal;font-variant:normal;font-weight:600;font-stretch:normal;font-family:'Cascadia Code';-inkscape-font-specification:'Cascadia Code Semi-Bold';fill:#c8c8c8;fill-opacity:1;stroke-width:1.99937"
+         x="9.5684586"
+         y="65.216362">tcp</tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:600;font-stretch:normal;font-size:68.2667px;font-family:Outfit;-inkscape-font-specification:'Outfit Semi-Bold';writing-mode:lr-tb;direction:ltr;fill:#eeeeee;stroke-width:1.99937"
+       x="115.01141"
+       y="65.164452"
+       id="text11"><tspan
+         sodipodi:role="line"
+         id="tspan11"
+         style="font-style:normal;font-variant:normal;font-weight:600;font-stretch:normal;font-size:68.2667px;font-family:Outfit;-inkscape-font-specification:'Outfit Semi-Bold';stroke-width:1.99937"
+         x="115.01141"
+         y="65.164452">Trigger</tspan></text>
+  </g>
+</svg>
