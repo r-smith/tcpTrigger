@@ -13,8 +13,8 @@ namespace tcpTrigger
         // Detections are queued here for their notifications to run.
         private readonly DetectionQueue _detectionQueue;
 
-        // Gets packets that may be answers to a name poison lookup. Null when name poison detection is off.
-        private readonly NamePoisonDetector _namePoisonDetector;
+        // Gets packets that may be answers to a name poisoning lookup. Null when name poisoning detection is off.
+        private readonly NamePoisoningDetector _namePoisoningDetector;
 
         // The network interface this listener captures packets on.
         public TcpTriggerInterface Interface { get; }
@@ -23,11 +23,11 @@ namespace tcpTrigger
         private volatile bool _hasFailed;
         public bool HasFailed => _hasFailed;
 
-        public PacketListener(TcpTriggerInterface ipInterface, DetectionQueue detectionQueue, NamePoisonDetector namePoisonDetector)
+        public PacketListener(TcpTriggerInterface ipInterface, DetectionQueue detectionQueue, NamePoisoningDetector namePoisoningDetector)
         {
             Interface = ipInterface;
             _detectionQueue = detectionQueue;
-            _namePoisonDetector = namePoisonDetector;
+            _namePoisoningDetector = namePoisoningDetector;
         }
 
         // Starts capturing packets on the interface. Throws a SocketException if the listener can't start.
@@ -218,18 +218,18 @@ namespace tcpTrigger
         {
             PacketHeader packetHeader = new PacketHeader(buffer, length);
 
-            // Pass possible name poison answers to the running lookup: UDP from the NetBIOS or mDNS port, from another
+            // Pass possible name poisoning answers to the running lookup: UDP from the NetBIOS or mDNS port, from another
             // computer. This comes before the destination check, since an mDNS answer can be sent to the multicast
             // address. An answer isn't checked against the detection rules, so it isn't also detected as UDP.
-            if (_namePoisonDetector != null
-                && _namePoisonDetector.IsLookupRunning
+            if (_namePoisoningDetector != null
+                && _namePoisoningDetector.IsLookupRunning
                 && packetHeader.ProtocolType == Protocol.Udp
-                && (packetHeader.SourcePort == NamePoisonLookup.NetbiosPort || packetHeader.SourcePort == NamePoisonLookup.MdnsPort)
+                && (packetHeader.SourcePort == NamePoisoningLookup.NetbiosPort || packetHeader.SourcePort == NamePoisoningLookup.MdnsPort)
                 && !Interface.HasIPv4Address(packetHeader.SourceAddress))
             {
                 int dataOffset = (buffer[0] & 0x0F) * 4 + 8;
                 IPAddress source = IPv4Address.ToIPAddress(packetHeader.SourceAddress);
-                if (_namePoisonDetector.CheckPacket(packetHeader.SourcePort, buffer, dataOffset, length - dataOffset, source,
+                if (_namePoisoningDetector.CheckPacket(packetHeader.SourcePort, buffer, dataOffset, length - dataOffset, source,
                     packetHeader.Ttl, Interface))
                 {
                     return;
@@ -294,17 +294,17 @@ namespace tcpTrigger
             IPAddress sourceIP = source.Address;
             sourceIP.ScopeId = 0;
 
-            // Pass possible name poison answers to the running lookup: UDP from the mDNS port, from another computer.
+            // Pass possible name poisoning answers to the running lookup: UDP from the mDNS port, from another computer.
             // NetBIOS is IPv4 only, and LLMNR answers go to the lookup's own sockets. This comes before the
             // destination check, since an mDNS answer can be sent to the multicast address. An answer isn't checked
             // against the detection rules.
-            if (_namePoisonDetector != null
-                && _namePoisonDetector.IsLookupRunning
+            if (_namePoisoningDetector != null
+                && _namePoisoningDetector.IsLookupRunning
                 && length >= 8
-                && ((buffer[0] << 8) | buffer[1]) == NamePoisonLookup.MdnsPort
+                && ((buffer[0] << 8) | buffer[1]) == NamePoisoningLookup.MdnsPort
                 && !Interface.IPv6Addresses.Contains(sourceIP)
                 && IPv6Checksum.IsValidUdp(buffer, length, sourceIP.GetAddressBytes(), destination.GetAddressBytes())
-                && _namePoisonDetector.CheckPacket(NamePoisonLookup.MdnsPort, buffer, 8, length - 8, sourceIP, null, Interface))
+                && _namePoisoningDetector.CheckPacket(NamePoisoningLookup.MdnsPort, buffer, 8, length - 8, sourceIP, null, Interface))
             {
                 return;
             }

@@ -17,23 +17,23 @@ namespace tcpTrigger
         public static bool IsDetectUdpEnabled { get; internal set; }
         public static bool IsDetectIcmpEnabled { get; internal set; }
 
-        // Applies TCP, ICMP and name poison detection to IPv6 too. UDP detection is IPv4 only. Enabled if missing from the config.
+        // Applies TCP, ICMP and name poisoning detection to IPv6 too. UDP detection is IPv4 only. Enabled if missing from the config.
         public static bool IsDetectIPv6Enabled { get; internal set; }
 
         // Name poisoning: looks up a name that doesn't exist, and detects anything that answers.
         // The wait before each lookup is a random time between the min and max interval.
-        public static bool IsDetectNamePoisonEnabled { get; internal set; }
-        public static string NamePoisonLookupName { get; internal set; }
-        public static int NamePoisonMinIntervalMinutes { get; internal set; }
-        public static int NamePoisonMaxIntervalMinutes { get; internal set; }
+        public static bool IsDetectNamePoisoningEnabled { get; internal set; }
+        public static string NamePoisoningLookupName { get; internal set; }
+        public static int NamePoisoningMinIntervalMinutes { get; internal set; }
+        public static int NamePoisoningMaxIntervalMinutes { get; internal set; }
 
         // Used when the config has no interval.
-        internal const int DefaultNamePoisonMinIntervalMinutes = 5;
-        internal const int DefaultNamePoisonMaxIntervalMinutes = 25;
+        internal const int DefaultNamePoisoningMinIntervalMinutes = 5;
+        internal const int DefaultNamePoisoningMaxIntervalMinutes = 25;
 
         // The interval limits, the same as the GUI's. An interval outside them is moved inside them.
-        internal const int MinNamePoisonIntervalMinutes = 1;
-        internal const int MaxNamePoisonIntervalMinutes = 1440;
+        internal const int MinNamePoisoningIntervalMinutes = 1;
+        internal const int MaxNamePoisoningIntervalMinutes = 1440;
 
         // Legacy <monitoredPorts>, version 1.3.5 and earlier.
         public static HashSet<ushort> TcpPortsToMonitor { get; internal set; }
@@ -99,7 +99,7 @@ namespace tcpTrigger
                 sb.AppendLine($"Including UDP port(s): {UdpPortsToInclude}");
                 sb.AppendLine($"Excluding UDP port(s): {UdpPortsToExclude}");
             }
-            if (IsDetectTcpEnabled || IsDetectIcmpEnabled || IsDetectNamePoisonEnabled)
+            if (IsDetectTcpEnabled || IsDetectIcmpEnabled || IsDetectNamePoisoningEnabled)
             {
                 // Lists the enabled detections that also run over IPv6. UDP detection is IPv4 only.
                 List<string> ipv6Detections = new List<string>();
@@ -111,7 +111,7 @@ namespace tcpTrigger
                 {
                     ipv6Detections.Add("ICMP");
                 }
-                if (IsDetectNamePoisonEnabled)
+                if (IsDetectNamePoisoningEnabled)
                 {
                     ipv6Detections.Add("name poisoning");
                 }
@@ -120,11 +120,11 @@ namespace tcpTrigger
                     : string.Join(", ", ipv6Detections.GetRange(0, ipv6Detections.Count - 1)) + " and " + ipv6Detections[ipv6Detections.Count - 1];
                 sb.AppendLine("Detect over IPv6: " + (IsDetectIPv6Enabled ? $"Enabled ({detections})" : "Disabled"));
             }
-            sb.AppendLine("Detect name poisoning: " + (IsDetectNamePoisonEnabled ? "Enabled" : "Disabled"));
-            if (IsDetectNamePoisonEnabled)
+            sb.AppendLine("Detect name poisoning: " + (IsDetectNamePoisoningEnabled ? "Enabled" : "Disabled"));
+            if (IsDetectNamePoisoningEnabled)
             {
-                sb.AppendLine($"Lookup name: {NamePoisonLookupName}");
-                sb.AppendLine($"Lookup interval: every {NamePoisonMinIntervalMinutes} to {NamePoisonMaxIntervalMinutes} minutes, at random");
+                sb.AppendLine($"Lookup name: {NamePoisoningLookupName}");
+                sb.AppendLine($"Lookup interval: every {NamePoisoningMinIntervalMinutes} to {NamePoisoningMaxIntervalMinutes} minutes, at random");
             }
 
             // Append notifications.

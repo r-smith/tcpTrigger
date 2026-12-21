@@ -67,7 +67,7 @@
         }
 
         // Returns the first ignore rule the detection matches, or null if it matches none. Checked after a packet
-        // matches a detection type, and for each name poison detection.
+        // matches a detection type, and for each name poisoning detection.
         public static IgnoreRule FindIgnoreRule(PacketHeader header)
         {
             foreach (IgnoreRule rule in Settings.IgnoreRules)

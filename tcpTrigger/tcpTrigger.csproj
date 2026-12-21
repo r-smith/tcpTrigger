@@ -86,10 +86,10 @@
     <Compile Include="Models\WebhookSendMethod.cs" />
     <Compile Include="Network\IPv4Address.cs" />
     <Compile Include="Network\IPv6Checksum.cs" />
-    <Compile Include="Network\NamePoisonAnswer.cs" />
-    <Compile Include="Network\NamePoisonDetector.cs" />
-    <Compile Include="Network\NamePoisonLookup.cs" />
-    <Compile Include="Network\NamePoisonQuery.cs" />
+    <Compile Include="Network\NamePoisoningAnswer.cs" />
+    <Compile Include="Network\NamePoisoningDetector.cs" />
+    <Compile Include="Network\NamePoisoningLookup.cs" />
+    <Compile Include="Network\NamePoisoningQuery.cs" />
     <Compile Include="Network\RawUdpPacket.cs" />
     <Compile Include="Notifications\DetectionQueue.cs" />
     <Compile Include="Notifications\DetectionSummary.cs" />

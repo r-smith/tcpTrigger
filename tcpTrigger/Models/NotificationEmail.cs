@@ -39,8 +39,8 @@ namespace tcpTrigger
         public string Subject { get; set; }
         public string Body { get; set; }
 
-        // Used for name poison detections, which are sent in their own emails.
-        public string NamePoisonSubject { get; set; }
-        public string NamePoisonBody { get; set; }
+        // Used for name poisoning detections, which are sent in their own emails.
+        public string NamePoisoningSubject { get; set; }
+        public string NamePoisoningBody { get; set; }
     }
 }

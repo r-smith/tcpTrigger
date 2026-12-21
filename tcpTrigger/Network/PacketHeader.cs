@@ -23,7 +23,7 @@ namespace tcpTrigger
         IcmpRequest,
         TcpConnect,
         UdpCommunication,
-        NamePoison,
+        NamePoisoning,
         None
     }
 
@@ -63,17 +63,17 @@ namespace tcpTrigger
         // The time the packet was captured. Set only when the packet is queued as a detection.
         public DateTime Timestamp { get; set; }
 
-        // For a name poison detection: the name that was looked up, and every answer to the lookup.
-        public string NamePoisonLookupName { get; set; }
-        public List<NamePoisonAnswer> NamePoisonAnswers { get; set; }
+        // For a name poisoning detection: the name that was looked up, and every answer to the lookup.
+        public string NamePoisoningLookupName { get; set; }
+        public List<NamePoisoningAnswer> NamePoisoningAnswers { get; set; }
 
-        // For a name poison detection: the TTL of an answer from SourceIP, or null if none of its answers has one.
-        public byte? NamePoisonSourceTtl =>
-            NamePoisonAnswers?.Find(answer => answer.Source.Equals(SourceIP) && answer.Ttl.HasValue)?.Ttl;
+        // For a name poisoning detection: the TTL of an answer from SourceIP, or null if none of its answers has one.
+        public byte? NamePoisoningSourceTtl =>
+            NamePoisoningAnswers?.Find(answer => answer.Source.Equals(SourceIP) && answer.Ttl.HasValue)?.Ttl;
 
-        // For a name poison detection: the protocols that answered, each listed once. Ordered as: NetBIOS, LLMNR, mDNS.
-        public List<string> NamePoisonProtocolNames =>
-            NamePoisonAnswers?.OrderBy(answer => answer.Protocol).Select(answer => answer.ProtocolName).Distinct().ToList();
+        // For a name poisoning detection: the protocols that answered, each listed once. Ordered as: NetBIOS, LLMNR, mDNS.
+        public List<string> NamePoisoningProtocolNames =>
+            NamePoisoningAnswers?.OrderBy(answer => answer.Protocol).Select(answer => answer.ProtocolName).Distinct().ToList();
 
         // The names of the TCP flags that are set, such as "SYN,ECE".
         public string TcpFlagNames
@@ -159,18 +159,18 @@ namespace tcpTrigger
             ReadTransportFields(buffer, headerLength);
         }
 
-        // Creates a name poison detection from one network adapter's answers to a lookup, in the order they arrived.
+        // Creates a name poisoning detection from one network adapter's answers to a lookup, in the order they arrived.
         // Its time is when the first answer arrived. Its source IP is the first IPv4 address that answered, or the
         // first IPv6 address if only IPv6 answered. Its destination is where that source's first answer arrived.
-        public PacketHeader(string lookupName, List<NamePoisonAnswer> answers)
+        public PacketHeader(string lookupName, List<NamePoisoningAnswer> answers)
         {
-            NamePoisonAnswer sourceAnswer = answers.Find(answer => answer.Source.AddressFamily == AddressFamily.InterNetwork)
+            NamePoisoningAnswer sourceAnswer = answers.Find(answer => answer.Source.AddressFamily == AddressFamily.InterNetwork)
                 ?? answers[0];
 
-            MatchType = PacketMatch.NamePoison;
+            MatchType = PacketMatch.NamePoisoning;
             ProtocolType = Protocol.Udp;
-            NamePoisonLookupName = lookupName;
-            NamePoisonAnswers = answers;
+            NamePoisoningLookupName = lookupName;
+            NamePoisoningAnswers = answers;
             Timestamp = answers[0].Time;
             SourceIP = sourceAnswer.Source;
             DestinationIP = sourceAnswer.Destination;

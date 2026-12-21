@@ -41,8 +41,8 @@ namespace tcpTrigger
         // Reminds about Microsoft 365 client secrets that are about to expire.
         private CredentialReminder _credentialReminder;
 
-        // Runs name poison lookups. Null when name poison detection is off.
-        private NamePoisonDetector _namePoisonDetector;
+        // Runs name poisoning lookups. Null when name poisoning detection is off.
+        private NamePoisoningDetector _namePoisoningDetector;
 
         // Held while starting monitoring, stopping monitoring, or checking for network changes
         // so they never run at the same time.
@@ -466,7 +466,7 @@ namespace tcpTrigger
             }
         }
 
-        // Starts the detection queue thread, the client secret reminder, name poison detection, the network listeners,
+        // Starts the detection queue thread, the client secret reminder, name poisoning detection, the network listeners,
         // and the network change detection.
         private void StartMonitoring()
         {
@@ -482,11 +482,11 @@ namespace tcpTrigger
                 _credentialReminder = new CredentialReminder(Settings.Notifications);
                 _credentialReminder.Start();
 
-                // Start name poison detection. It gets the interfaces to send lookups on when the listeners start.
-                if (Settings.IsDetectNamePoisonEnabled)
+                // Start name poisoning detection. It gets the interfaces to send lookups on when the listeners start.
+                if (Settings.IsDetectNamePoisoningEnabled)
                 {
-                    _namePoisonDetector = new NamePoisonDetector(_detectionQueue);
-                    _namePoisonDetector.Start();
+                    _namePoisoningDetector = new NamePoisoningDetector(_detectionQueue);
+                    _namePoisoningDetector.Start();
                 }
 
                 // Start the listeners now, then check every minute for network changes
@@ -502,7 +502,7 @@ namespace tcpTrigger
             }
         }
 
-        // Stops the network change detection, name poison detection, the network listeners, the client secret reminder,
+        // Stops the network change detection, name poisoning detection, the network listeners, the client secret reminder,
         // and the detection queue thread.
         private void StopMonitoring()
         {
@@ -520,8 +520,8 @@ namespace tcpTrigger
                 _networkCheckTimer.Stop();
                 _networkCheckTimer.Dispose();
 
-                _namePoisonDetector?.Stop();
-                _namePoisonDetector = null;
+                _namePoisoningDetector?.Stop();
+                _namePoisoningDetector = null;
 
                 // Stop all existing listeners.
                 foreach (PacketListener listener in _listeners)
@@ -677,8 +677,8 @@ namespace tcpTrigger
             }
             _listeners = listeners;
 
-            // Name poison lookups are sent on the interfaces with a running listener.
-            _namePoisonDetector?.SetInterfaces(_listeners.ConvertAll(listener => listener.Interface));
+            // Name poisoning lookups are sent on the interfaces with a running listener.
+            _namePoisoningDetector?.SetInterfaces(_listeners.ConvertAll(listener => listener.Interface));
 
             // Listeners have started. Network monitoring is now active.
             // Record which adapters are being monitored to event log.
@@ -702,7 +702,7 @@ namespace tcpTrigger
         // Starts a listener on the interface. Returns null and logs an error if it can't start.
         private PacketListener TryStartListener(TcpTriggerInterface ipInterface)
         {
-            PacketListener listener = new PacketListener(ipInterface, _detectionQueue, _namePoisonDetector);
+            PacketListener listener = new PacketListener(ipInterface, _detectionQueue, _namePoisoningDetector);
             try
             {
                 listener.Start();

@@ -43,9 +43,9 @@ namespace tcpTrigger
         public string Body { get; set; }
         public List<KeyValuePair<string, string>> Headers { get; set; } = new List<KeyValuePair<string, string>>();
 
-        // Used for name poison detections, which are sent in their own messages.
-        public string NamePoisonTitle { get; set; }
-        public string NamePoisonMessage { get; set; }
-        public string NamePoisonBody { get; set; }
+        // Used for name poisoning detections, which are sent in their own messages.
+        public string NamePoisoningTitle { get; set; }
+        public string NamePoisoningMessage { get; set; }
+        public string NamePoisoningBody { get; set; }
     }
 }

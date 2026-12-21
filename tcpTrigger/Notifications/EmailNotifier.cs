@@ -16,11 +16,11 @@ namespace tcpTrigger
                 ? "Microsoft 365"
                 : $"{email.SmtpServer}:{email.Port}";
 
-            // Pick the subject and body. Name poison has its own, if they're set.
-            bool useNamePoison = summary.Detections[0].MatchType == PacketMatch.NamePoison
-                && !(string.IsNullOrEmpty(email.NamePoisonSubject) && string.IsNullOrEmpty(email.NamePoisonBody));
-            string subject = useNamePoison ? email.NamePoisonSubject : email.Subject;
-            string body = useNamePoison ? email.NamePoisonBody : email.Body;
+            // Pick the subject and body. Name poisoning has its own, if they're set.
+            bool useNamePoisoning = summary.Detections[0].MatchType == PacketMatch.NamePoisoning
+                && !(string.IsNullOrEmpty(email.NamePoisoningSubject) && string.IsNullOrEmpty(email.NamePoisoningBody));
+            string subject = useNamePoisoning ? email.NamePoisoningSubject : email.Subject;
+            string body = useNamePoisoning ? email.NamePoisoningBody : email.Body;
 
             try
             {

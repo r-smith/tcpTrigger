@@ -31,7 +31,7 @@ namespace tcpTrigger
         public HashSet<ushort> UdpPorts { get; } = new HashSet<ushort>();
         public bool HasIcmp { get; private set; }
 
-        // The answered addresses already listed. A name poison detection can have many answers, so they're
+        // The answered addresses already listed. A name poisoning detection can have many answers, so they're
         // looked up here rather than searched for in the list.
         private readonly HashSet<IPAddress> _answeredAddressSet = new HashSet<IPAddress>();
 
@@ -60,9 +60,9 @@ namespace tcpTrigger
                 case PacketMatch.IcmpRequest:
                     HasIcmp = true;
                     break;
-                case PacketMatch.NamePoison:
-                    AddDistinct(LookupNames, detection.NamePoisonLookupName);
-                    foreach (IPAddress address in detection.NamePoisonAnswers.SelectMany(answer => answer.Addresses))
+                case PacketMatch.NamePoisoning:
+                    AddDistinct(LookupNames, detection.NamePoisoningLookupName);
+                    foreach (IPAddress address in detection.NamePoisoningAnswers.SelectMany(answer => answer.Addresses))
                     {
                         AddAnsweredAddress(address);
                     }

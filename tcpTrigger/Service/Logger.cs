@@ -13,7 +13,7 @@ namespace tcpTrigger
         // Other IDs have four digits: the middle two give the topic, and the last numbers the event within it. A topic
         // uses the same middle digits at every severity, so webhook events are 1050, 3050, and 4050.
         // Topics: 00 service, 01 settings, 02 network, 03 log file, 04 email, 05 webhook, 06 syslog, 07 command,
-        // 08 name poison, and 09 any notification.
+        // 08 name poisoning, and 09 any notification.
         // Each must match an event in EventLog\tcpTrigger.man.
         public enum EventCode
         {
@@ -32,12 +32,12 @@ namespace tcpTrigger
             DetectedIcmp = 200,
             DetectedTcp = 201,
             DetectedUdp = 202,
-            DetectedNamePoison = 203,
+            DetectedNamePoisoning = 203,
 
             IgnoredIcmp = 210,
             IgnoredTcp = 211,
             IgnoredUdp = 212,
-            IgnoredNamePoison = 213,
+            IgnoredNamePoisoning = 213,
 
             IgnoreRuleInvalid = 3010,
             LogPathInaccessible = 3030,
@@ -72,7 +72,7 @@ namespace tcpTrigger
             WebhookSendFailed = 4050,
             SyslogSendFailed = 4060,
             CommandFailed = 4070,
-            NamePoisonLookupFailed = 4080,
+            NamePoisoningLookupFailed = 4080,
             NotificationFailed = 4090,
         }
 
@@ -191,12 +191,12 @@ namespace tcpTrigger
                 EventCode.DetectedUdp, ignoreRule, sourceIp, sourcePort, destinationIp, destinationPort, ttl);
         }
 
-        public static void WriteNamePoisonDetection(
+        public static void WriteNamePoisoningDetection(
             string protocol, string sourceIp, string destinationIp, string lookupName, string answeredWith,
             string allSourceIps, string ttl, string ignoreRule = null)
         {
             WriteDetection(
-                EventCode.DetectedNamePoison, ignoreRule, protocol, sourceIp, destinationIp, lookupName, answeredWith,
+                EventCode.DetectedNamePoisoning, ignoreRule, protocol, sourceIp, destinationIp, lookupName, answeredWith,
                 allSourceIps, ttl);
         }
 

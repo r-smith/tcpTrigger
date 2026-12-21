@@ -12,21 +12,21 @@ namespace tcpTrigger
         // ISO 8601 with UTC offset, such as 2026-11-05T09:54:42.516-08:00.
         private const string TimeFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz";
 
-        // Returns the detection's log lines. A name poison detection has one line for each answer.
+        // Returns the detection's log lines. A name poisoning detection has one line for each answer.
         // Any other detection has one line.
         public static List<string> BuildLines(PacketHeader packetHeader)
         {
-            if (packetHeader.MatchType != PacketMatch.NamePoison)
+            if (packetHeader.MatchType != PacketMatch.NamePoisoning)
             {
                 return new List<string> { Build(packetHeader) };
             }
 
             List<string> lines = new List<string>();
-            foreach (NamePoisonAnswer answer in packetHeader.NamePoisonAnswers)
+            foreach (NamePoisoningAnswer answer in packetHeader.NamePoisoningAnswers)
             {
                 foreach (IPAddress address in answer.Addresses)
                 {
-                    lines.Add(BuildNamePoison(packetHeader.NamePoisonLookupName, answer, address));
+                    lines.Add(BuildNamePoisoning(packetHeader.NamePoisoningLookupName, answer, address));
                 }
             }
             return lines;
@@ -76,14 +76,14 @@ namespace tcpTrigger
             return json.ToString();
         }
 
-        // Returns one address from an answer to a name poison lookup as a single-line JSON object,
+        // Returns one address from an answer to a name poisoning lookup as a single-line JSON object,
         // with no trailing line ending.
-        private static string BuildNamePoison(string lookupName, NamePoisonAnswer answer, IPAddress address)
+        private static string BuildNamePoisoning(string lookupName, NamePoisoningAnswer answer, IPAddress address)
         {
             StringBuilder json = new StringBuilder("{");
             AppendField(json, "time", answer.Time.ToString(TimeFormat, CultureInfo.InvariantCulture));
             AppendField(json, "sensor_name", Environment.MachineName);
-            AppendField(json, "event_type", "name_poison");
+            AppendField(json, "event_type", "name_poisoning");
             AppendField(json, "protocol", answer.ProtocolName.ToLowerInvariant());
             AppendField(json, "source_ip", answer.Source.ToString());
             AppendField(json, "destination_ip", answer.Destination.ToString());

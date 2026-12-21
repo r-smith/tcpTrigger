@@ -34,7 +34,7 @@ namespace tcpTrigger
 
         // The {DETECTION_TYPE} values.
         private const string ConnectionDetectionType = "Connection";
-        private const string NamePoisonDetectionType = "Name poison";
+        private const string NamePoisoningDetectionType = "Name poisoning";
 
         // More services than this are given as a count for each protocol, such as "1,000 TCP ports".
         private const int MaxListedServices = 15;
@@ -87,7 +87,7 @@ namespace tcpTrigger
         // Returns a variable's value for a command, or null if it isn't a command variable.
         private static string GetCommandValue(string name, PacketHeader header, Lazy<string> sourceHostname, Lazy<string> destinationHostname)
         {
-            bool isNamePoison = header.MatchType == PacketMatch.NamePoison;
+            bool isNamePoisoning = header.MatchType == PacketMatch.NamePoisoning;
             switch (name)
             {
                 case SensorName:
@@ -95,7 +95,7 @@ namespace tcpTrigger
                 case SourceIp:
                     return header.SourceIP?.ToString() ?? string.Empty;
                 case SourcePort:
-                    return isNamePoison ? string.Empty : header.SourcePort.ToString();
+                    return isNamePoisoning ? string.Empty : header.SourcePort.ToString();
                 case SourceHostname:
                     return sourceHostname.Value;
                 case SourceOsGuess:
@@ -103,7 +103,7 @@ namespace tcpTrigger
                 case DestinationIp:
                     return header.DestinationIP?.ToString() ?? string.Empty;
                 case DestinationPort:
-                    return isNamePoison ? string.Empty : header.DestinationPort.ToString();
+                    return isNamePoisoning ? string.Empty : header.DestinationPort.ToString();
                 case DestinationHostname:
                     return destinationHostname.Value;
                 case DestinationMac:
@@ -113,7 +113,7 @@ namespace tcpTrigger
                 case DetectionType:
                     return GetDetectionType(header);
                 case Protocol:
-                    return isNamePoison ? string.Join(",", header.NamePoisonProtocolNames) : header.MatchTypeName ?? string.Empty;
+                    return isNamePoisoning ? string.Join(",", header.NamePoisoningProtocolNames) : header.MatchTypeName ?? string.Empty;
                 case TcpFlags:
                     return header.TcpFlagNames ?? string.Empty;
                 case IcmpType:
@@ -121,7 +121,7 @@ namespace tcpTrigger
                 case Ttl:
                     return GetTtl(header)?.ToString() ?? string.Empty;
                 case LookupName:
-                    return header.NamePoisonLookupName ?? string.Empty;
+                    return header.NamePoisoningLookupName ?? string.Empty;
                 case AnsweredAddress:
                     return string.Join(",", GetAnsweredAddresses(new List<PacketHeader> { header }));
                 default:
@@ -220,9 +220,9 @@ namespace tcpTrigger
                 case PacketMatch.IcmpRequest:
                     logText = $"Sent an ICMP {packetHeader.IcmpTypeName} request to {packetHeader.DestinationIP}";
                     break;
-                case PacketMatch.NamePoison:
-                    logText = $"Answered a lookup for {packetHeader.NamePoisonLookupName} over "
-                        + $"{JoinWithAnd(packetHeader.NamePoisonProtocolNames)}, on {packetHeader.DestinationIP}";
+                case PacketMatch.NamePoisoning:
+                    logText = $"Answered a lookup for {packetHeader.NamePoisoningLookupName} over "
+                        + $"{JoinWithAnd(packetHeader.NamePoisoningProtocolNames)}, on {packetHeader.DestinationIP}";
                     break;
                 default:
                     logText = string.Empty;
@@ -285,12 +285,12 @@ namespace tcpTrigger
             return string.Join(", ", items.Take(items.Count - 1)) + " and " + items[items.Count - 1];
         }
 
-        // The addresses the name poison detections' answers gave, each listed once. Empty for other detections.
+        // The addresses the name poisoning detections' answers gave, each listed once. Empty for other detections.
         private static IEnumerable<IPAddress> GetAnsweredAddresses(List<PacketHeader> detections)
         {
             return detections
-                .Where(d => d.NamePoisonAnswers != null)
-                .SelectMany(d => d.NamePoisonAnswers)
+                .Where(d => d.NamePoisoningAnswers != null)
+                .SelectMany(d => d.NamePoisoningAnswers)
                 .SelectMany(answer => answer.Addresses)
                 .Distinct();
         }
@@ -298,16 +298,16 @@ namespace tcpTrigger
         // The detection's {DETECTION_TYPE}.
         private static string GetDetectionType(PacketHeader header)
         {
-            return header.MatchType == PacketMatch.NamePoison ? NamePoisonDetectionType : ConnectionDetectionType;
+            return header.MatchType == PacketMatch.NamePoisoning ? NamePoisoningDetectionType : ConnectionDetectionType;
         }
 
         // The detection's TTL, or null if it isn't known. IPv6 has no TTL, since the hop limit isn't captured.
-        // A name poison detection uses the TTL of an answer from its source IP.
+        // A name poisoning detection uses the TTL of an answer from its source IP.
         private static byte? GetTtl(PacketHeader header)
         {
-            if (header.MatchType == PacketMatch.NamePoison)
+            if (header.MatchType == PacketMatch.NamePoisoning)
             {
-                return header.NamePoisonSourceTtl;
+                return header.NamePoisoningSourceTtl;
             }
             return header.IsIPv6 ? (byte?)null : header.Ttl;
         }

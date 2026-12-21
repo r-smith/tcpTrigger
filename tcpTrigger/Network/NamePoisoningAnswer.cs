@@ -5,21 +5,21 @@ using System.Text;
 
 namespace tcpTrigger
 {
-    // The protocols a name poison lookup is sent over.
-    internal enum NamePoisonProtocol
+    // The protocols a name poisoning lookup is sent over.
+    internal enum NamePoisoningProtocol
     {
         Netbios,
         Llmnr,
         Mdns
     }
 
-    // An answer to a name poison lookup, and the methods that read one from a packet.
-    internal class NamePoisonAnswer
+    // An answer to a name poisoning lookup, and the methods that read one from a packet.
+    internal class NamePoisoningAnswer
     {
         // The most addresses read from one answer. A poisoner normally answers with one.
         private const int MaxAddresses = 8;
 
-        public NamePoisonProtocol Protocol { get; }
+        public NamePoisoningProtocol Protocol { get; }
 
         // The protocol's name as it's usually written: "NetBIOS", "LLMNR" or "mDNS".
         public string ProtocolName
@@ -28,9 +28,9 @@ namespace tcpTrigger
             {
                 switch (Protocol)
                 {
-                    case NamePoisonProtocol.Netbios:
+                    case NamePoisoningProtocol.Netbios:
                         return "NetBIOS";
-                    case NamePoisonProtocol.Llmnr:
+                    case NamePoisoningProtocol.Llmnr:
                         return "LLMNR";
                     default:
                         return "mDNS";
@@ -58,7 +58,7 @@ namespace tcpTrigger
         // Stored without a zone ID.
         public IPAddress Destination { get; }
 
-        public NamePoisonAnswer(NamePoisonProtocol protocol, IPAddress source, List<IPAddress> addresses, byte? ttl,
+        public NamePoisoningAnswer(NamePoisoningProtocol protocol, IPAddress source, List<IPAddress> addresses, byte? ttl,
             TcpTriggerInterface receivedOn)
         {
             Protocol = protocol;
@@ -177,8 +177,8 @@ namespace tcpTrigger
                     continue;
                 }
 
-                if ((type == NamePoisonQuery.RecordTypeA && dataLength == 4)
-                    || (type == NamePoisonQuery.RecordTypeAaaa && dataLength == 16))
+                if ((type == NamePoisoningQuery.RecordTypeA && dataLength == 4)
+                    || (type == NamePoisoningQuery.RecordTypeAaaa && dataLength == 16))
                 {
                     byte[] address = new byte[dataLength];
                     Buffer.BlockCopy(buffer, data, address, 0, dataLength);

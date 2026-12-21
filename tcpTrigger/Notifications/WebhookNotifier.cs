@@ -84,14 +84,14 @@ namespace tcpTrigger
         }
 
         // Fills in the variables and sends the message in the platform's format.
-        // Name poison has its own title and message, or body, if they're set.
+        // Name poisoning has its own title and message, or body, if they're set.
         private static void SendMessage(NotificationWebhook webhook, IPAddress sourceIp, DetectionSummary summary)
         {
-            bool isNamePoison = summary.Detections[0].MatchType == PacketMatch.NamePoison;
+            bool isNamePoisoning = summary.Detections[0].MatchType == PacketMatch.NamePoisoning;
 
             if (webhook.Platform == WebhookPlatform.Custom)
             {
-                string template = isNamePoison && !string.IsNullOrEmpty(webhook.NamePoisonBody) ? webhook.NamePoisonBody : webhook.Body;
+                string template = isNamePoisoning && !string.IsNullOrEmpty(webhook.NamePoisoningBody) ? webhook.NamePoisoningBody : webhook.Body;
 
                 // The values are escaped, so they're always valid inside the body's JSON strings.
                 string body = UserVariableExpansion.GetExpandedString(template ?? string.Empty, sourceIp, summary, escapeJson: true);
@@ -99,10 +99,10 @@ namespace tcpTrigger
                 return;
             }
 
-            bool useNamePoison = isNamePoison
-                && !(string.IsNullOrEmpty(webhook.NamePoisonTitle) && string.IsNullOrEmpty(webhook.NamePoisonMessage));
-            string titleTemplate = useNamePoison ? webhook.NamePoisonTitle : webhook.Title;
-            string messageTemplate = useNamePoison ? webhook.NamePoisonMessage : webhook.Message;
+            bool useNamePoisoning = isNamePoisoning
+                && !(string.IsNullOrEmpty(webhook.NamePoisoningTitle) && string.IsNullOrEmpty(webhook.NamePoisoningMessage));
+            string titleTemplate = useNamePoisoning ? webhook.NamePoisoningTitle : webhook.Title;
+            string messageTemplate = useNamePoisoning ? webhook.NamePoisoningMessage : webhook.Message;
             string title = UserVariableExpansion.GetExpandedString(titleTemplate ?? string.Empty, sourceIp, summary);
             string message = UserVariableExpansion.GetExpandedString(messageTemplate ?? string.Empty, sourceIp, summary);
             switch (webhook.Platform)

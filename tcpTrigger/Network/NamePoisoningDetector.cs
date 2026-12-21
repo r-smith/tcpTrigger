@@ -6,10 +6,10 @@ using System.Threading;
 
 namespace tcpTrigger
 {
-    // Runs name poison lookups on a background thread. Waits a random time between the min and max interval,
+    // Runs name poisoning lookups on a background thread. Waits a random time between the min and max interval,
     // runs a lookup on the network interfaces being monitored, and queues a detection for each network adapter
     // that got answers, unless an ignore rule matches it. Then repeats.
-    internal class NamePoisonDetector
+    internal class NamePoisoningDetector
     {
         private static readonly Random s_random = new Random();
 
@@ -26,13 +26,13 @@ namespace tcpTrigger
 
         private Thread _worker;
 
-        public NamePoisonDetector(DetectionQueue detectionQueue)
+        public NamePoisoningDetector(DetectionQueue detectionQueue)
         {
             _detectionQueue = detectionQueue;
         }
 
         // The lookup that's running, or null between lookups.
-        private volatile NamePoisonLookup _currentLookup;
+        private volatile NamePoisoningLookup _currentLookup;
 
         // True while a lookup is running. The packet listeners only pass on packets then.
         public bool IsLookupRunning => _currentLookup != null;
@@ -43,7 +43,7 @@ namespace tcpTrigger
             _worker = new Thread(RunLookups)
             {
                 IsBackground = true,
-                Name = "tcpTrigger name poison"
+                Name = "tcpTrigger name poisoning"
             };
             _worker.Start();
         }
@@ -71,7 +71,7 @@ namespace tcpTrigger
         public bool CheckPacket(int sourcePort, byte[] buffer, int offset, int length, IPAddress source, byte? ttl,
             TcpTriggerInterface receivedOn)
         {
-            NamePoisonLookup lookup = _currentLookup;
+            NamePoisoningLookup lookup = _currentLookup;
             return lookup != null && lookup.CheckListenerPacket(sourcePort, buffer, offset, length, source, ttl, receivedOn);
         }
 
@@ -87,7 +87,7 @@ namespace tcpTrigger
 
                 try
                 {
-                    using (NamePoisonLookup lookup = new NamePoisonLookup(interfaces, Settings.NamePoisonLookupName, _stopSignal))
+                    using (NamePoisoningLookup lookup = new NamePoisoningLookup(interfaces, Settings.NamePoisoningLookupName, _stopSignal))
                     {
                         _currentLookup = lookup;
                         try
@@ -101,10 +101,10 @@ namespace tcpTrigger
 
                         // One detection for each network adapter that got answers. An adapter's IPv4 and IPv6
                         // interfaces have the same GUID, so their answers go in the same detection.
-                        List<NamePoisonAnswer> answers = lookup.GetAnswers();
-                        foreach (IGrouping<string, NamePoisonAnswer> adapterAnswers in answers.GroupBy(answer => answer.Interface.Guid))
+                        List<NamePoisoningAnswer> answers = lookup.GetAnswers();
+                        foreach (IGrouping<string, NamePoisoningAnswer> adapterAnswers in answers.GroupBy(answer => answer.Interface.Guid))
                         {
-                            PacketHeader detection = new PacketHeader(Settings.NamePoisonLookupName, adapterAnswers.ToList());
+                            PacketHeader detection = new PacketHeader(Settings.NamePoisoningLookupName, adapterAnswers.ToList());
                             IgnoreRule ignoreRule = PacketMatcher.FindIgnoreRule(detection);
                             if (ignoreRule == null)
                             {
@@ -120,9 +120,9 @@ namespace tcpTrigger
                 catch (Exception ex)
                 {
                     Logger.WriteError(
-                        "tcpTrigger failed to run a name poison lookup."
+                        "tcpTrigger failed to run a name poisoning lookup."
                         + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                        Logger.EventCode.NamePoisonLookupFailed);
+                        Logger.EventCode.NamePoisoningLookupFailed);
                 }
             }
         }
@@ -130,8 +130,8 @@ namespace tcpTrigger
         // A random wait between the min and max interval.
         private static TimeSpan GetRandomWait()
         {
-            int minSeconds = Settings.NamePoisonMinIntervalMinutes * 60;
-            int maxSeconds = Settings.NamePoisonMaxIntervalMinutes * 60;
+            int minSeconds = Settings.NamePoisoningMinIntervalMinutes * 60;
+            int maxSeconds = Settings.NamePoisoningMaxIntervalMinutes * 60;
             return TimeSpan.FromSeconds(s_random.Next(minSeconds, maxSeconds + 1));
         }
     }

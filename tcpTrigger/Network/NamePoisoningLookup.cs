@@ -7,10 +7,10 @@ using System.Threading;
 
 namespace tcpTrigger
 {
-    // One name poison lookup. Sends the lookup on each network adapter, with the same timing as Windows Server 2022,
+    // One name poisoning lookup. Sends the lookup on each network adapter, with the same timing as Windows Server 2022,
     // and collects the answers. The packet listeners pass on NetBIOS and mDNS answers, and LLMNR answers come back
     // to the lookup's own sockets. Once something answers, the remaining sends are skipped.
-    internal class NamePoisonLookup : IDisposable
+    internal class NamePoisoningLookup : IDisposable
     {
         public const int NetbiosPort = 137;
         public const int MdnsPort = 5353;
@@ -67,7 +67,7 @@ namespace tcpTrigger
         private readonly ushort _llmnrTransactionIdAaaa;
 
         // The answers collected so far. Once the lookup ends, no more are added.
-        private readonly List<NamePoisonAnswer> _answers = new List<NamePoisonAnswer>();
+        private readonly List<NamePoisoningAnswer> _answers = new List<NamePoisoningAnswer>();
         private readonly object _answersLock = new object();
         private bool _hasEnded;
 
@@ -78,7 +78,7 @@ namespace tcpTrigger
 
         // interfaces: the network interfaces being monitored. Each adapter's IPv6 entry, when it has one,
         // is paired with its IPv4 entry. stopSignal is set when the service is stopping.
-        public NamePoisonLookup(List<TcpTriggerInterface> interfaces, string name, WaitHandle stopSignal)
+        public NamePoisoningLookup(List<TcpTriggerInterface> interfaces, string name, WaitHandle stopSignal)
         {
             foreach (TcpTriggerInterface entry in interfaces)
             {
@@ -105,16 +105,16 @@ namespace tcpTrigger
             TcpTriggerInterface receivedOn)
         {
             List<IPAddress> addresses;
-            NamePoisonProtocol protocol;
+            NamePoisoningProtocol protocol;
             if (sourcePort == NetbiosPort)
             {
-                addresses = NamePoisonAnswer.ReadNetbios(buffer, offset, length, _name, _netbiosTransactionId);
-                protocol = NamePoisonProtocol.Netbios;
+                addresses = NamePoisoningAnswer.ReadNetbios(buffer, offset, length, _name, _netbiosTransactionId);
+                protocol = NamePoisoningProtocol.Netbios;
             }
             else if (sourcePort == MdnsPort)
             {
-                addresses = NamePoisonAnswer.ReadMdns(buffer, offset, length, _name);
-                protocol = NamePoisonProtocol.Mdns;
+                addresses = NamePoisoningAnswer.ReadMdns(buffer, offset, length, _name);
+                protocol = NamePoisoningProtocol.Mdns;
             }
             else
             {
@@ -125,7 +125,7 @@ namespace tcpTrigger
             {
                 return false;
             }
-            AddAnswer(new NamePoisonAnswer(protocol, source, addresses, ttl, receivedOn));
+            AddAnswer(new NamePoisoningAnswer(protocol, source, addresses, ttl, receivedOn));
             return true;
         }
 
@@ -151,11 +151,11 @@ namespace tcpTrigger
         }
 
         // Returns the answers collected, in the order they arrived.
-        public List<NamePoisonAnswer> GetAnswers()
+        public List<NamePoisoningAnswer> GetAnswers()
         {
             lock (_answersLock)
             {
-                return new List<NamePoisonAnswer>(_answers);
+                return new List<NamePoisoningAnswer>(_answers);
             }
         }
 
@@ -166,7 +166,7 @@ namespace tcpTrigger
 
         // Records an answer and skips the remaining sends. Answers past MaxAnswers, or that arrive after the lookup
         // ends, are ignored.
-        private void AddAnswer(NamePoisonAnswer answer)
+        private void AddAnswer(NamePoisoningAnswer answer)
         {
             lock (_answersLock)
             {
@@ -182,11 +182,11 @@ namespace tcpTrigger
         // Sends each part of the lookup at its time. Stops early if something answers or the service is stopping.
         private void SendLookups()
         {
-            byte[] netbiosQuery = NamePoisonQuery.BuildNetbios(_netbiosTransactionId, _name);
-            byte[] mdnsQueryA = NamePoisonQuery.BuildMdns(_name, NamePoisonQuery.RecordTypeA);
-            byte[] mdnsQueryAaaa = NamePoisonQuery.BuildMdns(_name, NamePoisonQuery.RecordTypeAaaa);
-            byte[] llmnrQueryA = NamePoisonQuery.BuildLlmnr(_llmnrTransactionIdA, _name, NamePoisonQuery.RecordTypeA);
-            byte[] llmnrQueryAaaa = NamePoisonQuery.BuildLlmnr(_llmnrTransactionIdAaaa, _name, NamePoisonQuery.RecordTypeAaaa);
+            byte[] netbiosQuery = NamePoisoningQuery.BuildNetbios(_netbiosTransactionId, _name);
+            byte[] mdnsQueryA = NamePoisoningQuery.BuildMdns(_name, NamePoisoningQuery.RecordTypeA);
+            byte[] mdnsQueryAaaa = NamePoisoningQuery.BuildMdns(_name, NamePoisoningQuery.RecordTypeAaaa);
+            byte[] llmnrQueryA = NamePoisoningQuery.BuildLlmnr(_llmnrTransactionIdA, _name, NamePoisoningQuery.RecordTypeA);
+            byte[] llmnrQueryAaaa = NamePoisoningQuery.BuildLlmnr(_llmnrTransactionIdAaaa, _name, NamePoisoningQuery.RecordTypeAaaa);
 
             SendToEachAdapter(adapter => SendNetbios(adapter, netbiosQuery));
             SendToEachAdapter(adapter => SendMdns(adapter, mdnsQueryA));
@@ -247,9 +247,9 @@ namespace tcpTrigger
                 _llmnrSocketA?.Close();
                 _llmnrSocketA = null;
                 Logger.WriteError(
-                    "tcpTrigger failed to open a socket for LLMNR, so this name poison lookup won't include LLMNR."
+                    "tcpTrigger failed to open a socket for LLMNR, so this name poisoning lookup won't include LLMNR."
                     + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                    Logger.EventCode.NamePoisonLookupFailed);
+                    Logger.EventCode.NamePoisoningLookupFailed);
             }
 
             SendToEachAdapter(adapter =>
@@ -312,12 +312,12 @@ namespace tcpTrigger
                     return;
                 }
 
-                List<IPAddress> addresses = NamePoisonAnswer.ReadLlmnr(buffer, 0, bytesReceived, _name, transactionId);
+                List<IPAddress> addresses = NamePoisoningAnswer.ReadLlmnr(buffer, 0, bytesReceived, _name, transactionId);
                 TcpTriggerInterface receivedOn = FindInterface(GetPlainAddress(packetInfo.Address));
                 if (addresses != null && receivedOn != null)
                 {
                     IPAddress sourceAddress = GetPlainAddress(((IPEndPoint)source).Address);
-                    AddAnswer(new NamePoisonAnswer(NamePoisonProtocol.Llmnr, sourceAddress, addresses, null, receivedOn));
+                    AddAnswer(new NamePoisoningAnswer(NamePoisoningProtocol.Llmnr, sourceAddress, addresses, null, receivedOn));
                 }
 
                 try
@@ -396,9 +396,9 @@ namespace tcpTrigger
                 {
                     adapter.HasFailed = true;
                     Logger.WriteError(
-                        $"tcpTrigger failed to send a name poison lookup on network interface {adapter.IPv4.Name} ({adapter.IPv4.IP})."
+                        $"tcpTrigger failed to send a name poisoning lookup on network interface {adapter.IPv4.Name} ({adapter.IPv4.IP})."
                         + $"{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                        Logger.EventCode.NamePoisonLookupFailed);
+                        Logger.EventCode.NamePoisoningLookupFailed);
                 }
             }
         }

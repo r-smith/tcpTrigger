@@ -11,7 +11,7 @@
         public const string DetectionTcp = "/tcpTrigger/detection/tcp";
         public const string DetectionUdp = "/tcpTrigger/detection/udp";
         public const string DetectionIPv6 = "/tcpTrigger/detection/ipv6";
-        public const string DetectionNamePoison = "/tcpTrigger/detection/namePoison";
+        public const string DetectionNamePoisoning = "/tcpTrigger/detection/namePoisoning";
         public const string Notifications = "/tcpTrigger/notifications/notification";
         public const string IgnoreRules = "/tcpTrigger/ignoreRules/rule";
 

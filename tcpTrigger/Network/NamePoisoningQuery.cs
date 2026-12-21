@@ -3,9 +3,9 @@ using System.Text;
 
 namespace tcpTrigger
 {
-    // Builds the name lookups sent for name poison detection, in the same format as Windows Server 2022.
+    // Builds the name lookups sent for name poisoning detection, in the same format as Windows Server 2022.
     // These are only the lookup messages. The IP and UDP headers are added when they're sent.
-    internal static class NamePoisonQuery
+    internal static class NamePoisoningQuery
     {
         // DNS record types for LLMNR and mDNS lookups: an IPv4 address (A) or an IPv6 address (AAAA).
         public const ushort RecordTypeA = 1;

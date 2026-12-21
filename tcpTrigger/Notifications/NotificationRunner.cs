@@ -24,7 +24,7 @@ namespace tcpTrigger
         private static readonly TimeSpan s_maxBackoff = TimeSpan.FromHours(2);
 
         // Each email or webhook notification sends at most this many connection messages an hour, however many
-        // sources there are. Name poison messages and grouped commands aren't counted or held back.
+        // sources there are. Name poisoning messages and grouped commands aren't counted or held back.
         private const int MaxMessagesPerHour = 10;
         private static readonly TimeSpan s_capWindow = TimeSpan.FromHours(1);
 
@@ -374,16 +374,16 @@ namespace tcpTrigger
                         sourceIp, packetHeader.SourcePort, destinationIp, packetHeader.DestinationPort, GetTtl(packetHeader),
                         ignoreRule);
                     break;
-                case PacketMatch.NamePoison:
-                    List<NamePoisonAnswer> answers = packetHeader.NamePoisonAnswers;
+                case PacketMatch.NamePoisoning:
+                    List<NamePoisoningAnswer> answers = packetHeader.NamePoisoningAnswers;
                     IEnumerable<IPAddress> answeredAddresses = answers.SelectMany(answer => answer.Addresses).Distinct();
                     IEnumerable<IPAddress> sourceIps = new[] { packetHeader.SourceIP }.Concat(answers.Select(answer => answer.Source)).Distinct();
-                    byte? ttl = packetHeader.NamePoisonSourceTtl;
-                    Logger.WriteNamePoisonDetection(
-                        string.Join(", ", packetHeader.NamePoisonProtocolNames),
+                    byte? ttl = packetHeader.NamePoisoningSourceTtl;
+                    Logger.WriteNamePoisoningDetection(
+                        string.Join(", ", packetHeader.NamePoisoningProtocolNames),
                         sourceIp,
                         destinationIp,
-                        packetHeader.NamePoisonLookupName,
+                        packetHeader.NamePoisoningLookupName,
                         string.Join(", ", answeredAddresses),
                         string.Join(", ", sourceIps),
                         ttl.HasValue ? ttl.Value.ToString() : NoValue,
@@ -438,7 +438,7 @@ namespace tcpTrigger
         // Adds the detection to the notification's batch for its source IP and kind. SendDueBatches sends it later.
         private static void AddToBatch(PacketHeader packetHeader, BatchedNotification notification)
         {
-            (IPAddress SourceIP, bool IsNamePoison) key = (packetHeader.SourceIP, packetHeader.MatchType == PacketMatch.NamePoison);
+            (IPAddress SourceIP, bool IsNamePoisoning) key = (packetHeader.SourceIP, packetHeader.MatchType == PacketMatch.NamePoisoning);
             if (!notification.Batches.TryGetValue(key, out DetectionBatch batch))
             {
                 if (notification.Batches.Count >= MaxBatchedSources)
@@ -464,27 +464,27 @@ namespace tcpTrigger
         // Sends the batches that are due, and removes the ones whose source has gone quiet.
         // A batch is due once two things have passed: the wait time since its first detection, and its gap since
         // it was last sent. If the gap passes with nothing new, the source has gone quiet, so the batch is removed.
-        // A name poison source has gone quiet once a lookup goes unanswered instead. The source's next detection
+        // A name poisoning source has gone quiet once a lookup goes unanswered instead. The source's next detection
         // starts a new batch at the normal rate limit. Due connection batches are then sent within the hourly cap.
         public static void SendDueBatches()
         {
             DateTime now = DateTime.UtcNow;
             foreach (BatchedNotification notification in Settings.Notifications.OfType<BatchedNotification>())
             {
-                List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> dueConnections =
-                    new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>>();
+                List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch>> dueConnections =
+                    new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch>>();
 
-                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches.ToList())
+                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch> pair in notification.Batches.ToList())
                 {
                     DetectionBatch batch = pair.Value;
                     bool isWaitOver = now >= batch.FirstDetection.AddSeconds(notification.WaitSeconds);
                     bool isGapOver = now >= batch.LastSent + GetGap(notification, batch);
-                    bool isQuiet = pair.Key.IsNamePoison ? IsLookupMissed(batch, now) : isGapOver;
+                    bool isQuiet = pair.Key.IsNamePoisoning ? IsLookupMissed(batch, now) : isGapOver;
 
                     if (batch.Summary.Count > 0 && isWaitOver && isGapOver)
                     {
-                        // Name poison batches and commands skip the hourly cap.
-                        if (pair.Key.IsNamePoison || notification is NotificationCommand)
+                        // Name poisoning batches and commands skip the hourly cap.
+                        if (pair.Key.IsNamePoisoning || notification is NotificationCommand)
                         {
                             SendBatch(notification, pair.Key.SourceIP, batch);
                         }
@@ -513,7 +513,7 @@ namespace tcpTrigger
         // messages left this hour. If there are more batches than that, they're all sent together in one message.
         // With none left, they wait, still collecting detections, until the oldest message of the hour expires.
         private static void SendConnections(
-            BatchedNotification notification, List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> due,
+            BatchedNotification notification, List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch>> due,
             DateTime now)
         {
             if (due.Count == 0)
@@ -535,7 +535,7 @@ namespace tcpTrigger
 
             if (due.Count <= messagesLeft)
             {
-                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in due)
+                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch> pair in due)
                 {
                     SendBatch(notification, pair.Key.SourceIP, pair.Value);
                     notification.RecentSends.Enqueue(now);
@@ -559,17 +559,17 @@ namespace tcpTrigger
             {
                 ReportSkipped(notification);
 
-                List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>> connections =
-                    new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>>();
+                List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch>> connections =
+                    new List<KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch>>();
 
-                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in notification.Batches)
+                foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch> pair in notification.Batches)
                 {
                     if (pair.Value.Summary.Count == 0)
                     {
                         continue;
                     }
-                    // Name poison batches and commands skip the hourly cap.
-                    if (pair.Key.IsNamePoison || notification is NotificationCommand)
+                    // Name poisoning batches and commands skip the hourly cap.
+                    if (pair.Key.IsNamePoisoning || notification is NotificationCommand)
                     {
                         sends.Add(SendBatch(notification, pair.Key.SourceIP, pair.Value));
                     }
@@ -586,7 +586,7 @@ namespace tcpTrigger
                 int messagesLeft = MaxMessagesPerHour - notification.RecentSends.Count(sent => sent > now - s_capWindow);
                 if (connections.Count <= messagesLeft)
                 {
-                    foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> pair in connections)
+                    foreach (KeyValuePair<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch> pair in connections)
                     {
                         sends.Add(SendBatch(notification, pair.Key.SourceIP, pair.Value));
                     }
@@ -663,12 +663,12 @@ namespace tcpTrigger
             batch.SendCount++;
         }
 
-        // True if a name poison lookup has gone unanswered since the batch was last sent. Name poison answers only
+        // True if a name poisoning lookup has gone unanswered since the batch was last sent. Name poisoning answers only
         // come with lookups, so a gap can pass with nothing new while the source is still answering. A lookup always
         // runs within the max interval of the last one. The extra minute covers the lookup itself.
         private static bool IsLookupMissed(DetectionBatch batch, DateTime now)
         {
-            return now >= batch.LastSent.AddMinutes(Settings.NamePoisonMaxIntervalMinutes + 1);
+            return now >= batch.LastSent.AddMinutes(Settings.NamePoisoningMaxIntervalMinutes + 1);
         }
 
         // Returns how long a batch waits after it's sent. It starts at the rate limit and doubles with each send after

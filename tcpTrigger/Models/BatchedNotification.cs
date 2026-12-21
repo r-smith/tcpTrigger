@@ -11,10 +11,10 @@ namespace tcpTrigger
         public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }
 
-        // Detections waiting to be sent, one batch per source IP and kind. A source's name poison detections are
+        // Detections waiting to be sent, one batch per source IP and kind. A source's name poisoning detections are
         // batched apart from its other detections, so they're sent separately. Only used on the detection queue thread.
-        public Dictionary<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch> Batches { get; }
-            = new Dictionary<(IPAddress SourceIP, bool IsNamePoison), DetectionBatch>();
+        public Dictionary<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch> Batches { get; }
+            = new Dictionary<(IPAddress SourceIP, bool IsNamePoisoning), DetectionBatch>();
 
         // When each connection message was sent in the last hour, oldest first, in UTC. The hourly cap counts these.
         // Only used on the detection queue thread.

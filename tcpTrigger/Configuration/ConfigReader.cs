@@ -15,7 +15,7 @@ namespace tcpTrigger
         // How earlier versions wrote "all ports". A config with this list now watches every port, including 0.
         private const string LegacyAllPorts = "1-65535";
 
-        // A valid name poison lookup name, the same rule as the GUI's: a single label, such as FS-BACKUP02, of letters,
+        // A valid name poisoning lookup name, the same rule as the GUI's: a single label, such as FS-BACKUP02, of letters,
         // numbers, and hyphens. Up to 63 characters, not starting or ending with a hyphen.
         private static readonly Regex s_lookupNamePattern = new Regex("^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$");
 
@@ -113,19 +113,19 @@ namespace tcpTrigger
             Settings.IsDetectIPv6Enabled = ReadBool(xd, ConfigNames.DetectionIPv6 + "/enabled", true);
 
             // Name poisoning.
-            Settings.NamePoisonLookupName = ReadString(xd, ConfigNames.DetectionNamePoison + "/lookupName")?.Trim() ?? string.Empty;
-            Settings.IsDetectNamePoisonEnabled = ReadBool(xd, ConfigNames.DetectionNamePoison + "/enabled", false)
-                && s_lookupNamePattern.IsMatch(Settings.NamePoisonLookupName);
-            Settings.NamePoisonMinIntervalMinutes = LimitInterval(Settings.MinNamePoisonIntervalMinutes,
-                ReadInt(xd, ConfigNames.DetectionNamePoison + "/minIntervalMinutes", Settings.DefaultNamePoisonMinIntervalMinutes));
-            Settings.NamePoisonMaxIntervalMinutes = LimitInterval(Settings.NamePoisonMinIntervalMinutes,
-                ReadInt(xd, ConfigNames.DetectionNamePoison + "/maxIntervalMinutes", Settings.DefaultNamePoisonMaxIntervalMinutes));
+            Settings.NamePoisoningLookupName = ReadString(xd, ConfigNames.DetectionNamePoisoning + "/lookupName")?.Trim() ?? string.Empty;
+            Settings.IsDetectNamePoisoningEnabled = ReadBool(xd, ConfigNames.DetectionNamePoisoning + "/enabled", false)
+                && s_lookupNamePattern.IsMatch(Settings.NamePoisoningLookupName);
+            Settings.NamePoisoningMinIntervalMinutes = LimitInterval(Settings.MinNamePoisoningIntervalMinutes,
+                ReadInt(xd, ConfigNames.DetectionNamePoisoning + "/minIntervalMinutes", Settings.DefaultNamePoisoningMinIntervalMinutes));
+            Settings.NamePoisoningMaxIntervalMinutes = LimitInterval(Settings.NamePoisoningMinIntervalMinutes,
+                ReadInt(xd, ConfigNames.DetectionNamePoisoning + "/maxIntervalMinutes", Settings.DefaultNamePoisoningMaxIntervalMinutes));
         }
 
-        // Returns minutes limited to between min and the longest name poison interval.
+        // Returns minutes limited to between min and the longest name poisoning interval.
         private static int LimitInterval(int min, int minutes)
         {
-            return Math.Min(Math.Max(minutes, min), Settings.MaxNamePoisonIntervalMinutes);
+            return Math.Min(Math.Max(minutes, min), Settings.MaxNamePoisoningIntervalMinutes);
         }
 
         // tcpTrigger/notifications
@@ -164,8 +164,8 @@ namespace tcpTrigger
                             FromDisplayName = ReadString(node, "fromDisplayName"),
                             Subject = ReadString(node, "subject"),
                             Body = ReadString(node, "body"),
-                            NamePoisonSubject = ReadString(node, "namePoison/subject"),
-                            NamePoisonBody = ReadString(node, "namePoison/body"),
+                            NamePoisoningSubject = ReadString(node, "namePoisoning/subject"),
+                            NamePoisoningBody = ReadString(node, "namePoisoning/body"),
                             // A value of 0 or less is treated as 1.
                             RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationEmail.DefaultRateLimitMinutes)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationEmail.DefaultWaitSeconds)),
@@ -215,9 +215,9 @@ namespace tcpTrigger
                             Message = ReadString(node, "message"),
                             Body = ReadString(node, "body"),
                             Headers = ReadHeaders(node, "headers/header"),
-                            NamePoisonTitle = ReadString(node, "namePoison/title"),
-                            NamePoisonMessage = ReadString(node, "namePoison/message"),
-                            NamePoisonBody = ReadString(node, "namePoison/body"),
+                            NamePoisoningTitle = ReadString(node, "namePoisoning/title"),
+                            NamePoisoningMessage = ReadString(node, "namePoisoning/message"),
+                            NamePoisoningBody = ReadString(node, "namePoisoning/body"),
                             // A value of 0 or less is treated as 1.
                             RateLimitMinutes = Math.Max(1, ReadInt(node, "rateLimitMinutes", NotificationWebhook.DefaultRateLimitMinutes)),
                             WaitSeconds = Math.Max(1, ReadInt(node, "waitSeconds", NotificationWebhook.DefaultWaitSeconds)),
