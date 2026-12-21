@@ -42,6 +42,9 @@ namespace tcpTrigger
         // A message that covers several sources lists this many in {SOURCE_IP}, then counts the rest.
         private const int MaxListedSources = 3;
 
+        // The most addresses in {ANSWERED_ADDRESS}. Usually there's only one. The event log lists them all.
+        private const int MaxListedAnsweredAddresses = 10;
+
         // {SOURCE_HOSTNAME} in a message that covers several sources. Their hostnames aren't looked up, since
         // that could take a long time.
         private const string MultipleSources = "Multiple sources";
@@ -123,7 +126,7 @@ namespace tcpTrigger
                 case LookupName:
                     return header.NamePoisoningLookupName ?? string.Empty;
                 case AnsweredAddress:
-                    return string.Join(",", GetAnsweredAddresses(new List<PacketHeader> { header }));
+                    return string.Join(",", GetAnsweredAddresses(header).Take(MaxListedAnsweredAddresses));
                 default:
                     return null;
             }
@@ -156,7 +159,7 @@ namespace tcpTrigger
                 case LookupName:
                     return string.Join(", ", summary.LookupNames);
                 case AnsweredAddress:
-                    return string.Join(", ", summary.AnsweredAddresses);
+                    return GetAnsweredAddressList(summary.AnsweredAddresses);
                 case DetectionLog:
                     return GetDetectionLog(summary, includeSource: sourceIp == null);
                 default:
@@ -285,14 +288,21 @@ namespace tcpTrigger
             return string.Join(", ", items.Take(items.Count - 1)) + " and " + items[items.Count - 1];
         }
 
-        // The addresses the name poisoning detections' answers gave, each listed once. Empty for other detections.
-        private static IEnumerable<IPAddress> GetAnsweredAddresses(List<PacketHeader> detections)
+        // The addresses the name poisoning detection's answers gave, each listed once. Empty for other detections.
+        private static IEnumerable<IPAddress> GetAnsweredAddresses(PacketHeader header)
         {
-            return detections
-                .Where(d => d.NamePoisoningAnswers != null)
-                .SelectMany(d => d.NamePoisoningAnswers)
-                .SelectMany(answer => answer.Addresses)
-                .Distinct();
+            return header.NamePoisoningAnswers == null
+                ? Enumerable.Empty<IPAddress>()
+                : header.NamePoisoningAnswers.SelectMany(answer => answer.Addresses).Distinct();
+        }
+
+        // Returns the addresses, such as "10.0.0.5, 10.0.0.6". Any past MaxListedAnsweredAddresses are counted instead,
+        // such as "... and 20 more".
+        private static string GetAnsweredAddressList(List<IPAddress> addresses)
+        {
+            string list = string.Join(", ", addresses.Take(MaxListedAnsweredAddresses));
+            int more = addresses.Count - MaxListedAnsweredAddresses;
+            return more > 0 ? $"{list} and {more:N0} more" : list;
         }
 
         // The detection's {DETECTION_TYPE}.
