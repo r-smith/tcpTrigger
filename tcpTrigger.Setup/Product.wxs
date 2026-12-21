@@ -332,11 +332,12 @@
 							- Administrators          Full control
 							- Users                   Read only
 							- NT SERVICE\tcpTrigger   Modify (reads config and writes logs)
+							O:BA = Administrators own the folder, even if it already existed.
 							D:P = Disable inheritance.
 							OICI = Permissions apply to this folder, subfolders, and files.
 							S-1-5-80-3722... = The SID of NT SERVICE\tcpTrigger.
 						-->
-						<PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)(A;OICI;0x1301bf;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)" />
+						<PermissionEx Sddl="O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;BU)(A;OICI;0x1301bf;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)" />
 					</CreateFolder>
 				</Component>
 				<Directory Id="ProgramDataConfigFolder" Name="config">
@@ -350,8 +351,9 @@
 								- NT SERVICE\tcpTrigger   Read only (reads config)
 								- Users                   List folder, this folder only (lets the GUI see that the config exists)
 								Users can't open the config, since it can contain passwords and tokens.
+								Administrators own the folder, the same as ProgramData\tcpTrigger.
 							-->
-							<PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x100001;;;BU)" />
+							<PermissionEx Sddl="O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FR;;;S-1-5-80-3722425076-1336804427-3633435087-2032177327-4273967854)(A;;0x100001;;;BU)" />
 						</CreateFolder>
 					</Component>
 				</Directory>
