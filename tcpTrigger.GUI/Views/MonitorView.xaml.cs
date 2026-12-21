@@ -111,6 +111,12 @@ namespace tcpTrigger.GUI.Views
             LoadDetectionEvents();
         }
 
+        // The time of the newest detection in the list, or null if the list is empty.
+        public DateTime? NewestDetectionTime
+        {
+            get { return _detectionEvents.Count > 0 ? _detectionEvents[0].Timestamp : (DateTime?)null; }
+        }
+
         // Stops watching the event log. Called when the main window closes.
         public void StopWatching()
         {

@@ -27,6 +27,10 @@ namespace tcpTrigger.GUI.Services
         public static int EventLogMaxDays { get; set; } = 0;
         public static string EventLogFromDate { get; set; } = string.Empty;
 
+        // The time of the newest detection when the GUI last closed, in UTC, or null if it hasn't been saved yet.
+        // Used to count the detections that arrived since then.
+        public static DateTime? LastSeenDetection { get; set; }
+
         public static void Load()
         {
             // Stays false if the registry can't be read, so launch at sign-in is never turned back on by mistake.
@@ -47,6 +51,7 @@ namespace tcpTrigger.GUI.Services
                         IgnoreCompactView = ReadFlag(key, "IgnoreCompactView", DefaultIgnoreCompactView);
                         EventLogMaxDays = key.GetValue("EventLog_MaxDays") is int maxDays ? maxDays : 0;
                         EventLogFromDate = key.GetValue("EventLog_FromDate") as string ?? string.Empty;
+                        LastSeenDetection = ReadTime(key, "LastSeenDetection");
                     }
                 }
             }
@@ -108,10 +113,33 @@ namespace tcpTrigger.GUI.Services
             WriteFlag("IgnoreCompactView", value);
         }
 
+        public static void SetLastSeenDetection(DateTime time)
+        {
+            LastSeenDetection = time.ToUniversalTime();
+            try
+            {
+                Registry.SetValue(FullKeyPath, "LastSeenDetection", LastSeenDetection.Value.Ticks, RegistryValueKind.QWord);
+            }
+            catch
+            {
+                // Failed to store in the registry. The next start won't show a count, or shows an older one.
+            }
+        }
+
         // Returns defaultValue if the value is missing or isn't a DWORD.
         private static bool ReadFlag(RegistryKey key, string valueName, bool defaultValue)
         {
             return key.GetValue(valueName) is int value ? value != 0 : defaultValue;
+        }
+
+        // Reads a UTC time stored as ticks in a QWORD. Returns null if the value is missing or isn't a valid time.
+        private static DateTime? ReadTime(RegistryKey key, string valueName)
+        {
+            if (key.GetValue(valueName) is long ticks && ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks)
+            {
+                return new DateTime(ticks, DateTimeKind.Utc);
+            }
+            return null;
         }
 
         private static void WriteFlag(string valueName, bool value)

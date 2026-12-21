@@ -49,6 +49,9 @@ namespace tcpTrigger.GUI.Views
             _monitorView = new MonitorView();
             _monitorView.ListFocusChanged += MonitorView_ListFocusChanged;
             MonitorContent.Content = _monitorView;
+
+            // Signing out or shutting down may end the app without closing this window normally.
+            Application.Current.SessionEnding += (sender, e) => SaveLastSeenDetection();
         }
 
         // Shows the window if it's hidden in the tray or minimized.
@@ -96,9 +99,20 @@ namespace tcpTrigger.GUI.Views
 
         private void Window_Closed(object sender, EventArgs e)
         {
+            SaveLastSeenDetection();
             _monitorView.StopWatching();
             _trayIcon?.Dispose();
             _trayIcon = null;
+        }
+
+        // Saves the time of the newest detection, so the next start can count the detections that arrived since.
+        private void SaveLastSeenDetection()
+        {
+            DateTime? newest = _monitorView?.NewestDetectionTime;
+            if (newest.HasValue)
+            {
+                UserPreferences.SetLastSeenDetection(newest.Value);
+            }
         }
 
         // Returns true if the Settings window has unsaved changes. It's brought forward and asks
