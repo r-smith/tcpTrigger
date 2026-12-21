@@ -5,6 +5,6 @@
         ICMP,
         TCP,
         UDP,
-        NamePoison
+        NamePoisoning
     }
 }

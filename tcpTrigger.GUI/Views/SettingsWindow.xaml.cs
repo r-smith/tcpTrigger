@@ -73,7 +73,7 @@ namespace tcpTrigger.GUI.Views
             _helper = helper;
 
             _settingsDetect = new SettingsDetect(config);
-            _settingsNotify = new SettingsNotify(config, () => _settingsDetect.IsNamePoisonChecked);
+            _settingsNotify = new SettingsNotify(config, () => _settingsDetect.IsNamePoisoningChecked);
             _settingsIgnore = new SettingsIgnore(config);
             _settingsStatus = new SettingsStatus(needsUacPrompt: ServiceControlNeedsUacPrompt());
 

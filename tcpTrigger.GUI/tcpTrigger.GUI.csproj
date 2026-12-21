@@ -131,7 +131,7 @@
     <Compile Include="Validation\EmailInput.cs" />
     <Compile Include="Validation\IgnoreRuleInput.cs" />
     <Compile Include="Validation\LogFileInput.cs" />
-    <Compile Include="Validation\NamePoisonInput.cs" />
+    <Compile Include="Validation\NamePoisoningInput.cs" />
     <Compile Include="Validation\PathInput.cs" />
     <Compile Include="Validation\PortList.cs" />
     <Compile Include="Validation\ScheduleInput.cs" />

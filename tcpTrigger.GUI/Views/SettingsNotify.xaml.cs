@@ -14,18 +14,18 @@ namespace tcpTrigger.GUI.Views
         private readonly ServiceConfig _config;
 
         // Returns whether name poisoning is checked on the Detect page. Passed on to the notification
-        // editors, which show the name poison message when it is.
-        private readonly Func<bool> _isNamePoisonChecked;
+        // editors, which show the name poisoning message when it is.
+        private readonly Func<bool> _isNamePoisoningChecked;
 
         // Raised when a notification is added, edited, or deleted.
         public event EventHandler Changed;
 
-        public SettingsNotify(ServiceConfig config, Func<bool> isNamePoisonChecked)
+        public SettingsNotify(ServiceConfig config, Func<bool> isNamePoisoningChecked)
         {
             InitializeComponent();
 
             _config = config;
-            _isNamePoisonChecked = isNamePoisonChecked;
+            _isNamePoisoningChecked = isNamePoisoningChecked;
 
             ListCollectionView view = new ListCollectionView(config.Notifications);
             view.SortDescriptions.Add(new SortDescription("IsEnabled", ListSortDirection.Descending));
@@ -39,7 +39,7 @@ namespace tcpTrigger.GUI.Views
 
         private void NewNotification_Click(object sender, RoutedEventArgs e)
         {
-            NotifyCreateWindow createWindow = new NotifyCreateWindow(_isNamePoisonChecked()) { Owner = Window.GetWindow(this) };
+            NotifyCreateWindow createWindow = new NotifyCreateWindow(_isNamePoisoningChecked()) { Owner = Window.GetWindow(this) };
             if (createWindow.ShowDialog() == true)
             {
                 _config.Notifications.Add(createWindow.CreatedNotification);
@@ -72,7 +72,7 @@ namespace tcpTrigger.GUI.Views
 
         private void EditNotification(Notification notification)
         {
-            NotifyEditWindow editWindow = new NotifyEditWindow(notification, _isNamePoisonChecked()) { Owner = Window.GetWindow(this) };
+            NotifyEditWindow editWindow = new NotifyEditWindow(notification, _isNamePoisoningChecked()) { Owner = Window.GetWindow(this) };
             bool isUpdated = editWindow.ShowDialog() == true;
 
             if (editWindow.IsDeleteConfirmed)

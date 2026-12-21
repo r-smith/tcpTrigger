@@ -213,7 +213,7 @@
                        Style="{StaticResource SectionHeading}"
                        Margin="0,40,0,1"/>
             <StackPanel Grid.IsSharedSizeScope="True" Margin="0,12,0,0">
-                <!-- Which message to edit: for connections or for name poison. Shown when name poisoning is checked. -->
+                <!-- Which message to edit: for connections or for name poisoning. Shown when name poisoning is checked. -->
                 <Grid x:Name="MessageForRow"
                       Margin="0,0,0,9"
                       Visibility="Collapsed">
@@ -229,8 +229,8 @@
                                          IsChecked="True"
                                          Style="{StaticResource SegmentButton}"
                                          Checked="MessageFor_Checked"/>
-                            <RadioButton x:Name="MessageForNamePoison"
-                                         Content="Name poison"
+                            <RadioButton x:Name="MessageForNamePoisoning"
+                                         Content="Name poisoning"
                                          Style="{StaticResource SegmentButton}"
                                          Checked="MessageFor_Checked"/>
                         </StackPanel>
@@ -238,7 +238,7 @@
                 </Grid>
 
                 <!-- Message for connections -->
-                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToCollapsed}}">
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoisoning, Converter={StaticResource TrueToCollapsed}}">
                     <!-- Title and message, for every platform except Custom -->
                     <StackPanel Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToCollapsed}}">
                         <!-- Title -->
@@ -319,8 +319,8 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- Message for name poison -->
-                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToVisible}}">
+                <!-- Message for name poisoning -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoisoning, Converter={StaticResource TrueToVisible}}">
                     <!-- Title and message, for every platform except Custom -->
                     <StackPanel Visibility="{Binding IsSelected, ElementName=PlatformCustom, Converter={StaticResource TrueToCollapsed}}">
                         <!-- Title -->
@@ -330,7 +330,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Title"/>
-                            <TextBox x:Name="NamePoisonTitle"
+                            <TextBox x:Name="NamePoisoningTitle"
                                      MaxLength="256"
                                      Tag="(optional)"
                                      GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
@@ -346,7 +346,7 @@
                             <TextBlock Text="Message"
                                        VerticalAlignment="Top"
                                        Margin="0,12,0,0"/>
-                            <TextBox x:Name="NamePoisonMessage"
+                            <TextBox x:Name="NamePoisoningMessage"
                                      GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
                                      Grid.Column="1"
                                      Padding="0,8,2,8"
@@ -378,7 +378,7 @@
                         <TextBlock Text="Request body"
                                    VerticalAlignment="Top"
                                    Margin="0,12,0,0"/>
-                        <TextBox x:Name="NamePoisonBody"
+                        <TextBox x:Name="NamePoisoningBody"
                                  GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
                                  Grid.Column="1"
                                  Padding="0,8,2,8"

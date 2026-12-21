@@ -21,8 +21,8 @@ namespace tcpTrigger.GUI.Models
                         return "TCP connection";
                     case MatchType.UDP:
                         return "UDP connection";
-                    case MatchType.NamePoison:
-                        return "Name poison";
+                    case MatchType.NamePoisoning:
+                        return "Name poisoning";
                     default:
                         return string.Empty;
                 }
@@ -33,7 +33,7 @@ namespace tcpTrigger.GUI.Models
         public int SourcePort { get; set; }
         public int DestinationPort { get; set; }
 
-        // For name poison detections: the protocols that answered, such as "LLMNR, mDNS", the name that
+        // For name poisoning detections: the protocols that answered, such as "LLMNR, mDNS", the name that
         // was looked up, and the addresses it was answered with. Null for other detections.
         public string Protocols { get; set; }
         public string LookupName { get; set; }
@@ -45,17 +45,17 @@ namespace tcpTrigger.GUI.Models
             get { return PortNames.Get(Type, DestinationPort); }
         }
 
-        // For the detailed view's Service column: "Name poison" for name poison detections, otherwise
+        // For the detailed view's Service column: "Name poisoning" for name poisoning detections, otherwise
         // the port's name.
         public string ServiceName
         {
-            get { return Type == MatchType.NamePoison ? "Name poison" : PortName; }
+            get { return Type == MatchType.NamePoisoning ? "Name poisoning" : PortName; }
         }
 
-        // For the detailed view's Protocol column: TCP, ICMP, or UDP. Blank for name poison detections.
+        // For the detailed view's Protocol column: TCP, ICMP, or UDP. Blank for name poisoning detections.
         public string Protocol
         {
-            get { return Type == MatchType.NamePoison ? null : Type.ToString(); }
+            get { return Type == MatchType.NamePoisoning ? null : Type.ToString(); }
         }
 
         // String showing the full source and destination endpoints ("10.0.0.8:51234 ➝ 10.0.0.3:445")
@@ -71,7 +71,7 @@ namespace tcpTrigger.GUI.Models
                 {
                     return $"{SourceIP} ➝ {DestinationIP}";
                 }
-                if (Type == MatchType.NamePoison)
+                if (Type == MatchType.NamePoisoning)
                 {
                     return $"{SourceIP} ➝ {DestinationIP}, answered with {AnsweredWith}";
                 }

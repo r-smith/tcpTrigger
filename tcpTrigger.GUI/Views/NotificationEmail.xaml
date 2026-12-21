@@ -372,7 +372,7 @@
                        Style="{StaticResource SectionHeading}"
                        Margin="0,40,0,1"/>
             <StackPanel Grid.IsSharedSizeScope="True" Margin="0,12,0,0">
-                <!-- Which message to edit: for connections or for name poison. Shown when name poisoning is checked. -->
+                <!-- Which message to edit: for connections or for name poisoning. Shown when name poisoning is checked. -->
                 <Grid x:Name="MessageForRow"
                       Margin="0,0,0,9"
                       Visibility="Collapsed">
@@ -388,8 +388,8 @@
                                          IsChecked="True"
                                          Style="{StaticResource SegmentButton}"
                                          Checked="MessageFor_Checked"/>
-                            <RadioButton x:Name="MessageForNamePoison"
-                                         Content="Name poison"
+                            <RadioButton x:Name="MessageForNamePoisoning"
+                                         Content="Name poisoning"
                                          Style="{StaticResource SegmentButton}"
                                          Checked="MessageFor_Checked"/>
                         </StackPanel>
@@ -397,7 +397,7 @@
                 </Grid>
 
                 <!-- Subject and body for connections -->
-                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToCollapsed}}">
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoisoning, Converter={StaticResource TrueToCollapsed}}">
                     <!-- Subject -->
                     <Grid Margin="0">
                         <Grid.ColumnDefinitions>
@@ -440,8 +440,8 @@
                     </Grid>
                 </StackPanel>
 
-                <!-- Subject and body for name poison -->
-                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoison, Converter={StaticResource TrueToVisible}}">
+                <!-- Subject and body for name poisoning -->
+                <StackPanel Visibility="{Binding IsChecked, ElementName=MessageForNamePoisoning, Converter={StaticResource TrueToVisible}}">
                     <!-- Subject -->
                     <Grid Margin="0">
                         <Grid.ColumnDefinitions>
@@ -449,10 +449,10 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Email subject"/>
-                        <TextBox x:Name="NamePoisonSubject"
+                        <TextBox x:Name="NamePoisoningSubject"
                                  MaxLength="256"
                                  GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
-                                 Text="{Binding NamePoisonSubject, UpdateSourceTrigger=Explicit}"
+                                 Text="{Binding NamePoisoningSubject, UpdateSourceTrigger=Explicit}"
                                  Grid.Column="1"/>
                     </Grid>
 
@@ -465,9 +465,9 @@
                         <TextBlock Text="Email body"
                                    VerticalAlignment="Top"
                                    Margin="0,12,0,0"/>
-                        <TextBox x:Name="NamePoisonBody"
+                        <TextBox x:Name="NamePoisoningBody"
                                  GotKeyboardFocus="VariableTarget_GotKeyboardFocus"
-                                 Text="{Binding NamePoisonBody, UpdateSourceTrigger=Explicit}"
+                                 Text="{Binding NamePoisoningBody, UpdateSourceTrigger=Explicit}"
                                  Grid.Column="1"
                                  Padding="0,8,2,8"
                                  AcceptsReturn="True"

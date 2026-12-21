@@ -2,8 +2,8 @@
 
 namespace tcpTrigger.GUI.Validation
 {
-    // Validation for the name poison settings on the Detect page.
-    internal static class NamePoisonInput
+    // Validation for the name poisoning settings on the Detect page.
+    internal static class NamePoisoningInput
     {
         public const int MinIntervalMinutes = 1;
         public const int MaxIntervalMinutes = 1440; // 24 hours

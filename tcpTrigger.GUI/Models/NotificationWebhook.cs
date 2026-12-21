@@ -22,14 +22,14 @@ namespace tcpTrigger.GUI.Models
             + "  \"log\": \"{DETECTION_LOG}\"\r\n"
             + "}";
 
-        // The name poison title, message and body, filled in for each new webhook notification.
-        public const string DefaultNamePoisonTitle = "Alert: Name poison from {SOURCE_IP}";
-        public const string DefaultNamePoisonMessage =
+        // The name poisoning title, message and body, filled in for each new webhook notification.
+        public const string DefaultNamePoisoningTitle = "Alert: Name poisoning from {SOURCE_IP}";
+        public const string DefaultNamePoisoningMessage =
             "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist.\r\n"
             + "Hostname: {SOURCE_HOSTNAME|Unknown}\r\n"
             + "OS guess: {SOURCE_OS_GUESS}\r\n"
             + "Answered with: {ANSWERED_ADDRESS}";
-        public const string DefaultNamePoisonBody =
+        public const string DefaultNamePoisoningBody =
             "{\r\n"
             + "  \"sensor\": \"{SENSOR_NAME}\",\r\n"
             + "  \"source\": \"{SOURCE_IP}\",\r\n"
@@ -73,10 +73,10 @@ namespace tcpTrigger.GUI.Models
         public string Body { get; set; }
         public List<KeyValuePair<string, string>> Headers { get; set; } = new List<KeyValuePair<string, string>>();
 
-        // Used for name poison detections, which are sent in their own messages.
-        public string NamePoisonTitle { get; set; }
-        public string NamePoisonMessage { get; set; }
-        public string NamePoisonBody { get; set; }
+        // Used for name poisoning detections, which are sent in their own messages.
+        public string NamePoisoningTitle { get; set; }
+        public string NamePoisoningMessage { get; set; }
+        public string NamePoisoningBody { get; set; }
 
         public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }

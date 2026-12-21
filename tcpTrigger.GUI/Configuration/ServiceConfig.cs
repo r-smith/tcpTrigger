@@ -14,20 +14,20 @@ namespace tcpTrigger.GUI.Configuration
         public bool IsDetectUdpEnabled { get; set; }
         public bool IsDetectIcmpEnabled { get; set; }
 
-        // Applies TCP, ICMP and name poison detection to IPv6 too. There's no option for it in the GUI: it's only set
-        // in the config file, and it's read and written back so saving keeps the file's value.
+        // Applies TCP, ICMP and name poisoning detection to IPv6 too. There's no option for it in the GUI: it's only
+        // set in the config file, and it's read and written back so saving keeps the file's value.
         public bool IsDetectIPv6Enabled { get; set; } = true;
 
         // Name poisoning: looks up a name that doesn't exist, and detects anything that answers.
         // The wait before each lookup is a random time between the min and max interval.
-        public bool IsDetectNamePoisonEnabled { get; set; }
-        public string NamePoisonLookupName { get; set; } = string.Empty;
-        public int NamePoisonMinIntervalMinutes { get; set; } = DefaultNamePoisonMinIntervalMinutes;
-        public int NamePoisonMaxIntervalMinutes { get; set; } = DefaultNamePoisonMaxIntervalMinutes;
+        public bool IsDetectNamePoisoningEnabled { get; set; }
+        public string NamePoisoningLookupName { get; set; } = string.Empty;
+        public int NamePoisoningMinIntervalMinutes { get; set; } = DefaultNamePoisoningMinIntervalMinutes;
+        public int NamePoisoningMaxIntervalMinutes { get; set; } = DefaultNamePoisoningMaxIntervalMinutes;
 
         // Used when the config has no interval.
-        public const int DefaultNamePoisonMinIntervalMinutes = 5;
-        public const int DefaultNamePoisonMaxIntervalMinutes = 25;
+        public const int DefaultNamePoisoningMinIntervalMinutes = 5;
+        public const int DefaultNamePoisoningMaxIntervalMinutes = 25;
 
         // Notify
         public ObservableCollection<Notification> Notifications { get; } = new ObservableCollection<Notification>();

@@ -78,7 +78,7 @@
                 <!-- Name poisoning -->
                 <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
                     <CheckBox Content="Detect name poisoning"
-                              x:Name="DetectNamePoison"
+                              x:Name="DetectNamePoisoning"
                               Click="Input_Changed"/>
                     <ContentControl Style="{StaticResource AdvancedBadge}" Margin="6,0,0,0"/>
                 </StackPanel>
@@ -87,7 +87,7 @@
                            Margin="27,5,0,0"/>
 
                 <!-- Name poisoning settings: the name to look up and how often. Shown when name poisoning is checked. -->
-                <StackPanel Visibility="{Binding IsChecked, ElementName=DetectNamePoison, Converter={StaticResource TrueToVisible}}">
+                <StackPanel Visibility="{Binding IsChecked, ElementName=DetectNamePoisoning, Converter={StaticResource TrueToVisible}}">
                     <Grid Margin="27,14,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -103,7 +103,7 @@
                         <TextBlock Text="Lookup name"
                                    Style="{StaticResource FieldLabel}"
                                    Margin="0,0,14,0"/>
-                        <TextBox x:Name="NamePoisonLookupName"
+                        <TextBox x:Name="NamePoisoningLookupName"
                                  Grid.Column="1"
                                  Width="220"
                                  MaxLength="63"
@@ -123,14 +123,14 @@
                                     Grid.Column="1"
                                     Orientation="Horizontal"
                                     Margin="0,14,0,0">
-                            <TextBox x:Name="NamePoisonMinInterval"
+                            <TextBox x:Name="NamePoisoningMinInterval"
                                      Width="50"
                                      MaxLength="4"
                                      TextChanged="Input_Changed"/>
                             <TextBlock Text="to"
                                        Style="{StaticResource FieldLabel}"
                                        Margin="8,0"/>
-                            <TextBox x:Name="NamePoisonMaxInterval"
+                            <TextBox x:Name="NamePoisoningMaxInterval"
                                      Width="50"
                                      MaxLength="4"
                                      TextChanged="Input_Changed"/>
@@ -153,7 +153,7 @@
                                         <Condition Binding="{Binding IsChecked, ElementName=DetectIcmp}" Value="False"/>
                                         <Condition Binding="{Binding IsChecked, ElementName=DetectTcp}" Value="False"/>
                                         <Condition Binding="{Binding IsChecked, ElementName=DetectUdp}" Value="False"/>
-                                        <Condition Binding="{Binding IsChecked, ElementName=DetectNamePoison}" Value="False"/>
+                                        <Condition Binding="{Binding IsChecked, ElementName=DetectNamePoisoning}" Value="False"/>
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible"/>
                                 </MultiDataTrigger>

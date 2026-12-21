@@ -28,8 +28,8 @@ namespace tcpTrigger.GUI.Views
             "{DESTINATION_MAC}", "{DESTINATION_SERVICES}", "{DETECTION_TYPE}", "{DETECTION_COUNT}", "{DETECTION_LOG}"
         };
 
-        // Variables that can go in the name poison subject and body.
-        private static readonly string[] s_namePoisonVariables =
+        // Variables that can go in the name poisoning subject and body.
+        private static readonly string[] s_namePoisoningVariables =
         {
             "{SENSOR_NAME}", "{SOURCE_IP}", "{SOURCE_HOSTNAME}", "{SOURCE_OS_GUESS}", "{DESTINATION_IP}",
             "{DESTINATION_MAC}", "{LOOKUP_NAME}", "{ANSWERED_ADDRESS}", "{DETECTION_COUNT}", "{DETECTION_LOG}"
@@ -39,9 +39,9 @@ namespace tcpTrigger.GUI.Views
         // focus last.
         private TextBox _variableTarget;
 
-        // Whether name poisoning is checked on the Detect page. If it is, the name poison subject and
+        // Whether name poisoning is checked on the Detect page. If it is, the name poisoning subject and
         // body can be edited and are checked.
-        private readonly bool _isNamePoisonEnabled;
+        private readonly bool _isNamePoisoningEnabled;
 
         // The OID of an RSA public key. Microsoft 365 sign-in only works with RSA certificates.
         private const string RsaKeyOid = "1.2.840.113549.1.1.1";
@@ -49,10 +49,10 @@ namespace tcpTrigger.GUI.Views
         // The certificate list's entry for a saved thumbprint that isn't in the store, or null if there isn't one.
         private ComboBoxItem _certificateNotFound;
 
-        public NotificationEmail(bool isNamePoisonEnabled)
+        public NotificationEmail(bool isNamePoisoningEnabled)
         {
             InitializeComponent();
-            _isNamePoisonEnabled = isNamePoisonEnabled;
+            _isNamePoisoningEnabled = isNamePoisoningEnabled;
             SetUpVariables();
             DataContext = new Models.NotificationEmail
             {
@@ -61,16 +61,16 @@ namespace tcpTrigger.GUI.Views
                 Security = EmailSecurity.StartTls,
                 Subject = Models.NotificationEmail.DefaultSubject,
                 Body = Models.NotificationEmail.DefaultBody,
-                NamePoisonSubject = Models.NotificationEmail.DefaultNamePoisonSubject,
-                NamePoisonBody = Models.NotificationEmail.DefaultNamePoisonBody
+                NamePoisoningSubject = Models.NotificationEmail.DefaultNamePoisoningSubject,
+                NamePoisoningBody = Models.NotificationEmail.DefaultNamePoisoningBody
             };
             LoadCertificates(null);
         }
 
-        public NotificationEmail(Models.NotificationEmail notification, bool isNamePoisonEnabled)
+        public NotificationEmail(Models.NotificationEmail notification, bool isNamePoisoningEnabled)
         {
             InitializeComponent();
-            _isNamePoisonEnabled = isNamePoisonEnabled;
+            _isNamePoisoningEnabled = isNamePoisoningEnabled;
             SetUpVariables();
             DataContext = notification;
 
@@ -108,7 +108,7 @@ namespace tcpTrigger.GUI.Views
             _variableTarget = Body;
             VariableList.Variables = s_variables;
             VariableList.VariableClicked += (sender, variable) => VariablePicker.InsertInto(_variableTarget, variable);
-            MessageForRow.Visibility = _isNamePoisonEnabled ? Visibility.Visible : Visibility.Collapsed;
+            MessageForRow.Visibility = _isNamePoisoningEnabled ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void VariableTarget_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -116,7 +116,7 @@ namespace tcpTrigger.GUI.Views
             _variableTarget = (TextBox)sender;
         }
 
-        // Switches between the connection and name poison messages, and points the variables at the
+        // Switches between the connection and name poisoning messages, and points the variables at the
         // body that's shown.
         private void MessageFor_Checked(object sender, RoutedEventArgs e)
         {
@@ -126,10 +126,10 @@ namespace tcpTrigger.GUI.Views
                 return;
             }
 
-            if (MessageForNamePoison.IsChecked == true)
+            if (MessageForNamePoisoning.IsChecked == true)
             {
-                _variableTarget = NamePoisonBody;
-                VariableList.Variables = s_namePoisonVariables;
+                _variableTarget = NamePoisoningBody;
+                VariableList.Variables = s_namePoisoningVariables;
             }
             else
             {
@@ -353,15 +353,15 @@ namespace tcpTrigger.GUI.Views
         }
 
         // Sends a test email with the settings on the form, and shows the result. The test sends the message the
-        // switch shows: for connections or for name poison.
+        // switch shows: for connections or for name poisoning.
         private async void Test_Click(object sender, RoutedEventArgs e)
         {
             EditorWindow window = (EditorWindow)Window.GetWindow(this);
-            bool isNamePoison = MessageForNamePoison.IsChecked == true;
+            bool isNamePoisoning = MessageForNamePoisoning.IsChecked == true;
             ValidationOutcome validation = ValidateSendInputs();
             if (validation.IsValid)
             {
-                validation = ValidateMessage(isNamePoison);
+                validation = ValidateMessage(isNamePoisoning);
             }
             if (!validation.IsValid)
             {
@@ -390,7 +390,7 @@ namespace tcpTrigger.GUI.Views
             TestButton.IsEnabled = false;
             try
             {
-                using (MailMessage message = CreateTestMessage(isNamePoison))
+                using (MailMessage message = CreateTestMessage(isNamePoisoning))
                 {
                     // Only the tcpTrigger service can read the certificate's private key, so it sends this test.
                     if (useCertificate)
@@ -472,7 +472,7 @@ namespace tcpTrigger.GUI.Views
 
         // The test email: the subject and body with sample values in place of the variables. Both are marked as a
         // test, so it isn't mistaken for a real detection.
-        private MailMessage CreateTestMessage(bool isNamePoison)
+        private MailMessage CreateTestMessage(bool isNamePoisoning)
         {
             string fromAddress = FromAddress.Text.Trim();
             MailMessage message = new MailMessage
@@ -480,8 +480,8 @@ namespace tcpTrigger.GUI.Views
                 From = string.IsNullOrWhiteSpace(FromDisplayName.Text)
                     ? new MailAddress(fromAddress)
                     : new MailAddress(fromAddress, FromDisplayName.Text.Trim()),
-                Subject = "[Test] " + TemplateInput.GetSampleText((isNamePoison ? NamePoisonSubject : Subject).Text),
-                Body = "[Test] " + TemplateInput.GetSampleText((isNamePoison ? NamePoisonBody : Body).Text)
+                Subject = "[Test] " + TemplateInput.GetSampleText((isNamePoisoning ? NamePoisoningSubject : Subject).Text),
+                Body = "[Test] " + TemplateInput.GetSampleText((isNamePoisoning ? NamePoisoningBody : Body).Text)
             };
             foreach (string recipient in EmailInput.ParseRecipients(Recipients.Text))
             {
@@ -562,8 +562,8 @@ namespace tcpTrigger.GUI.Views
             FromDisplayName.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             Subject.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
             Body.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-            NamePoisonSubject.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-            NamePoisonBody.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            NamePoisoningSubject.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            NamePoisoningBody.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
 
         public ValidationOutcome ValidateInputs()
@@ -579,15 +579,15 @@ namespace tcpTrigger.GUI.Views
                 return validation;
             }
 
-            validation = ValidateMessage(isNamePoison: false);
+            validation = ValidateMessage(isNamePoisoning: false);
             if (!validation.IsValid)
             {
                 return validation;
             }
 
-            if (_isNamePoisonEnabled)
+            if (_isNamePoisoningEnabled)
             {
-                validation = ValidateMessage(isNamePoison: true);
+                validation = ValidateMessage(isNamePoisoning: true);
                 if (!validation.IsValid)
                 {
                     return validation;
@@ -613,15 +613,15 @@ namespace tcpTrigger.GUI.Views
             return ValidationOutcome.ValidResult;
         }
 
-        // Checks one message: for connections or for name poison. The subject and body are required, and both are
+        // Checks one message: for connections or for name poisoning. The subject and body are required, and both are
         // checked for mistakes, such as an unknown variable or a block with no end.
-        private ValidationOutcome ValidateMessage(bool isNamePoison)
+        private ValidationOutcome ValidateMessage(bool isNamePoisoning)
         {
-            RadioButton messageFor = isNamePoison ? MessageForNamePoison : MessageForConnections;
-            TextBox subject = isNamePoison ? NamePoisonSubject : Subject;
-            TextBox body = isNamePoison ? NamePoisonBody : Body;
-            string fieldPrefix = isNamePoison ? "name poison " : string.Empty;
-            string usedFor = isNamePoison ? "name poison detections" : "sent notifications";
+            RadioButton messageFor = isNamePoisoning ? MessageForNamePoisoning : MessageForConnections;
+            TextBox subject = isNamePoisoning ? NamePoisoningSubject : Subject;
+            TextBox body = isNamePoisoning ? NamePoisoningBody : Body;
+            string fieldPrefix = isNamePoisoning ? "name poisoning " : string.Empty;
+            string usedFor = isNamePoisoning ? "name poisoning detections" : "sent notifications";
 
             if (string.IsNullOrWhiteSpace(subject.Text))
             {

@@ -15,7 +15,7 @@ namespace tcpTrigger.GUI.Services
         private const int DetectIcmpEventId = 200;
         private const int DetectTcpEventId = 201;
         private const int DetectUdpEventId = 202;
-        private const int DetectNamePoisonEventId = 203;
+        private const int DetectNamePoisoningEventId = 203;
 
         // How long to wait before watching again after watching stops working.
         private static readonly TimeSpan s_retryInterval = TimeSpan.FromSeconds(30);
@@ -124,7 +124,7 @@ namespace tcpTrigger.GUI.Services
                 + "<Query Id='0'>"
                 + $"  <Select Path='{LogName}'>"
                 + "    *[System[Provider[@Name='tcpTrigger']"
-                + $"      and (EventID &gt;= {DetectIcmpEventId} and EventID &lt;= {DetectNamePoisonEventId}) "
+                + $"      and (EventID &gt;= {DetectIcmpEventId} and EventID &lt;= {DetectNamePoisoningEventId}) "
                 + timeSpan + "]]"
                 + "  </Select>"
                 + "</Query>"
@@ -227,13 +227,13 @@ namespace tcpTrigger.GUI.Services
                     detection.DestinationIP = GetAddress(fields[2]);
                     detection.DestinationPort = GetPort(fields[3]);
                     break;
-                case DetectNamePoisonEventId:
+                case DetectNamePoisoningEventId:
                     // Protocol, source IP, destination IP, lookup name, answered with, all source IPs, TTL.
                     if (fields.Count < 7)
                     {
                         return null;
                     }
-                    detection.Type = MatchType.NamePoison;
+                    detection.Type = MatchType.NamePoisoning;
                     detection.Protocols = fields[0].Value as string;
                     detection.SourceIP = GetAddress(fields[1]);
                     detection.DestinationIP = GetAddress(fields[2]);

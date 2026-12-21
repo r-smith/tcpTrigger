@@ -24,9 +24,9 @@ namespace tcpTrigger.GUI.Models
             + "Detections:\r\n"
             + "{DETECTION_LOG}";
 
-        // The name poison subject and body, filled in for each new email notification.
-        public const string DefaultNamePoisonSubject = "Alert: Name poison from {SOURCE_IP}";
-        public const string DefaultNamePoisonBody =
+        // The name poisoning subject and body, filled in for each new email notification.
+        public const string DefaultNamePoisoningSubject = "Alert: Name poisoning from {SOURCE_IP}";
+        public const string DefaultNamePoisoningBody =
             "tcpTrigger caught {SOURCE_IP} answering a lookup for {LOOKUP_NAME}, a name that doesn't exist. "
             + "This usually means a name poisoning tool like Responder is running.\r\n"
             + "\r\n"
@@ -114,9 +114,9 @@ namespace tcpTrigger.GUI.Models
         public string Subject { get; set; }
         public string Body { get; set; }
 
-        // Used for name poison detections, which are sent in their own emails.
-        public string NamePoisonSubject { get; set; }
-        public string NamePoisonBody { get; set; }
+        // Used for name poisoning detections, which are sent in their own emails.
+        public string NamePoisoningSubject { get; set; }
+        public string NamePoisoningBody { get; set; }
 
         public int RateLimitMinutes { get; set; }
         public int WaitSeconds { get; set; }

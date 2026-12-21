@@ -51,7 +51,7 @@ namespace tcpTrigger.GUI.Models
             [4050] = "Webhook failed",
             [4060] = "Syslog failed",
             [4070] = "Command failed",
-            [4080] = "Name poison lookup failed",
+            [4080] = "Name poisoning lookup failed",
             [4090] = "Notification failed",
         };
 

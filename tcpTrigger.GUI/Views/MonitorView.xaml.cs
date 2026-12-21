@@ -595,8 +595,8 @@ namespace tcpTrigger.GUI.Views
                     return $"udp:{detection.DestinationPort}";
                 case MatchType.ICMP:
                     return "icmp";
-                case MatchType.NamePoison:
-                    return "namepoison";
+                case MatchType.NamePoisoning:
+                    return "namepoisoning";
                 default:
                     return "any";
             }
@@ -621,7 +621,7 @@ namespace tcpTrigger.GUI.Views
             {
                 lines.Add($"Destination port: {detection.DestinationPort}");
             }
-            if (detection.Type == MatchType.NamePoison)
+            if (detection.Type == MatchType.NamePoisoning)
             {
                 lines.Add($"Protocol: {detection.Protocols}");
                 lines.Add($"Lookup name: {detection.LookupName}");

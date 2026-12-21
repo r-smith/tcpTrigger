@@ -72,12 +72,12 @@ namespace tcpTrigger.GUI.Configuration
             WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectIPv6Enabled));
             writer.WriteEndElement(); // End: ipv6
 
-            writer.WriteStartElement("namePoison");
-            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectNamePoisonEnabled));
-            WriteText(writer, "lookupName", config.NamePoisonLookupName);
-            WriteText(writer, "minIntervalMinutes", XmlConvert.ToString(config.NamePoisonMinIntervalMinutes));
-            WriteText(writer, "maxIntervalMinutes", XmlConvert.ToString(config.NamePoisonMaxIntervalMinutes));
-            writer.WriteEndElement(); // End: namePoison
+            writer.WriteStartElement("namePoisoning");
+            WriteText(writer, "enabled", XmlConvert.ToString(config.IsDetectNamePoisoningEnabled));
+            WriteText(writer, "lookupName", config.NamePoisoningLookupName);
+            WriteText(writer, "minIntervalMinutes", XmlConvert.ToString(config.NamePoisoningMinIntervalMinutes));
+            WriteText(writer, "maxIntervalMinutes", XmlConvert.ToString(config.NamePoisoningMaxIntervalMinutes));
+            writer.WriteEndElement(); // End: namePoisoning
 
             writer.WriteEndElement(); // End: detection
         }
@@ -196,10 +196,10 @@ namespace tcpTrigger.GUI.Configuration
             WriteText(writer, "fromDisplayName", email.FromDisplayName);
             WriteText(writer, "subject", email.Subject);
             WriteText(writer, "body", email.Body);
-            writer.WriteStartElement("namePoison");
-            WriteText(writer, "subject", email.NamePoisonSubject);
-            WriteText(writer, "body", email.NamePoisonBody);
-            writer.WriteEndElement(); // End: namePoison
+            writer.WriteStartElement("namePoisoning");
+            WriteText(writer, "subject", email.NamePoisoningSubject);
+            WriteText(writer, "body", email.NamePoisoningBody);
+            writer.WriteEndElement(); // End: namePoisoning
             WriteText(writer, "rateLimitMinutes", XmlConvert.ToString(email.RateLimitMinutes));
             WriteText(writer, "waitSeconds", XmlConvert.ToString(email.WaitSeconds));
             writer.WriteEndElement(); // End: notification
@@ -253,18 +253,18 @@ namespace tcpTrigger.GUI.Configuration
                 writer.WriteEndElement(); // End: headers
 
                 WriteText(writer, "body", webhook.Body);
-                writer.WriteStartElement("namePoison");
-                WriteText(writer, "body", webhook.NamePoisonBody);
-                writer.WriteEndElement(); // End: namePoison
+                writer.WriteStartElement("namePoisoning");
+                WriteText(writer, "body", webhook.NamePoisoningBody);
+                writer.WriteEndElement(); // End: namePoisoning
             }
             else
             {
                 WriteText(writer, "title", webhook.Title);
                 WriteText(writer, "message", webhook.Message);
-                writer.WriteStartElement("namePoison");
-                WriteText(writer, "title", webhook.NamePoisonTitle);
-                WriteText(writer, "message", webhook.NamePoisonMessage);
-                writer.WriteEndElement(); // End: namePoison
+                writer.WriteStartElement("namePoisoning");
+                WriteText(writer, "title", webhook.NamePoisoningTitle);
+                WriteText(writer, "message", webhook.NamePoisoningMessage);
+                writer.WriteEndElement(); // End: namePoisoning
             }
 
             WriteText(writer, "rateLimitMinutes", XmlConvert.ToString(webhook.RateLimitMinutes));

@@ -26,9 +26,9 @@ namespace tcpTrigger.GUI.Views
         }
 
         // Whether name poisoning is checked, including before it's saved.
-        public bool IsNamePoisonChecked => DetectNamePoison.IsChecked == true;
+        public bool IsNamePoisoningChecked => DetectNamePoisoning.IsChecked == true;
 
-        // Shared by the TCP, ICMP and name poison inputs. UDP has its own handler, DetectUdp_Click.
+        // Shared by the TCP, ICMP and name poisoning inputs. UDP has its own handler, DetectUdp_Click.
         private void Input_Changed(object sender, RoutedEventArgs e)
         {
             Changed?.Invoke(this, EventArgs.Empty);
@@ -64,10 +64,10 @@ namespace tcpTrigger.GUI.Views
             DetectIcmp.IsChecked = _config.IsDetectIcmpEnabled;
             DetectTcp.IsChecked = _config.IsDetectTcpEnabled;
             DetectUdp.IsChecked = _config.IsDetectUdpEnabled;
-            DetectNamePoison.IsChecked = _config.IsDetectNamePoisonEnabled;
-            NamePoisonLookupName.Text = _config.NamePoisonLookupName;
-            NamePoisonMinInterval.Text = _config.NamePoisonMinIntervalMinutes.ToString();
-            NamePoisonMaxInterval.Text = _config.NamePoisonMaxIntervalMinutes.ToString();
+            DetectNamePoisoning.IsChecked = _config.IsDetectNamePoisoningEnabled;
+            NamePoisoningLookupName.Text = _config.NamePoisoningLookupName;
+            NamePoisoningMinInterval.Text = _config.NamePoisoningMinIntervalMinutes.ToString();
+            NamePoisoningMaxInterval.Text = _config.NamePoisoningMaxIntervalMinutes.ToString();
 
             if (_config.HasConvertedPortLists)
             {
@@ -75,58 +75,58 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
-        // Checks the name poison settings, when name poisoning is checked.
+        // Checks the name poisoning settings, when name poisoning is checked.
         public ValidationOutcome ValidateInputs()
         {
-            if (DetectNamePoison.IsChecked != true)
+            if (DetectNamePoisoning.IsChecked != true)
             {
                 return ValidationOutcome.ValidResult;
             }
 
-            if (!NamePoisonInput.IsValidLookupName(NamePoisonLookupName.Text))
+            if (!NamePoisoningInput.IsValidLookupName(NamePoisoningLookupName.Text))
             {
                 return ValidationOutcome.Invalid(
                     "Please enter a name to look up for name poisoning. It can have letters, numbers and hyphens, "
                     + "up to 63 characters, and can't start or end with a hyphen.",
-                    NamePoisonLookupName);
+                    NamePoisoningLookupName);
             }
-            if (!NamePoisonInput.IsValidInterval(NamePoisonMinInterval.Text))
+            if (!NamePoisoningInput.IsValidInterval(NamePoisoningMinInterval.Text))
             {
                 return ValidationOutcome.Invalid(
-                    $"Please enter how often to look up the name, from {NamePoisonInput.MinIntervalMinutes} "
-                    + $"to {NamePoisonInput.MaxIntervalMinutes} minutes.",
-                    NamePoisonMinInterval);
+                    $"Please enter how often to look up the name, from {NamePoisoningInput.MinIntervalMinutes} "
+                    + $"to {NamePoisoningInput.MaxIntervalMinutes} minutes.",
+                    NamePoisoningMinInterval);
             }
-            if (!NamePoisonInput.IsValidInterval(NamePoisonMaxInterval.Text))
+            if (!NamePoisoningInput.IsValidInterval(NamePoisoningMaxInterval.Text))
             {
                 return ValidationOutcome.Invalid(
-                    $"Please enter how often to look up the name, from {NamePoisonInput.MinIntervalMinutes} "
-                    + $"to {NamePoisonInput.MaxIntervalMinutes} minutes.",
-                    NamePoisonMaxInterval);
+                    $"Please enter how often to look up the name, from {NamePoisoningInput.MinIntervalMinutes} "
+                    + $"to {NamePoisoningInput.MaxIntervalMinutes} minutes.",
+                    NamePoisoningMaxInterval);
             }
-            if (int.Parse(NamePoisonMaxInterval.Text) < int.Parse(NamePoisonMinInterval.Text))
+            if (int.Parse(NamePoisoningMaxInterval.Text) < int.Parse(NamePoisoningMinInterval.Text))
             {
                 return ValidationOutcome.Invalid(
                     "The second number of minutes for name poisoning lookups can't be smaller than the first.",
-                    NamePoisonMaxInterval);
+                    NamePoisoningMaxInterval);
             }
             return ValidationOutcome.ValidResult;
         }
 
-        // ValidateInputs has already checked the name poison settings when it's checked. When it's not,
+        // ValidateInputs has already checked the name poisoning settings when it's checked. When it's not,
         // only valid intervals are kept.
         public void UpdateSettings()
         {
             _config.IsDetectIcmpEnabled = DetectIcmp.IsChecked == true;
             _config.IsDetectTcpEnabled = DetectTcp.IsChecked == true;
             _config.IsDetectUdpEnabled = DetectUdp.IsChecked == true;
-            _config.IsDetectNamePoisonEnabled = DetectNamePoison.IsChecked == true;
-            _config.NamePoisonLookupName = NamePoisonLookupName.Text.Trim();
-            if (NamePoisonInput.IsValidInterval(NamePoisonMinInterval.Text)
-                && NamePoisonInput.IsValidInterval(NamePoisonMaxInterval.Text))
+            _config.IsDetectNamePoisoningEnabled = DetectNamePoisoning.IsChecked == true;
+            _config.NamePoisoningLookupName = NamePoisoningLookupName.Text.Trim();
+            if (NamePoisoningInput.IsValidInterval(NamePoisoningMinInterval.Text)
+                && NamePoisoningInput.IsValidInterval(NamePoisoningMaxInterval.Text))
             {
-                _config.NamePoisonMinIntervalMinutes = int.Parse(NamePoisonMinInterval.Text);
-                _config.NamePoisonMaxIntervalMinutes = Math.Max(_config.NamePoisonMinIntervalMinutes, int.Parse(NamePoisonMaxInterval.Text));
+                _config.NamePoisoningMinIntervalMinutes = int.Parse(NamePoisoningMinInterval.Text);
+                _config.NamePoisoningMaxIntervalMinutes = Math.Max(_config.NamePoisoningMinIntervalMinutes, int.Parse(NamePoisoningMaxInterval.Text));
             }
         }
     }

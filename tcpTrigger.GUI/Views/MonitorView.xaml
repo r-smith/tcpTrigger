@@ -32,13 +32,13 @@
             <Setter Property="ToolTip" Value="{Binding DestinationIP, Converter={StaticResource ShortAddress}, ConverterParameter=ToolTip}"/>
         </Style>
 
-        <!-- Detailed view ports. ICMP and name poison have no ports, so they're left blank instead of showing 0. -->
+        <!-- Detailed view ports. ICMP and name poisoning have no ports, so they're left blank instead of showing 0. -->
         <Style x:Key="DetailedPort" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource DetailedText}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Type}" Value="ICMP">
                     <Setter Property="Visibility" Value="Hidden"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="NamePoison">
+                <DataTrigger Binding="{Binding Type}" Value="NamePoisoning">
                     <Setter Property="Visibility" Value="Hidden"/>
                 </DataTrigger>
             </Style.Triggers>
@@ -272,14 +272,14 @@
                                                             <DataTrigger Binding="{Binding Type}" Value="ICMP">
                                                                 <Setter Property="Text" Value="pinged this computer"/>
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoison">
+                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoisoning">
                                                                 <Setter Property="Text" Value="poisoned a lookup for"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <!-- The name that was looked up, for name poison -->
+                                            <!-- The name that was looked up, for name poisoning -->
                                             <TextBlock Text="{Binding LookupName}"
                                                        Foreground="{StaticResource Monitor.Port.Foreground}"
                                                        FontFamily="Consolas"
@@ -289,14 +289,14 @@
                                                     <Style TargetType="{x:Type TextBlock}">
                                                         <Setter Property="Visibility" Value="Collapsed"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoison">
+                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoisoning">
                                                                 <Setter Property="Visibility" Value="Visible"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <!-- The port. ICMP and name poison have no ports. -->
+                                            <!-- The port. ICMP and name poisoning have no ports. -->
                                             <TextBlock Text="{Binding DestinationPort}"
                                                        Foreground="{StaticResource Monitor.Port.Foreground}"
                                                        FontFamily="Consolas"
@@ -308,7 +308,7 @@
                                                             <DataTrigger Binding="{Binding Type}" Value="ICMP">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoison">
+                                                            <DataTrigger Binding="{Binding Type}" Value="NamePoisoning">
                                                                 <Setter Property="Visibility" Value="Collapsed"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
