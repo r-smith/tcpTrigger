@@ -62,6 +62,23 @@ namespace tcpTrigger.GUI.Views
             };
         }
 
+        // Shows how many detections arrived since the GUI was last open, until it's clicked or the window is hidden.
+        public void ShowNewDetections(string text)
+        {
+            NewDetectionsText.Text = text;
+            NewDetectionsButton.Visibility = Visibility.Visible;
+        }
+
+        public void HideNewDetections()
+        {
+            NewDetectionsButton.Visibility = Visibility.Collapsed;
+        }
+
+        private void NewDetections_Click(object sender, RoutedEventArgs e)
+        {
+            HideNewDetections();
+        }
+
         private void CheckServiceStatus()
         {
             if (_isStarting || _isStopping)

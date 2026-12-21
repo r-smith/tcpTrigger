@@ -6,6 +6,22 @@
              xmlns:controls="clr-namespace:tcpTrigger.GUI.Views.Controls"
              mc:Ignorable="d"
              d:DesignWidth="800">
+    <UserControl.Resources>
+        <!-- Buttons in the monitoring bar: only their content, with a background on hover -->
+        <ControlTemplate x:Key="StatusBarButtonTemplate" TargetType="{x:Type Button}">
+            <Border x:Name="HoverBackground"
+                    Background="Transparent"
+                    CornerRadius="3"
+                    Padding="6,3">
+                <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="HoverBackground" Property="Background" Value="{StaticResource Monitor.SmallButton.MouseOver.Background}"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
     <!-- Shows one of two things under the detection list, depending on the service. -->
     <Grid>
         <!-- Monitoring (the service is running) -->
@@ -13,7 +29,12 @@
               Height="36"
               Margin="25,0"
               Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
             <Button x:Name="ServiceStatusButton"
+                    Template="{StaticResource StatusBarButtonTemplate}"
                     MinWidth="0"
                     Click="ServiceStatus_Click"
                     AutomationProperties.Name="Service options"
@@ -22,21 +43,6 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     Margin="-6,0,0,0">
-                <Button.Template>
-                    <ControlTemplate TargetType="{x:Type Button}">
-                        <Border x:Name="HoverBackground"
-                                Background="Transparent"
-                                CornerRadius="3"
-                                Padding="6,3">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="HoverBackground" Property="Background" Value="{StaticResource Monitor.SmallButton.MouseOver.Background}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
                 <Button.ContextMenu>
                     <ContextMenu Placement="Top" Opened="ServiceMenu_Opened" Closed="ServiceMenu_Closed">
                         <MenuItem Header="Stop service..." Click="StopService_Click"/>
@@ -56,6 +62,27 @@
                                Foreground="{StaticResource Monitor.Status.Foreground}"
                                Margin="0,0,0,2"/>
                 </StackPanel>
+            </Button>
+
+            <!-- How many detections arrived since the GUI was last open. Shown on launch until clicked. -->
+            <Button x:Name="NewDetectionsButton"
+                    Grid.Column="1"
+                    Template="{StaticResource StatusBarButtonTemplate}"
+                    MinWidth="0"
+                    Click="NewDetections_Click"
+                    ToolTip="Dismiss"
+                    AutomationProperties.Name="Dismiss new detections"
+                    FocusVisualStyle="{StaticResource SmallButtonFocusVisual}"
+                    Cursor="Hand"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Margin="12,0,-6,0"
+                    Visibility="Collapsed">
+                <TextBlock x:Name="NewDetectionsText"
+                           FontSize="13"
+                           Foreground="{StaticResource Monitor.SourceIP.Foreground}"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,0,0,2"/>
             </Button>
         </Grid>
 

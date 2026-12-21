@@ -51,6 +51,10 @@ namespace tcpTrigger.GUI.Views
         // focus from the keyboard (Tab), the same as a focus outline.
         public event EventHandler<bool> ListFocusChanged;
 
+        // Raised once after the existing detections load, with text saying how many arrived since the GUI was last
+        // open. Not raised if there are none.
+        public event EventHandler<string> NewDetectionsCounted;
+
         // The row the right-click menu was opened on, and its detection.
         private DataGridRow _menuRow;
         private DetectionEvent _menuEvent;
@@ -142,6 +146,12 @@ namespace tcpTrigger.GUI.Views
                     }
                     _detectionEvents.Add(detection);
                 }
+
+                string newDetectionsText = GetNewDetectionsText(existing);
+                if (newDetectionsText != null)
+                {
+                    NewDetectionsCounted?.Invoke(this, newDetectionsText);
+                }
             }
             catch (Exception ex)
             {
@@ -159,6 +169,42 @@ namespace tcpTrigger.GUI.Views
 
             // Applies a filter typed while the history was loading, and sets the empty list's text.
             ApplyFilter();
+        }
+
+        // Returns text saying how many of the loaded detections arrived since the GUI was last open, such as
+        // "12 new detections since last open". Returns null if there are none, or no time has been saved yet.
+        private static string GetNewDetectionsText(List<DetectionEvent> existing)
+        {
+            if (!UserPreferences.LastSeenDetection.HasValue)
+            {
+                return null;
+            }
+
+            // `existing` is newest first, so the new detections are at the start.
+            DateTime lastSeen = UserPreferences.LastSeenDetection.Value;
+            int count = 0;
+            foreach (DetectionEvent detection in existing)
+            {
+                if (detection.Timestamp.ToUniversalTime() <= lastSeen)
+                {
+                    break;
+                }
+                count++;
+            }
+            if (count == 0)
+            {
+                return null;
+            }
+
+            // If every loaded detection is new and the load was cut off by the event limit or the date settings,
+            // there may be more.
+            bool mayBeMore = count == existing.Count
+                && (count >= MaxEvents || UserPreferences.EventLogMaxDays > 0 || UserPreferences.EventLogFromDate.Length > 0);
+            if (mayBeMore)
+            {
+                return $"{count:N0}+ new detections since last open";
+            }
+            return count == 1 ? "1 new detection since last open" : $"{count:N0} new detections since last open";
         }
 
         // Called on a background thread for each new detection event. The detection waits in _newDetections, and the

@@ -48,6 +48,7 @@ namespace tcpTrigger.GUI.Views
 
             _monitorView = new MonitorView();
             _monitorView.ListFocusChanged += MonitorView_ListFocusChanged;
+            _monitorView.NewDetectionsCounted += (sender, text) => ServiceStatusBar.ShowNewDetections(text);
             MonitorContent.Content = _monitorView;
 
             // Signing out or shutting down may end the app without closing this window normally.
@@ -76,6 +77,11 @@ namespace tcpTrigger.GUI.Views
 
         private void Window_StateChanged(object sender, EventArgs e)
         {
+            if (WindowState == WindowState.Minimized)
+            {
+                ServiceStatusBar.HideNewDetections();
+            }
+
             if (WindowState == WindowState.Minimized && UserPreferences.MinimizeToTray)
             {
                 HideToTray();
@@ -583,6 +589,7 @@ namespace tcpTrigger.GUI.Views
         private void HideToTray()
         {
             Visibility = Visibility.Hidden;
+            ServiceStatusBar.HideNewDetections();
         }
 
         private void MinimizeToTrayOption_Click(object sender, RoutedEventArgs e)
