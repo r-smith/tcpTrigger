@@ -48,7 +48,7 @@ namespace tcpTrigger.GUI.Views
 
             _monitorView = new MonitorView();
             _monitorView.ListFocusChanged += MonitorView_ListFocusChanged;
-            _monitorView.NewDetectionsCounted += (sender, text) => ServiceStatusBar.ShowNewDetections(text);
+            _monitorView.NewDetectionsCounted += MonitorView_NewDetectionsCounted;
             MonitorContent.Content = _monitorView;
 
             // Signing out or shutting down may end the app without closing this window normally.
@@ -109,6 +109,19 @@ namespace tcpTrigger.GUI.Views
             _monitorView.StopWatching();
             _trayIcon?.Dispose();
             _trayIcon = null;
+        }
+
+        // Shows how many detections arrived since the GUI was last open. If the window started hidden in the tray and
+        // Focus on update is on, the window is shown too, without taking focus from what the user is doing.
+        private void MonitorView_NewDetectionsCounted(object sender, string text)
+        {
+            ServiceStatusBar.ShowNewDetections(text);
+            if (!IsVisible && UserPreferences.FocusOnUpdate)
+            {
+                ShowActivated = false;
+                Show();
+                ShowActivated = true;
+            }
         }
 
         // Saves the time of the newest detection, so the next start can count the detections that arrived since.
