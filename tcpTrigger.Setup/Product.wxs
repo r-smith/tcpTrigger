@@ -92,7 +92,8 @@
 			off.
 		-->
 		<Property Id="DELEGATESID" Secure="yes" />
-		<Property Id="REMEMBEREDDELEGATESID">
+		<!-- Secure passes the saved SID to the elevated part of the install, which can't read it again itself. -->
+		<Property Id="REMEMBEREDDELEGATESID" Secure="yes">
 			<RegistrySearch Id="DelegateSidValue"
 							Root="HKLM"
 							Key="SOFTWARE\tcpTrigger"
@@ -253,9 +254,13 @@
 									   Action="removeOnInstall" />
 				</Component>
 
-				<!-- Save DELEGATESID so upgrades keep it. Not installed without delegation, which removes a saved value. -->
+				<!--
+					Save DELEGATESID so upgrades keep it. Not installed without delegation, which removes a saved value.
+					Transitive checks the condition again on a repair, so a repair can turn delegation on or off.
+				-->
 				<Component Id="RememberDelegateSid"
 						   Guid="{8E1F4A27-5C3B-4D96-A0E2-7B9C6D1F3E58}"
+						   Transitive="yes"
 						   Condition='DELEGATESID AND DELEGATESID &lt;&gt; "none"'>
 					<RegistryValue Root="HKLM"
 								   Key="SOFTWARE\tcpTrigger"
