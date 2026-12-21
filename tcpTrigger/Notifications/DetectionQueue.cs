@@ -9,7 +9,8 @@ namespace tcpTrigger
     // so slow notifications don't delay packet capture.
     internal class DetectionQueue
     {
-        // Maximum time Stop waits for queued detections to finish.
+        // Maximum time Stop waits for queued detections to finish. After that, the rest are only written to the event
+        // log.
         private static readonly TimeSpan s_stopTimeout = TimeSpan.FromSeconds(10);
 
         // How often the thread checks for batches that are due, and log files and syslog connections that are idle,
@@ -29,6 +30,10 @@ namespace tcpTrigger
 
         // The number of detections dropped because the queue was full. Reported once the queue empties.
         private int _droppedCount;
+
+        // Set when Stop has waited long enough. The detections left are written to the event log without running their
+        // notifications, so the thread ends soon after.
+        private volatile bool _isSkippingNotifications;
 
         // Starts the background thread that runs notifications.
         public void Start()
@@ -57,12 +62,15 @@ namespace tcpTrigger
             }
         }
 
-        // Stops accepting detections, then waits for the queued ones to finish.
+        // Stops accepting detections, then waits for the queued ones to finish. Doesn't return until the thread has ended,
+        // so the old thread is never still running when new settings are loaded.
         public void Stop()
         {
             _detections.CompleteAdding();
             if (!_worker.Join(s_stopTimeout))
             {
+                _isSkippingNotifications = true;
+                _worker.Join();
                 Logger.WriteError(
                     $"tcpTrigger stopped before all queued detections finished. Notifications for detections still queued after {s_stopTimeout.TotalSeconds} seconds were not run.",
                     Logger.EventCode.QueuedDetectionsDropped);
@@ -87,7 +95,14 @@ namespace tcpTrigger
                     TimeSpan timeout = hasWork ? s_checkInterval : Timeout.InfiniteTimeSpan;
                     if (_detections.TryTake(out PacketHeader detection, timeout))
                     {
-                        NotificationRunner.Run(detection);
+                        if (_isSkippingNotifications)
+                        {
+                            NotificationRunner.WriteEventLog(detection);
+                        }
+                        else
+                        {
+                            NotificationRunner.Run(detection);
+                        }
                     }
                     if (_detections.Count == 0)
                     {

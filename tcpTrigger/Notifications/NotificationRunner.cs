@@ -353,7 +353,7 @@ namespace tcpTrigger
 
         // Writes the detection to the tcpTrigger/Detections event log, with each detail in its own field. With
         // `ignoreRule`, writes it to tcpTrigger/Ignored instead, with the rule's name.
-        private static void WriteEventLog(PacketHeader packetHeader, string ignoreRule = null)
+        public static void WriteEventLog(PacketHeader packetHeader, string ignoreRule = null)
         {
             string sourceIp = packetHeader.SourceIP.ToString();
             string destinationIp = packetHeader.DestinationIP.ToString();
