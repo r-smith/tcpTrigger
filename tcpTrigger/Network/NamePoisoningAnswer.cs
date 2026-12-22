@@ -122,21 +122,23 @@ namespace tcpTrigger
         }
 
         // Reads an LLMNR answer to the lookup. Returns the addresses in it, or null if the packet isn't
-        // an answer to this lookup.
+        // an answer to this lookup. The list is empty for an answer with no addresses.
         public static List<IPAddress> ReadLlmnr(byte[] buffer, int offset, int length, string name, ushort transactionId)
         {
             return ReadDnsAnswer(buffer, offset, length, name, transactionId);
         }
 
         // Reads an mDNS answer to the lookup. mDNS answers have transaction ID 0, and their name ends with .local.
-        // Returns the addresses in it, or null if the packet isn't an answer to this lookup.
+        // Returns the addresses in it, or null if the packet isn't an answer to this lookup. Every mDNS answer has the
+        // same ID, so only one with an address for the name counts.
         public static List<IPAddress> ReadMdns(byte[] buffer, int offset, int length, string name)
         {
-            return ReadDnsAnswer(buffer, offset, length, name + ".local", 0);
+            List<IPAddress> addresses = ReadDnsAnswer(buffer, offset, length, name + ".local", 0);
+            return addresses != null && addresses.Count > 0 ? addresses : null;
         }
 
         // Reads the A and AAAA records for the name in a DNS-format answer. Returns null if the packet isn't an answer
-        // with that transaction ID, or has no address records for the name.
+        // with that transaction ID, or an empty list if it has no address records for the name.
         private static List<IPAddress> ReadDnsAnswer(byte[] buffer, int offset, int length, string name, ushort transactionId)
         {
             if (!IsAnswer(buffer, offset, length, transactionId))
@@ -189,7 +191,7 @@ namespace tcpTrigger
                     }
                 }
             }
-            return addresses.Count > 0 ? addresses : null;
+            return addresses;
         }
 
         // True if the packet has a full header, is an answer (not a query), and has the transaction ID.
