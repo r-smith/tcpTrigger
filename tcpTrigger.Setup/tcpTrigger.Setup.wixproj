@@ -3,7 +3,7 @@
     <!-- WIX1149: the Windows Installer issue it warns about affects service recovery actions, not the SID type used in this project. -->
     <SuppressSpecificWarnings>1149</SuppressSpecificWarnings>
     <!-- The installer's version. Used in the file name and passed to Product.wxs as $(var.ProductVersion). -->
-    <TcpTriggerVersion>1.4.1</TcpTriggerVersion>
+    <TcpTriggerVersion>1.5.0</TcpTriggerVersion>
     <OutputName>tcpTrigger-$(TcpTriggerVersion)-$(Platform)</OutputName>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
