@@ -12,8 +12,8 @@ namespace tcpTrigger
         // ISO 8601 with UTC offset, such as 2026-11-05T09:54:42.516-08:00.
         private const string TimeFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz";
 
-        // Returns the detection's log lines. A name poisoning detection has one line for each answer.
-        // Any other detection has one line.
+        // Returns the detection's log lines. Most detections have one line. A name poisoning detection has a line for each
+        // address in its answers, and a line for each answer with no address.
         public static List<string> BuildLines(PacketHeader packetHeader)
         {
             if (packetHeader.MatchType != PacketMatch.NamePoisoning)
@@ -24,6 +24,10 @@ namespace tcpTrigger
             List<string> lines = new List<string>();
             foreach (NamePoisoningAnswer answer in packetHeader.NamePoisoningAnswers)
             {
+                if (answer.Addresses.Count == 0)
+                {
+                    lines.Add(BuildNamePoisoning(packetHeader.NamePoisoningLookupName, answer, null));
+                }
                 foreach (IPAddress address in answer.Addresses)
                 {
                     lines.Add(BuildNamePoisoning(packetHeader.NamePoisoningLookupName, answer, address));
@@ -77,7 +81,7 @@ namespace tcpTrigger
         }
 
         // Returns one address from an answer to a name poisoning lookup as a single-line JSON object,
-        // with no trailing line ending.
+        // with no trailing line ending. address is null for an answer with no address.
         private static string BuildNamePoisoning(string lookupName, NamePoisoningAnswer answer, IPAddress address)
         {
             StringBuilder json = new StringBuilder("{");
@@ -88,7 +92,10 @@ namespace tcpTrigger
             AppendField(json, "source_ip", answer.Source.ToString());
             AppendField(json, "destination_ip", answer.Destination.ToString());
             AppendField(json, "lookup_name", lookupName);
-            AppendField(json, "answered_address", address.ToString());
+            if (address != null)
+            {
+                AppendField(json, "answered_address", address.ToString());
+            }
 
             // Only answers caught by the IPv4 listener have a TTL.
             if (answer.Ttl.HasValue)
