@@ -302,16 +302,29 @@ namespace tcpTrigger.GUI.Configuration
                 if (!string.IsNullOrEmpty(node.InnerText))
                 {
                     string portAttr = node.Attributes["port"]?.Value;
+                    string comment = node.Attributes["comment"]?.Value;
 
                     config.IgnoreRules.Add(new IgnoreRule
                     {
                         IsEnabled = true,
-                        Name = node.Attributes["comment"]?.Value,
+                        Name = string.IsNullOrWhiteSpace(comment) ? GetLegacyRuleName(node.InnerText, portAttr) : comment,
                         Sources = new List<string> { node.InnerText },
                         Services = GetLegacyServices(portAttr),
                     });
                 }
             }
+        }
+
+        // Names were optional in version 1.3.5 and earlier. Rules without one are named after what they ignore, such as
+        // "Ignore 10.0.0.5", "Ignore 10.0.0.5 port 443", or "Ignore 10.0.0.5 ICMP".
+        private static string GetLegacyRuleName(string address, string port)
+        {
+            string name = "Ignore " + address;
+            if (string.IsNullOrEmpty(port))
+            {
+                return name;
+            }
+            return port.Equals("icmp", StringComparison.OrdinalIgnoreCase) ? name + " ICMP" : name + " port " + port;
         }
 
         // Version 1.3.5 and earlier applied a port to both TCP and UDP.
