@@ -112,7 +112,8 @@ namespace tcpTrigger.GUI.Views
         }
 
         // Shows how many detections arrived since the GUI was last open. If the window started hidden in the tray and
-        // Focus on update is on, the window is shown too, without taking focus from what the user is doing.
+        // Focus on update is on, the window is shown too, without taking focus from what the user is doing. If it
+        // started minimized because there's no tray, it's restored.
         private void MonitorView_NewDetectionsCounted(object sender, string text)
         {
             ServiceStatusBar.ShowNewDetections(text);
@@ -121,6 +122,10 @@ namespace tcpTrigger.GUI.Views
                 ShowActivated = false;
                 Show();
                 ShowActivated = true;
+            }
+            else if (_trayIcon == null && WindowState == WindowState.Minimized && UserPreferences.FocusOnUpdate)
+            {
+                WindowState = WindowState.Normal;
             }
         }
 
@@ -558,13 +563,9 @@ namespace tcpTrigger.GUI.Views
             }
             catch
             {
-                // Failed to create a tray icon. Disable minimize and exit to tray options
-                // for this session only (not saved).
+                // There's no tray, such as on Server Core. HideToTray minimizes the window instead.
                 _trayIcon?.Dispose();
                 _trayIcon = null;
-                UserPreferences.ExitToTray = false;
-                UserPreferences.MinimizeToTray = false;
-                UpdateMenuItemCheckedState();
             }
         }
 
@@ -599,9 +600,17 @@ namespace tcpTrigger.GUI.Views
             }
         }
 
+        // Hides the window, leaving only the tray icon. If there's no tray icon, the window is minimized instead.
         private void HideToTray()
         {
-            Visibility = Visibility.Hidden;
+            if (_trayIcon != null)
+            {
+                Visibility = Visibility.Hidden;
+            }
+            else
+            {
+                WindowState = WindowState.Minimized;
+            }
             ServiceStatusBar.HideNewDetections();
         }
 
