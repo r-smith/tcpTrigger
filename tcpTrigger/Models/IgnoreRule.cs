@@ -419,8 +419,8 @@ namespace tcpTrigger
 
             string[] range = ports.Split('-');
             if (range.Length > 2
-                || !TryParsePort(range[0], out ushort start)
-                || !TryParsePort(range[range.Length - 1], out ushort end)
+                || !ushort.TryParse(range[0], out ushort start)
+                || !ushort.TryParse(range[range.Length - 1], out ushort end)
                 || start > end)
             {
                 return null;
@@ -447,11 +447,6 @@ namespace tcpTrigger
                 ip = (ip << 8) | value;
             }
             return true;
-        }
-
-        private static bool TryParsePort(string text, out ushort port)
-        {
-            return ushort.TryParse(text, out port) && port > 0;
         }
 
         // A range of IPv4 addresses, stored as numbers.
