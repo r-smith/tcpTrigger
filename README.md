@@ -10,7 +10,7 @@
 **Detect intruders on your internal network.**<br>
 A lightweight Windows decoy that alerts you to probes, scans, and lateral movement.
 
-**[Download](https://github.com/R-Smith/tcpTrigger/releases/latest)** | [Features](#features) | [Screenshots](#screenshots) | [Building](#building)
+**[Download](#download)** | [Features](#features) | [Screenshots](#screenshots) | [Release notes](https://github.com/r-smith/tcpTrigger/releases/latest)
 
 ![tcpTrigger main window, showing connections and pings from other computers](assets/main-window.png "Main window")
 
@@ -29,12 +29,12 @@ Install tcpTrigger on a Windows system that has no other purpose. Nothing legiti
 
 ## Download
 
-**[Download the latest .msi installer](https://github.com/R-Smith/tcpTrigger/releases/latest)**
+**[Download the latest .msi installer](https://github.com/r-smith/tcpTrigger/releases/download/v1.5.0/tcpTrigger-1.5.0-x64.msi)**
 
 Requires 64-bit Windows and .NET Framework 4.8 or later.
 
 > [!NOTE]
-> **Upgrading from 1.3.5?** Install the new version over the old one. Your settings carry over. Open Settings and save once to finish the upgrade. See the [release notes](https://github.com/R-Smith/tcpTrigger/releases/tag/v1.5.0) for what else has changed.
+> **Upgrading from 1.3.5?** Install the new version over the old one. Your settings carry over. Open Settings and save once to finish the upgrade. See the [release notes](https://github.com/r-smith/tcpTrigger/releases/tag/v1.5.0) for what else has changed.
 
 ## Screenshots
 
