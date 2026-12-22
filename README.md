@@ -1,56 +1,52 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/tcpTrigger-logo-dark.svg">
-  <img src="assets/tcpTrigger-logo.svg" alt="tcpTrigger" width="128">
+  <img src="assets/tcpTrigger-logo.svg" alt="tcpTrigger logo" width="112">
 </picture>
 
-tcpTrigger
-==========
+# tcpTrigger
 
-Detect intruders on your internal network. A lightweight Windows decoy that alerts you to probes, scans, and lateral movement.
+**Detect intruders on your internal network.**<br>
+A lightweight Windows decoy that alerts you to probes, scans, and lateral movement.
+
+**[Download](https://github.com/R-Smith/tcpTrigger/releases/latest)** | [Features](#features) | [Screenshots](#screenshots) | [Building](#building)
+
+![tcpTrigger main window, showing connections and pings from other computers](assets/main-window.png "Main window")
+
+</div>
+
+## How it works
 
 Install tcpTrigger on a Windows system that has no other purpose. Nothing legitimate should ever connect to it, so when something does, it stands out. tcpTrigger only listens: it opens no ports and answers nothing. It logs each connection attempt and alerts you.
 
+## Features
 
-A new release is coming soon
-----------------------------
-The next version of tcpTrigger is in the works, with a redesigned app. Here's a preview.
+- **Detect** TCP connections, port scans, and pings, over IPv4 and IPv6. UDP and name poisoning detection are optional.
+- **Get notified** by email (SMTP or Microsoft 365), webhook (Microsoft Teams, Slack, Discord, and others), or syslog. You can also write to a log file or run a command.
+- **Ignore** the traffic you expect, with flexible rules that match by IP address, port, and protocol.
+- **Monitor** detections as they happen, in an app that can stay in the system tray.
 
-##### Main window
-![tcpTrigger main window](assets/main-window.png "Main window")
+## Download
 
-##### Settings: Detect tab
-![tcpTrigger settings, Detect tab](assets/detect-tab.png "Settings: Detect tab")
+**[Download the latest .msi installer](https://github.com/R-Smith/tcpTrigger/releases/latest)**
 
+Requires 64-bit Windows and .NET Framework 4.8 or later.
 
-Download
---------
-**[Click here to download latest .msi installer](https://github.com/R-Smith/tcpTrigger/releases/latest/download/tcpTrigger.Setup.msi)**
-##### (1.3.5 released on August 7, 2023)
+> [!NOTE]
+> **Upgrading from 1.3.5?** Install the new version over the old one. Your settings carry over. Open Settings and save once to finish the upgrade. See the [release notes](https://github.com/R-Smith/tcpTrigger/releases/tag/v1.5.0) for what else has changed.
 
-##### Notes
-* .NET 4.5 or greater is required.
+## Screenshots
 
+### Choose what to detect
+![Settings, Detect tab](assets/detect-tab.png "Settings: Detect tab")
 
-Building
---------
+### Choose how you're notified
+![Settings, Notify tab](assets/notify-tab.png "Settings: Notify tab")
+
+### Ignore the traffic you expect
+![Ignore rule editor](assets/ignore-rule.png "Editing an ignore rule")
+
+## Building
+
 To build tcpTrigger from source, see [BUILDING.md](BUILDING.md).
-
-
-Version 1.3.5
--------------
-These screenshots are from version 1.3.5, the current release. The upcoming release looks and works differently.
-
-##### Settings
-![Settings](assets/settings.gif "Settings Manager")
-
-##### Name poison detection example (popup alert)
-![tcpTrigger name poison detection](https://github.com/R-Smith/supporting-docs/raw/master/tcpTrigger/tcpTrigger.NamePoison.png?raw=true "tcpTrigger name poison detection")
-
-##### Rogue DHCP server detection example (email alert)
-![tcpTrigger rogue DHCP server detection](https://github.com/R-Smith/supporting-docs/raw/master/tcpTrigger/tcpTrigger.RogueDHCP.png?raw=true "tcpTrigger rogue DHCP server detection")
-
-##### Port scan detection example (email alert)
-![tcpTrigger half-open scan detection](https://github.com/R-Smith/supporting-docs/raw/master/tcpTrigger/tcpTrigger.PortScan.png?raw=true "tcpTrigger half-open scan detection")
-
-##### Ping detection example (popup alert)
-![tcpTrigger ping detection](https://github.com/R-Smith/supporting-docs/raw/master/tcpTrigger/tcpTrigger.Ping.png?raw=true "tcpTrigger ping detection")
