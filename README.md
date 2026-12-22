@@ -10,7 +10,7 @@
 **Detect intruders on your internal network.**<br>
 A lightweight Windows decoy that alerts you to probes, scans, and lateral movement.
 
-**[Download](#download)** | [Features](#features) | [Screenshots](#screenshots) | [Release notes](https://github.com/r-smith/tcpTrigger/releases/latest)
+**[Download](#download)** | [Documentation](https://tcptrigger.com/docs/) | [Features](#features) | [Screenshots](#screenshots) | [Release notes](https://github.com/r-smith/tcpTrigger/releases/latest)
 
 ![tcpTrigger main window, showing connections and pings from other computers](assets/main-window.png "Main window")
 
