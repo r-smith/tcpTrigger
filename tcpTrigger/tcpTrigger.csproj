@@ -60,7 +60,7 @@
     <StartupObject />
   </PropertyGroup>
   <PropertyGroup>
-    <Win32Resource>C:\Users\smithr\Documents\Code\Repos\tcptrigger\tcpTrigger\EventLog\tcpTrigger.res</Win32Resource>
+    <Win32Resource>EventLog\tcpTrigger.res</Win32Resource>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
